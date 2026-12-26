@@ -19,6 +19,13 @@ URL = (ROOT / "harness.html").as_uri()
 # Dateiname -> (Szene, Theme, Ziel)
 #   Ziel: "stage" = ganze Fläche, "dialog" = nur der Dialog, "panel:<Titel>" = ein Editor-Abschnitt
 SHOTS = {
+    "dialog-light-group.png": ("dlg-light-group", "dark", "dialog"),
+    "dialog-sensor-group.png": ("dlg-sensor-group", "dark", "dialog"),
+    "dialog-slide-confirm.png": ("dlg-slide", "dark", "dialog"),
+    "dialog-pin-confirm.png": ("dlg-pin", "dark", "dialog"),
+    "card-hold-confirm.png": ("hold-confirm", "dark", "hold"),
+    "card-name-width.png": ("name-width", "dark", "stage"),
+    "editor-confirmation.png": ("editor-confirmation", "dark", "panel:On/Off"),
     "card-hero-dark.png": ("hero", "dark", "stage"),
     "card-hero-light.png": ("hero", "light", "stage"),
     "card-light-off.png": ("off", "dark", "stage"),
@@ -68,7 +75,17 @@ def shoot(page, scene, theme, target, path):
         loc = page.locator("#market")
     else:
         loc = page.locator("#stage")
-    loc.screenshot(path=str(path))
+    if target == "hold":
+        box = page.locator("roompilot-card").first.locator(".pbtn").bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.mouse.down()
+        page.wait_for_timeout(1700)
+        try:
+            loc.screenshot(path=str(path))
+        finally:
+            page.mouse.up()
+    else:
+        loc.screenshot(path=str(path))
 
 
 def main():

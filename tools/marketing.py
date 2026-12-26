@@ -2,7 +2,7 @@
 """Erzeugt zusätzliche Marketing-Bilder (1200x630) aus den vorhandenen Screenshots in docs/screenshots/.
 
 Aufruf:  python tools/run.py && python tools/marketing.py
-Erzeugt: marketing-facebook-4..7.png und dialog-locks-<sprache>.png
+Erzeugt: marketing-facebook-4..9.png und dialog-locks-<sprache>.png
 """
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -40,6 +40,17 @@ def main():
         pg.close()
 
         slides = {
+            "marketing-facebook-8.png": page(
+                "Lights as a group · 0.9.0",
+                ["One bar for the entire light group", "One tap for all lights and individual dimming", "Double tap switches the group", "Temperature, humidity and CO2 averages"],
+                f'<img src="{img("dialog-light-group.png")}" style="width:480px;max-height:550px;object-fit:contain;{shadow}">'),
+            "marketing-facebook-9.png": page(
+                "Safe switching · 0.9.0",
+                ["Slide to confirm with a finger", "PIN keypad with automatic confirmation", "Hold until the progress ring fills", "Prevent accidental taps on wall panels"],
+                f'<div style="display:grid;grid-template-columns:250px 265px;gap:12px;align-items:center">'
+                f'<div style="display:flex;flex-direction:column;gap:16px"><img src="{img("dialog-slide-confirm.png")}" style="width:250px;{shadow}">'
+                f'<img src="{img("card-hold-confirm.png")}" style="width:250px;{shadow}"></div>'
+                f'<img src="{img("dialog-pin-confirm.png")}" style="width:265px;max-height:530px;object-fit:contain;{shadow}"></div>'),
             "marketing-facebook-4.png": page(
                 "Fixed spacing. Any display.",
                 ["Same icon size on phone, tablet and wall panel", "A wider card shows more icons per row", "Empty rows disappear by themselves", "Icons in row 1, aligned your way"],

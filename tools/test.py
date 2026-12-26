@@ -199,6 +199,33 @@ def run_browser():
         check("Offline: Exclude nimmt das Gerät heraus", e["offlineAuto"] >= 1 and e["offlineExcl"] < e["offlineAuto"], f"{e['offlineAuto']} -> {e['offlineExcl']}")
         check("Batterien: Exclude", "sensor.batt_door" not in e["battExcl"], str(e["battExcl"]))
 
+        section("Custom button action regression")
+        a = pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass,calls=[],events=[];
+          c.addEventListener('hass-more-info',e=>events.push(['more',e.detail.entityId]));
+          c.addEventListener('ll-custom',e=>events.push(['custom',e.detail.action]));
+          const set=(opts)=>{c.setConfig({type:'custom:roompilot-card',area:'living',buttons:[{icon:'mdi:lightbulb',...opts}]});c.hass={...h,callService:(...a)=>calls.push(a)};return c._els.btn1.el;};
+          const ev=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
+          const tap=el=>{ev(el,'pointerdown');ev(el,'pointerup');};
+          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+          const entity='light.living_room',toggle={action:'toggle'},more={action:'more-info'};
+          tap(set({entity,tap_action:toggle}));
+          let el=set({entity,double_tap_action:toggle});tap(el);tap(el);await sleep(280);
+          el=set({entity,hold_action:toggle});ev(el,'pointerdown');await sleep(550);ev(el,'pointerup');
+          el=set({entity,double_tap_action:more});tap(el);tap(el);await sleep(280);
+          el=set({entity,hold_action:more});ev(el,'pointerdown');await sleep(550);ev(el,'pointerup');
+          tap(set({entity,tap_action:{action:'perform-action',perform_action:'light.turn_on',data:{brightness_pct:42},target:{entity_id:entity}}}));
+          const open=window.open,push=history.pushState;
+          try {
+            window.open=(url)=>events.push(['url',url]);history.pushState=(...args)=>events.push(['navigate',args[2]]);
+            tap(set({tap_action:{action:'url',url_path:'https://example.com'}}));
+            tap(set({tap_action:{action:'navigate',navigation_path:'/dashboard'}}));
+            tap(set({tap_action:{action:'fire-dom-event'}}));tap(set({}));
+          } finally {window.open=open;history.pushState=push;}
+          return {calls,events};}""")
+        check("Toggle works on tap, double tap and hold", len(a["calls"]) == 4 and all(x[0:2] == ["homeassistant", "toggle"] and x[2]["entity_id"] == "light.living_room" for x in a["calls"][:3]), str(a))
+        check("More-info works on double tap and hold", a["events"][:2] == [["more","light.living_room"]]*2, str(a))
+        check("Perform-action, navigate, URL, fire-dom-event and empty button", a["calls"][3][0:2] == ["light","turn_on"] and a["calls"][3][2]["brightness_pct"] == 42 and a["events"][2:] == [["url","https://example.com"],["navigate","/dashboard"],["custom","fire-dom-event"]], str(a))
+
         section("Light groups and sensor averages")
         g = pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const S={...h.states,'light.second':{entity_id:'light.second',state:'on',attributes:{friendly_name:'Second light',brightness:255,rgb_color:[0,100,200],supported_color_modes:['brightness']}},
@@ -250,6 +277,28 @@ def run_browser():
         check("Darstellung: Icon / Icon+Text mit Hintergrund", not s["icon"]["plain"] and s["icon_text"]["text"] != "" and not s["icon_text"]["plain"])
         check("Darstellung: Text ohne Hintergrund", s["text_plain"]["plain"] and s["text_plain"]["textonly"])
         check("Darstellung: Icon und Text ohne Hintergrund", s["icon_text_plain"]["plain"] and not s["icon_text_plain"]["textonly"] and s["icon_text_plain"]["text"] != "")
+
+        section("Group migration, native light group and editor")
+        g = pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass;
+          const el=document.createElement('roompilot-card-editor');document.body.appendChild(el);el.hass=h;
+          el.setConfig({type:'custom:roompilot-card',area:'living',light_entity:'light.living_room',temp_entity:'sensor.temp',name_span:2,power_confirm:true});
+          const f=el.querySelector('ha-form'),keys=()=>{const out={};const visit=a=>a.forEach(k=>{if(k.name)out[k.name]=k;if(k.schema)visit(k.schema);});visit(f.schema);return out;};
+          const old={multi:keys().light_entities?.selector?.entity?.multiple,light:f.data.light_entities,name:f.data.name_width,mode:f.data.power_confirm_mode};
+          let emitted;el.addEventListener('config-changed',e=>emitted=e.detail.config);
+          f.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...f.data,name_width:'auto',power_confirm_mode:'none'}}}));
+          const migrated={...emitted};
+          f.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...f.data,power_confirm_mode:'code'}}}));
+          const code=!!keys().power_confirm_code&&!keys().power_confirm_seconds;
+          f.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...f.data,power_confirm_mode:'hold'}}}));
+          const hold=!!keys().power_confirm_seconds&&!keys().power_confirm_code&&f.data.power_confirm_seconds===3;
+          el.remove();
+          const group='light.group';const s={...h.states,[group]:{entity_id:group,state:'on',attributes:{entity_id:['light.living_room'],brightness:153,friendly_name:'Group'}}};
+          c.setConfig({type:'custom:roompilot-card',area:'living'});c.hass={...h,states:s,entities:{...h.entities,[group]:{area_id:'living'}}};
+          const native=c._list('light'),action=c._actionFor('light','tap');
+          return {old,migrated,code,hold,native,action};}""")
+        check("Legacy fields are prefilled, multi-entity editor and migration", g["old"] == {"multi":True,"light":["light.living_room"],"name":"fixed","mode":"dialog"} and g["migrated"]["light_entities"] == ["light.living_room"] and all(k not in g["migrated"] for k in ("light_entity","temp_entity","name_span","power_confirm")), str(g))
+        check("Only relevant PIN and hold fields appear", g["code"] and g["hold"], str(g))
+        check("Native HA light group is preferred and single light uses more-info", g["native"] == ["light.group"] and g["action"]["action"] == "more-info", str(g))
 
         section("Power confirmation modes")
         pg.evaluate("""()=>{const c=window.__cards[0];window.__calls=[];window.__setConfirm=(mode,extra={})=>{

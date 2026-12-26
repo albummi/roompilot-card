@@ -1,5 +1,5 @@
 /*
- * RoomPilot v0.8.0
+ * RoomPilot v0.9.0
  * Raumkarte für Home Assistant: Licht-Balken, Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos,
  * Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme, Ein/Aus-Button und 5 freie Buttons in einem Raster.
  * Komplett über den GUI-Editor konfigurierbar. Eine Datei, keine Abhängigkeiten.
@@ -7,7 +7,7 @@
  * Inspiriert von navroom-card (smarthomebutbetter), status-card (xBourner) und button-card (RomRider).
  */
 (() => {
-  const VERSION = "0.8.0";
+  const VERSION = "0.9.0";
 
   /* ---------- Elemente ---------- */
   const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "nowplaying", "presence"];
@@ -207,7 +207,7 @@
     .cell.power .pbtn{flex:none;display:flex;align-items:center;justify-content:center;height:100%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
     .cell.power.textonly .pbtn{display:none}
     .cell.power .pbtn{position:relative;touch-action:none}
-    .pbtn.rsc-holding::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--primary-color,#03a9f4) var(--hold-progress,0%),transparent 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);pointer-events:none}
+    .pbtn.rsc-holding::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--primary-color,#03a9f4) var(--hold-progress,0%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);pointer-events:none}
     .cell.wide{justify-content:flex-start;padding:0 12px}
     .cell.wide .t{flex:1;min-width:0;overflow:hidden;font-size:13px}
     .cell.big{height:auto}
@@ -422,7 +422,7 @@
       this._raf = requestAnimationFrame(() => {
         this._raf = null;
         if (!this._built || !this._hass) return;
-        if (this._calcCols() !== this._cols) {
+        if (this._calcCols() !== this._cols || (this._nameMode() === "auto" && this._layoutWidth !== this._w)) {
           this._lk = null;
           this._layout();
           this._marquee();
@@ -478,10 +478,12 @@
         this._bindPowerHold(el);
         return;
       }
+      const dbl = c[`${id}_double_tap_action`]?.action;
+      const hold = c[`${id}_hold_action`]?.action;
       bindGestures(el, {
         tap: () => this._run(this._actionFor(id, "tap"), id),
-        dbl: c[`${id}_double_tap_action`]?.action || id === "light" ? () => this._run(this._actionFor(id, "double_tap"), id) : undefined,
-        hold: c[`${id}_hold_action`]?.action ? () => this._run(this._actionFor(id, "hold"), id) : undefined,
+        dbl: (dbl ? dbl !== "none" : id === "light") ? () => this._run(this._actionFor(id, "double_tap"), id) : undefined,
+        hold: hold && hold !== "none" ? () => this._run(this._actionFor(id, "hold"), id) : undefined,
       });
     }
 
@@ -511,7 +513,7 @@
       return this._cfg.name_width || (this._cfg.name_span != null ? "fixed" : "auto");
     }
 
-    _nameColumns(name, max) {
+    _nameColumns(name, max, stretch) {
       if (max < 1) return 0;
       if (this._nameMode() === "fixed") return clamp(Math.round(num(this._cfg.name_span, 3)), 1, max);
       if (!this._nameCanvas) this._nameCanvas = document.createElement("canvas").getContext("2d");
@@ -522,7 +524,7 @@
       this._nameCanvas.font = this._nameFont;
       const gap = num(this._cfg.gap_x, num(this._cfg.gap, 6));
       const available = Math.max(1, (this._w || 0) - 2 * this._pad() - (this._cols - 1) * gap);
-      const width = this._colw() > 0 ? this._colw() : available / this._cols;
+      const width = this._w > 0 && (stretch || this._colw() <= 0) ? available / this._cols : Math.max(1, this._colw() || 44);
       return clamp(Math.ceil((this._nameCanvas.measureText(name).width + 8 + gap) / (width + gap)), 1, max);
     }
 
@@ -531,7 +533,8 @@
       const cols = this._cols;
       const vis = IDS.filter((id) => !this._els[id].el.classList.contains("hidden"));
       const txtOf = (id) => (this._els[id].mq || this._els[id].t).textContent;
-      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",") + "|" + txtOf("name");
+      this._layoutWidth = this._w;
+      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",") + "|" + txtOf("name") + "|" + (this._nameMode() === "auto" ? this._w : "fixed");
       if (key === this._lk) return;
       this._lk = key;
       const isV = (id) => vis.includes(id);
@@ -579,7 +582,7 @@
       const npIn = hdr.includes("nowplaying");
       const fitted = [];
       let k = 0;
-      const nameNeed = nameV ? this._nameColumns(txtOf("name"), M) : 0;
+      const nameNeed = nameV ? this._nameColumns(txtOf("name"), M, powerCol <= cols) : 0;
       const avail = M - nameNeed - (npIn && M > nameNeed ? 1 : 0);
       hdr
         .filter((id) => id !== "nowplaying")
@@ -1168,10 +1171,6 @@
       const h = this._hass;
       const S = h.states;
       const c = this._cfg;
-      const fb = String(c.accent_fallback || "255,183,77")
-        .split(",")
-        .map((v) => clamp(parseInt(v, 10) || 0, 0, 255));
-
       /* Licht / Balken */
       const lights = this._lightInfo();
       const lon = lights.active > 0;
@@ -1201,7 +1200,7 @@
       if (this._show("power", pids.length > 0, pcnt > 0)) this._set("power", "mdi:power", String(pcnt), pcnt > 0 ? accent : DIM, pcnt, { active: pcnt, total: pids.length });
 
       /* Sensoren (sensor oder climate) */
-      const sensor = (id, icon, dec) => {
+      const sensor = (id, icon) => {
         const states = this._list(id).map(e => S[e]).filter(Boolean);
         if (!this._show(id, states.length > 0)) return;
         const values = states.map(st => this._sensorValue(id, st)).filter(v => Number.isFinite(v.n));
@@ -1211,9 +1210,9 @@
         const n = numbers.length ? numbers.reduce((x, y) => x + y, 0) / numbers.length : NaN;
         this._set(id, icon, this._sensorText(id, n, unit), id === "co2" ? OK : DIM, n);
       };
-      sensor("temp", "mdi:thermometer", 1);
-      sensor("humidity", "mdi:water-percent", 0);
-      sensor("co2", "mdi:molecule-co2", 0);
+      sensor("temp", "mdi:thermometer");
+      sensor("humidity", "mdi:water-percent");
+      sensor("co2", "mdi:molecule-co2");
 
       /* Fenster / Türen */
       {
