@@ -37,3 +37,20 @@ Use: **R** = README, **M** = manual / documentation website, **F** = Facebook / 
 | `editor-alarms.png` | Alarm with trigger, attribute and text | M |
 | `editor-order.png` | Order and rows (drag or arrows, row 1 to 8) | M |
 | `editor-design.png` | Appearance: column width, spacing, radius, opacity | M |
+
+## 0.9.0 additions
+
+| File | Shows | Use |
+|---|---|---|
+| `dialog-light-group.png` | All lights and individual toggles / brightness sliders | R, M, F |
+| `dialog-sensor-group.png` | Temperature readings behind the averaged chip | R, M |
+| `dialog-slide-confirm.png` | Drag the grip to confirm | R, M, F |
+| `dialog-pin-confirm.png` | Numeric keypad and PIN dots | R, M, F |
+| `card-hold-confirm.png` | Live ring captured while the mouse is held | R, M, F |
+| `card-name-width.png` | Full-name-first automatic mode above fixed width | R, M |
+| `editor-confirmation.png` | Conditional hold duration in the mock editor | M |
+| `marketing-facebook-4.png`–`marketing-facebook-7.png` | Responsive, dialogs, languages and alarms (1200×630) | F |
+| `marketing-facebook-8.png` | Lights as a group (1200×630) | F |
+| `marketing-facebook-9.png` | Safe switching: slide, PIN, hold (1200×630) | F |
+
+Regenerate with `python tools/run.py && python tools/marketing.py`; the latter also creates four localized lock-dialog screenshots. All fixtures use fictional entities, and the editor is a mock of Home Assistant.

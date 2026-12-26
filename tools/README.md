@@ -13,3 +13,7 @@ Everything here is for development. Home Assistant does not need it.
 | `mdi-icons.js` | The Material Design Icons the harness needs (Pictogrammers, Apache-2.0). |
 
 Notes: the card screenshots show the real card in the mock environment. The editor screenshots use a simplified rendering of `ha-form` and only show structure and labels. For marketing material, real screenshots from your own Home Assistant look best.
+
+## Release preparation
+
+Install `playwright` and `markdown`, then install Chromium with `playwright install chromium`. Run `python tools/build.py && python tools/test.py`, `python tools/run.py`, `python tools/marketing.py` and `python tools/build_docs.py`. Commit the generated JS, HTML and screenshots. The suite includes group selection/averages, custom button gestures, editor migration, name width and power confirmation regressions. Real Home Assistant and NSPanel Pro testing is still required.

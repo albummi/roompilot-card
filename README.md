@@ -28,18 +28,33 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ![RoomPilot dark theme](docs/screenshots/card-hero-dark.png)
 
+## What’s new in 0.9.0
+
+- **Light groups:** control all lights together or dim individual lights in the built-in overview; the bar reflects the average brightness and color of the lights that are on.
+- **Sensor averages:** select multiple temperature, humidity or CO₂ sensors and tap the chip for their individual readings.
+- **On/Off confirmation:** choose a dialog, slide, numeric PIN or hold with a progress ring to prevent accidental taps.
+- **Room name:** choose full-name-first automatic sizing or fixed columns. Custom button actions now resolve their own entity.
+
+| Light group | Sensor readings | Name width |
+|---|---|---|
+| ![Light group](docs/screenshots/dialog-light-group.png) | ![Sensor readings](docs/screenshots/dialog-sensor-group.png) | ![Automatic and fixed name width](docs/screenshots/card-name-width.png) |
+
+| Slide to confirm | PIN keypad | Hold to confirm |
+|---|---|---|
+| ![Slide](docs/screenshots/dialog-slide-confirm.png) | ![PIN](docs/screenshots/dialog-pin-confirm.png) | ![Hold](docs/screenshots/card-hold-confirm.png) |
+
 ## Highlights
 
 | | |
 |---|---|
-| 💡 **Light bar** | Fills with the brightness, tinted with the light color (RGB, HS or color temperature). |
-| 🌡️ **Sensors** | Temperature, humidity (also from `climate` entities) and CO2 with built-in warning colors. |
+| 💡 **Light bar** | Fills with the mean brightness and color of the lights that are on (RGB, HS or color temperature); supports a group or one light. |
+| 🌡️ **Sensors** | Temperature, humidity (also from `climate` entities) and CO2 with optional multiple-sensor averages and built-in CO2 warning colors. |
 | 🪟 **Windows, doors, locks** | One summary icon each. Tap it for a list with the open ones first. Locks can be locked and unlocked right there. |
 | 🔌 **Switches and shutters** | Summary icon plus a dialog with switches and up/stop/down buttons. |
 | 🔋 **Batteries and offline devices** | Only shown when a battery is low (default 10 %) or a device is offline. |
 | 🚨 **Alarms** | Up to 5, with triggers *lower than / higher than / not between / true / false*, any attribute and display as icon, large icon, whole card, text or a combination. |
 | 🎵 **Now playing** | An own row *Now playing: App - Artist - Title* with a marquee, also when Apple TV only reports the app (e.g. Netflix). |
-| ⏻ **On/Off button** | Switches several entities at once, optional confirmation. Tapping its text shows what is on and off. |
+| ⏻ **On/Off button** | Switches several entities at once; confirmation can be none, dialog, slide, PIN or hold. Tapping its text shows what is on and off. |
 | 🧩 **5 custom buttons** | Any icon, optional entity and any action (e.g. start the vacuum). |
 | 🧱 **Responsive grid** | Fixed icon size and spacing. Wider card means more icons per row, narrow and tall means more rows. |
 | 🧭 **Order and rows** | Drag and drop the order and choose the row of each icon. Row 1 can hold icons too, aligned left, center or right. |
@@ -55,13 +70,13 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ### The light bar
 
-The card background fills with the brightness of the light, in the color of the light.
+The card background fills with the average brightness of the lights that are on, tinted with their average color. A single light behaves as before.
 
 ![Light bar at 20, 50 and 100 percent](docs/screenshots/card-light-bar.png)
 
 ### Responsive layout and row 1
 
-The same card at three widths: icon size and spacing stay fixed, a wider card shows more icons per row. Icons you move to row 1 sit between the name and the On/Off button.
+The same card at three widths: icon size and spacing stay fixed, a wider card shows more icons per row. Icons you move to row 1 sit between the name and the On/Off button. By default the name takes the space it needs first; icons that do not fit move to the next row.
 
 | Responsive | Icons in row 1 (left, center, right) |
 |---|---|
@@ -135,7 +150,8 @@ type: custom:roompilot-card
 area: living_room
 name: Living room
 header_align: right
-power_confirm: true
+power_confirm_mode: hold
+power_confirm_seconds: 3
 media_nowplaying: true
 openings_exclude:
   - binary_sensor.garage_door
@@ -180,12 +196,13 @@ All options can be set in the visual editor. In YAML, element options use the pa
 |---|---|---|
 | `area` | - | Area used for the name, the icon and automatic detection of entities. |
 | `name`, `name_hide` | area name | Display name, or hide it. |
-| `name_span` | 3 | Width of the name in columns (only used when icons are placed in row 1). |
+| `name_width` | `auto` | `auto` prioritizes the full name and moves overflowing row-1 icons; `fixed` reserves a fixed width. |
+| `name_span` | 3 | Name width in columns, only in `fixed` mode. Existing `name_span` without `name_width` is treated as `fixed`. |
 | `icon`, `icon_hide` | area icon | Room icon, or hide it. |
 | `header_align` | `right` | Alignment of the icons in row 1: `left`, `center`, `right`. |
 | `dialog_timeout` | 0 | Close dialogs automatically after this many seconds (0 = never). |
-| `bar_tap_action`, `bar_double_tap_action`, `bar_hold_action` | `more-info` of the light | What a click on the card does. |
-| `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` | `more-info` of the light | What a click on the room icon does. |
+| `bar_tap_action`, `bar_double_tap_action`, `bar_hold_action` | Light group overview or single-light `more-info` | What a click on the card does. |
+| `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` | Light group overview or single-light `more-info` | What a click on the room icon does. |
 
 ### Per element
 
@@ -194,20 +211,43 @@ All options can be set in the visual editor. In YAML, element options use the pa
 | `<element>_source` | `auto` | `auto` = entities of the area, `manual` = only the entities you pick. |
 | `<element>_include` | - | Automatic mode: additional entities. |
 | `<element>_exclude` | - | Automatic mode: entities of the area that are not used. |
-| `<element>_entities` / `<element>_entity` | - | Manual mode: the entities (lists for `power`, `openings`, `locks`, `switches`, `covers`, `batteries`, `offline`, `presence`, a single entity for `light`, `temp`, `humidity`, `co2`, `media`). |
+| `<element>_entities` / `<element>_entity` | - | Manual mode: lists for `power`, `light`, `temp`, `humidity`, `co2`, `openings`, `locks`, `switches`, `covers`, `batteries`, `offline`, `presence`; one entity for `media`. Legacy singular light/sensor keys are still read. |
 | `<element>_visibility` | `always` (`active` for `batteries`, `offline`) | `always`, `active` (only when something is open, on, low, offline ...) or `hidden`. |
 | `<element>_display` | `icon` (`icon_text` for light, temperature, humidity, CO2, windows, locks, people) | `icon`, `icon_text`, `text`, `text_plain` (text without background), `icon_text_plain` (icon and text without background). |
 | `<element>_text_mode` | `value` | `value`, `title` (entity name), `entity` (state of `<element>_text_entity`), `manual` (`<element>_text`), `count_of` (2/3 on), `count_on` (2 on), `count_off` (1 off). |
 | `<element>_span` | 1 (2 with text) | Width in columns. |
 | `<element>_sort` | by state | Dialog sorting for `openings`, `locks`, `switches`, `covers`: `manual`, `alpha`, `state`, `recent`. |
 | `<element>_tap_action`, `_double_tap_action`, `_hold_action` | `more-info` (summary icons open their dialog) | Any Home Assistant action: `more-info`, `navigate`, `toggle`, `perform-action`, `url`, `fire-dom-event`, `none`. |
-| `power_confirm` | false | Ask for confirmation before the On/Off button switches. |
+| `power_confirm_mode` | `none` | `none`, `dialog`, `slide`, `code` or `hold`. Confirmation is for the round On/Off button, not its text. |
+| `power_confirm_code` | - | Numeric PIN as a string, only in `code` mode. Plain text in the configuration; not a security feature. An absent/invalid PIN falls back to `dialog`. |
+| `power_confirm_seconds` | 3 | Hold time in seconds (1–30), only in `hold` mode. |
+| `power_confirm` | legacy | `true` is interpreted as `dialog` unless a new mode is explicitly set. |
 | `batteries_limit` | 10 | Battery level (%) below which the battery icon appears. |
 | `media_nowplaying`, `media_nowplaying_label` | false, "Now playing" | Show the extra row *Now playing: App - Artist - Title*. |
 
+### Light groups and sensor averages
+
+Automatic lighting uses an area light-group entity if one exists, otherwise the individual area lights; Include adds and Exclude removes candidates. Manual selection accepts `light_entities`. The chip is on if any selected light is on, and can display counts. Tap a group to control all lights or individual lamps; dimming sends a `light.turn_on` call with `brightness_pct` on release. Tap a lamp name for its native more-info (including color). Double tap toggles the entire group. A single light opens native more-info. An automatically configured On/Off button uses all selected lights.
+
+Temperature, humidity and CO₂ accept `temp_entities`, `humidity_entities`, `co2_entities`. Automatic mode uses the first suitable area sensor (or climate fallback) plus Include, minus Exclude. Only valid numeric readings with compatible units contribute to the mean; tapping multiple selected sensors opens a list with their values. Climate readings use `current_temperature` and `current_humidity`.
+
+```yaml
+type: custom:roompilot-card
+area: living_room
+name_width: auto
+light_entities:
+  - light.ceiling
+  - light.reading
+  - light.accent
+temp_entities:
+  - sensor.room_temperature
+  - sensor.desk_temperature
+power_confirm_mode: slide
+```
+
 ### Custom buttons (`buttons`, up to 5)
 
-`icon`, `entity` (optional, sets the state), `color` (when active), `visibility`, `display`, `text_mode`, `text_entity`, `text`, `span`, `tap_action`, `double_tap_action`, `hold_action`.
+`icon`, `entity` (optional, sets the state), `color` (when active), `visibility`, `display`, `text_mode`, `text_entity`, `text`, `span`, `tap_action`, `double_tap_action`, `hold_action`. Default tap opens more-info of the button entity, and entity-based custom actions use that same entity. Elements with a double-tap action wait 250 ms before executing a single tap.
 
 ### Alarms (`alarms`, up to 5)
 
@@ -244,7 +284,7 @@ All options can be set in the visual editor. In YAML, element options use the pa
 
 ### Popups with browser_mod
 
-Windows/doors, locks, switches, shutters, batteries, offline devices and the On/Off list open a built-in dialog. To use your own popup card instead, give the element a `tap_action` of type `perform-action` with `browser_mod.popup`, or `fire-dom-event`:
+Light and sensor groups, windows/doors, locks, switches, shutters, batteries, offline devices and the On/Off list open a built-in dialog. To use your own popup card instead, give the element a `tap_action` of type `perform-action` with `browser_mod.popup`, or `fire-dom-event`:
 
 ```yaml
 openings_tap_action:
@@ -263,17 +303,21 @@ openings_tap_action:
 
 The card, the editor and all dialogs use the language of your Home Assistant. Language files live in [`translations/`](translations): `en.json`, `de.json`, `es.json`, `it.json`. A native speaker can improve a file with a simple pull request. See [translations/README.md](translations/README.md). New languages are welcome: copy `en.json`, translate the values, and open a pull request.
 
+## Upgrading from 0.8.0
+
+Update in HACS after the release is available, hard-refresh the browser (Ctrl+Shift+R), and clear the frontend cache in the companion app if necessary. Legacy `light_entity`, `temp_entity`, `humidity_entity`, and `co2_entity` remain supported and migrate to plural lists in the editor. Existing `name_span` alone is treated as fixed width; `power_confirm: true` remains a dialog. The old card type remains supported.
+
 ## Compatibility and status
 
 * Works as a card in any dashboard view (masonry and sections). It needs a current Home Assistant; the editor uses the standard form components (expandable sections, action, color and attribute selectors).
-* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
+* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for 0.9.0. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Group color selection opens the individual lamp’s native more-info; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
 * Performance: the card only recalculates when one of its own entities changes, so it stays light on wall panels. Details in [`AGENTS.md`](AGENTS.md).
 
 ## Development
 
 * Source: `src/roompilot-card.src.js`. Build the single file Home Assistant loads with `python tools/build.py` (embeds the language files).
 * Test harness, screenshots and benchmark: [`tools/`](tools/README.md).
-* Architecture and decisions for contributors and AI agents: [`AGENTS.md`](AGENTS.md). A mini card is planned: [`AGENTS-MiniView.md`](AGENTS-MiniView.md).
+* Architecture and decisions for contributors and AI agents: [`AGENTS.md`](AGENTS.md). A mini card is planned; its separate specification is not yet available.
 
 ## Support
 

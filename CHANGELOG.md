@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0
+
+### Added
+- Light groups: multiple manual selections, automatic area group preference, All lights and individual controls, brightness and color averages, count text and group double tap (#1).
+- Multiple temperature, humidity and CO₂ sensors with valid-value averages and an individual readings dialog.
+- `power_confirm_mode`: none, dialog, slide, numeric PIN or timed hold with a progress ring; conditional editor fields (#4).
+
+### Fixed
+- Custom buttons resolve their own entity for more-info and toggle, including tap, double tap and hold (#2).
+- Room name can reserve the space it needs before row-1 icons are fitted (#3).
+
+### Changed
+- `name_width` defaults to `auto`; `fixed` keeps icon positions independent of the name.
+- Automatic On/Off uses the selected light group. Explicit double-tap `none` removes the 250 ms waiting period.
+- Four languages, mock regression tests, manual, screenshot and marketing scenarios updated. GitHub Actions runs the complete test suite.
+
+### Migration
+- Legacy `light_entity`, `temp_entity`, `humidity_entity`, `co2_entity` are read and migrated to `*_entities` on editor save.
+- `name_span` without `name_width` is fixed. `power_confirm: true` is a dialog unless a new mode is set.
+- Real Home Assistant and NSPanel Pro testing remains open; PIN is not authentication.
+
 ## 0.8.0
 - **Renamed to RoomPilot** (`custom:roompilot-card`). The old type `custom:room-strip-card` keeps working.
 - **Languages:** English, German, Spanish and Italian. One JSON file per language in `translations/`, taken from the Home Assistant language. Editor, dialogs and all texts use them.

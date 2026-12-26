@@ -37,3 +37,14 @@ jobs:
       - run: pip install playwright markdown
       - run: playwright install --with-deps chromium
       - run: python tools/test.py
+
+      - name: Package verified release branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/0.9.0'
+        run: git archive --format=zip --prefix=roompilot-card/ HEAD > roompilot-card-0.9.0.zip
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/0.9.0'
+        with:
+          name: roompilot-0.9.0
+          path: |
+            roompilot-card.js
+            roompilot-card-0.9.0.zip
