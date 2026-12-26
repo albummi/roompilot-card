@@ -35,6 +35,7 @@ with sync_playwright() as p:
         assert section.locator("img").count()>0,e["id"]
         assert section.locator("img").evaluate_all("els=>els.every(e=>e.complete && e.naturalWidth>0)"),e["id"]
         assert page.locator(".chapter:visible").count()==1,e["id"]
+    assert page.locator('details[data-parent="onoff-button"] a[href^="#power-confirmation-"]').count()==5
     page.set_viewport_size({"width":390,"height":844})
     page.locator("#manual-nav").wait_for(state="hidden")
     page.locator(".menu-toggle").click()

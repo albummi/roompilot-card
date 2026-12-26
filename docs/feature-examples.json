@@ -419,7 +419,7 @@
   },
   {
     "id": "onoff-button",
-    "title": "On/Off button",
+    "title": "Power Button (On/Off)",
     "desc": "The round button turns all chosen entities off if any is on, otherwise all on. The default group is the area's light. Tap the text next to the button to inspect and individually switch the entities without triggering the group command. Confirmation can protect the round button from accidental taps. See [none](#power-confirmation-none), [dialog](#power-confirmation-dialog), [slide](#power-confirmation-slide), [PIN](#power-confirmation-code), [hold](#power-confirmation-hold).",
     "cfg": {
       "type": "custom:roompilot-card",
@@ -544,7 +544,7 @@
   {
     "id": "submenus",
     "title": "Submenus",
-    "desc": "New in 1.0.0. Add up to five entries to an element; the separate arrow opens the menu while the normal tap remains unchanged. Entries show optional live entity values and active color; active_state matches an exact entity state. No nested menus. For custom buttons and alarms place submenu inside the item object. See [live values](#submenu-live-values), [active colors](#submenu-active-states), [custom buttons](#submenu-custom-button) and [alarm and header submenus](#submenu-alarm-and-header).",
+    "desc": "New in 1.0.0. Add up to five entries to an element; the separate arrow opens the menu while the normal tap remains unchanged. Entries show optional live entity values and active color; active_state matches an exact entity state. No nested menus. For custom buttons and alarms place submenu inside the item object. See [live values](#submenu-live-values), [active colors](#submenu-active-states), [custom buttons](#submenu-custom-button) and [alarm and header submenus](#submenu-alarm-and-header). The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action.",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",
@@ -1442,7 +1442,7 @@
   {
     "id": "submenu-live-values",
     "title": "Submenus — live readings and separate actions",
-    "desc": "Since 1.0.0. Open the editor Submenus panel, choose an element, then Add entry. Up to five entries support icon, label, entity, active_state, color and action. The arrow opens a popup while normal tap remains unchanged. Linked entity supplies live value and default more-info when no action is configured. Labels fall back to the entity name. An explicit action target can open a different entity. The menu closes after action, outside click, Escape or inactivity timeout. No nested menus.",
+    "desc": "Since 1.0.0. Open the editor Submenus panel, choose an element, then Add entry. Up to five entries support icon, label, entity, active_state, color and action. The arrow expands an inline menu while normal tap remains unchanged. Linked entity supplies live value and default more-info when no action is configured. Labels fall back to the entity name. An explicit action target can open a different entity. The menu closes after action, outside click, Escape or inactivity timeout. No nested menus. The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action.",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",

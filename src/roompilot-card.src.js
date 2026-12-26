@@ -204,7 +204,19 @@
     .cell.has-submenu .t{flex:1;min-width:0}
     .cell.has-submenu.name{justify-self:stretch}
     .cell.has-submenu.power{gap:2px}
-    .cell.has-submenu .rsc-sub-arrow[aria-expanded=true]{transform:rotate(180deg)}
+    .cell.has-submenu .rsc-sub-arrow span{transition:transform .18s ease}
+    .cell.has-submenu .rsc-sub-arrow[aria-expanded=true] span{transform:rotate(180deg)}
+    .cell.has-submenu:has(.rsc-sub-arrow[aria-expanded=true]){background:color-mix(in srgb,var(--primary-color,#03a9f4) 15%,transparent)}
+    .rsc-sub-arrow:focus-visible,.rsc-sub-item:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:-2px}
+    .rsc-inline-menu{grid-column:1/-1;min-width:0;width:100%;max-width:440px;box-sizing:border-box;pointer-events:auto;position:relative;align-self:start;justify-self:start;padding:8px;border:1px solid var(--divider-color,#8883);border-radius:18px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222);box-shadow:0 4px 14px #0002;animation:rsc-menu-in .18s ease-out;cursor:default}
+    .rsc-inline-menu[data-align=end]{justify-self:end}.rsc-inline-menu[data-align=center]{justify-self:center}
+    .rsc-sub-heading{display:flex;align-items:center;gap:8px;padding:2px 6px 6px;font-size:12px;font-weight:650;color:var(--secondary-text-color,#777)}
+    .rsc-sub-item{display:flex;align-items:center;width:100%;box-sizing:border-box;min-height:44px;gap:8px;padding:8px 10px;margin:4px 0;border-radius:999px;border:1px solid var(--divider-color,#8883);background:color-mix(in srgb,var(--primary-text-color,#777) 5%,transparent);color:var(--primary-text-color,#222);text-align:left;cursor:pointer;font:inherit;font-size:13px;touch-action:manipulation}
+    .rsc-sub-item ha-icon{color:var(--sub-c);flex:none;--mdc-icon-size:20px;display:flex}
+    .rsc-sub-item.active{border-color:var(--sub-c);background:color-mix(in srgb,var(--sub-c) 15%,transparent)}
+    .rsc-sub-label{flex:1;overflow-wrap:anywhere;min-width:0}.rsc-sub-value{color:var(--secondary-text-color,#777);font-size:12px;text-align:right;max-width:45%;overflow-wrap:anywhere}
+    @keyframes rsc-menu-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+    @media(prefers-reduced-motion:reduce){.rsc-inline-menu{animation:none}.rsc-sub-arrow span{transition:none}}
     .cell.plain{background:none;justify-content:flex-start;padding:0 4px}
     .cell.plain .t{font-size:13px;font-weight:600}
     .cell.power{background:none;padding:0;gap:8px;justify-content:flex-end;overflow:visible;pointer-events:none}
@@ -250,10 +262,6 @@
     .rsc-cv ha-icon{--mdc-icon-size:18px;display:flex}
     .rsc-bar{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
     .rsc-e{padding:12px 2px;color:var(--secondary-text-color,#777)}
-    .rsc-sub-overlay{background:rgba(0,0,0,.32)}
-    .rsc-sub-item{display:flex;align-items:center;width:100%;min-height:48px;gap:10px;padding:8px 10px;margin:6px 0;border-radius:12px;border:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);text-align:left;cursor:pointer;font:inherit}
-    .rsc-sub-item ha-icon{color:var(--sub-c);flex:none}.rsc-sub-item.active{border-color:var(--sub-c);background:color-mix(in srgb,var(--sub-c) 15%,transparent)}
-    .rsc-sub-label{flex:1;overflow-wrap:anywhere;min-width:0}.rsc-sub-value{color:var(--secondary-text-color);font-size:13px;text-align:right;max-width:45%;overflow-wrap:anywhere}
     .rsc-vac-row{padding:6px 0 14px;border-bottom:1px solid var(--divider-color,#8883)}.rsc-vac-controls{display:flex;flex-wrap:wrap;gap:6px}.rsc-vac-controls button{display:flex;align-items:center;gap:5px;min-height:44px}.rsc-vac-controls ha-icon{--mdc-icon-size:18px}.rsc-vac-fan{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.rsc-vac-fan select{min-height:42px;max-width:65%;color:inherit;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#8886);border-radius:8px;padding:6px}
     .rsc-light-row{padding:4px 0;border-bottom:1px solid var(--divider-color,#8883)}
     .rsc-light-row .rsc-r{border:0}
@@ -292,6 +300,7 @@
       this._disc = {};
       this._dlg = null;
       this._dlgEl = null;
+      this._subOwner = null;
       this._accent = "var(--primary-color)";
       this._prev = {};
       this._ro =
@@ -352,6 +361,7 @@
     }
     disconnectedCallback() {
       this._cancelPowerHold?.();
+      this._closeSubmenu();
       if (this._ro) this._ro.disconnect();
       // Dialog nicht sofort schließen: HA baut Ansichten gelegentlich um (z. B. bei kleinen Displays)
       clearTimeout(this._dcTimer);
@@ -518,7 +528,7 @@
       button.className = "rsc-sub-arrow";
       button.dataset.submenu = id;
       button.setAttribute("aria-label", t("rt.submenu"));
-      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-controls", "rsc-inline-"+id);
       button.setAttribute("aria-expanded", "false");
       button.innerHTML = `<span aria-hidden="true">⌄</span>`;
       for (const ev of ["pointerdown", "pointerup", "pointercancel", "dblclick"]) button.addEventListener(ev, e => e.stopPropagation());
@@ -567,7 +577,7 @@
       const vis = IDS.filter((id) => !this._els[id].el.classList.contains("hidden"));
       const txtOf = (id) => (this._els[id].mq || this._els[id].t).textContent;
       this._layoutWidth = this._w;
-      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",") + "|" + txtOf("name") + "|" + (this._nameMode() === "auto" ? this._w : "fixed");
+      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",") + "|" + txtOf("name") + "|" + (this._nameMode() === "auto" ? this._w : "fixed") + "|" + (this._subOwner || "");
       if (key === this._lk) return;
       this._lk = key;
       const isV = (id) => vis.includes(id);
@@ -680,12 +690,33 @@
       const rowsSorted = [...used].sort((a, b) => a - b);
       const rm = {};
       rowsSorted.forEach((r, i) => (rm[r] = i + 1));
+      // Insert a variable-height row after the owning element, never across a two-row alarm.
+      let subRow = 0;
+      const ownerPos = pos[this._subOwner];
+      if (this._subPanel && ownerPos) {
+        let boundary = rm[ownerPos.r] + ownerPos.rs - 1;
+        let next;
+        do {
+          next = boundary;
+          Object.values(pos).forEach(p => {
+            const start = rm[p.r], end = start + p.rs - 1;
+            if (start <= boundary && end > boundary) next = Math.max(next,end);
+          });
+          if (next === boundary) break;
+          boundary = next;
+        } while (true);
+        subRow = boundary + 1;
+        usedC = cols;
+        this._subPanel.style.gridRow = String(subRow);
+        const mid = ownerPos.c + (ownerPos.s-1)/2;
+        this._subPanel.dataset.align = mid > cols*2/3 ? "end" : mid < cols/3 ? "start" : "center";
+      }
       vis.forEach((id) => {
         const p = pos[id];
         if (!p) return;
         const el = this._els[id].el;
         el.style.gridColumn = `${p.c} / span ${p.s}`;
-        el.style.gridRow = `${rm[p.r]} / span ${p.rs}`;
+        el.style.gridRow = `${rm[p.r] + (subRow && rm[p.r] >= subRow ? 1 : 0)} / span ${p.rs}`;
         el.classList.toggle("big", p.rs > 1);
       });
       const colw = this._colw();
@@ -697,7 +728,7 @@
       } else {
         g.style.gridTemplateColumns = `repeat(${usedC}, minmax(0, 1fr))`;
       }
-      g.style.gridTemplateRows = `repeat(${Math.max(1, rowsSorted.length)}, var(--rowh))`;
+      g.style.gridTemplateRows = subRow ? [...Array(subRow-1).fill("var(--rowh)"),"auto",...Array(Math.max(0,rowsSorted.length-subRow+1)).fill("var(--rowh)")].join(" ") : `repeat(${Math.max(1, rowsSorted.length)}, var(--rowh))`;
     }
 
     // Laufschrift für zu lange Texte (Now Playing, Alarmtext)
@@ -1064,6 +1095,8 @@
       this._watch.forEach((id) => (this._prev[id] = h.states[id]));
       this._force = false;
       this._update();
+      if (this._subOwner && this._els[this._subOwner]?.el.classList.contains("hidden")) this._closeSubmenu();
+      if (this._subOwner) this._renderSubmenu();
       this._layout();
       requestAnimationFrame(() => this._marquee());
       if (this._dlg) this._renderDlg();
@@ -1430,15 +1463,71 @@
       const sec = num(this._cfg.dialog_timeout, 0);
       if (sec > 0) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
     }
+    _armSubmenuTimer() {
+      clearTimeout(this._subTimer);
+      const sec = num(this._cfg.dialog_timeout,0);
+      if (sec > 0) this._subTimer = setTimeout(()=>this._closeSubmenu(),sec*1000);
+    }
     _openSubmenu(id) {
-      if (this._dlg?.kind === "submenu" && this._dlg.owner === id) return this._closeDlg();
+      if (this._subOwner === id) return this._closeSubmenu();
       this._closeDlg();
-      if (!this._submenu(id).length) return;
-      this._dlg = { kind:"submenu", owner:id };
-      this._els[id]?.el.querySelector(".rsc-sub-arrow")?.setAttribute("aria-expanded","true");
-      this._openedAt = Date.now();
-      this._armTimer();
-      this._renderDlg();
+      const owner = this._els[id]?.el;
+      if (!owner || owner.classList.contains("hidden") || !this._submenu(id).length) return;
+      this._subOwner = id;
+      const arrow = owner.querySelector(".rsc-sub-arrow");
+      arrow?.setAttribute("aria-expanded","true");
+      const panel = document.createElement("div");
+      panel.className = "rsc-inline-menu";
+      panel.id = "rsc-inline-"+id;
+      panel.setAttribute("role","group");
+      this._subPanel = panel;
+      owner.after(panel);
+      for (const ev of ["pointerdown","pointerup","pointercancel","dblclick"]) panel.addEventListener(ev,e=>{e.stopPropagation();this._armSubmenuTimer();});
+      panel.addEventListener("click", e=>{
+        e.stopPropagation();
+        const entry=e.target.closest("[data-sub-entry]");
+        if (!entry) return;
+        const item=this._submenu(id)[Number(entry.dataset.subEntry)];
+        this._closeSubmenu();
+        if (item) this._run(item.action || (item.entity ? {action:"more-info"} : null),id,item.entity || null);
+      });
+      this._subOutside = e=>{
+        const path=e.composedPath();
+        if (!path.includes(panel) && !path.includes(arrow)) this._closeSubmenu();
+      };
+      this._subKey = e=>{
+        if(e.key==="Escape"){e.preventDefault();this._closeSubmenu();arrow?.focus({preventScroll:true});}
+      };
+      document.addEventListener("pointerdown",this._subOutside,true);
+      document.addEventListener("keydown",this._subKey);
+      this._armSubmenuTimer();
+      this._renderSubmenu();
+      this._lk=null;
+      this._layout();
+      requestAnimationFrame(()=>this._marquee());
+    }
+    _renderSubmenu() {
+      if(!this._subPanel||!this._subOwner)return;
+      const title=this._submenuTitle(this._subOwner);
+      const html='<div class="rsc-sub-heading">'+esc(title)+'</div>'+this._submenuBody(this._subOwner);
+      if(this._subHtml===html)return;
+      const focused=this.shadowRoot.activeElement?.dataset?.subEntry;
+      this._subPanel.setAttribute("aria-label",title);
+      this._subPanel.innerHTML=html;
+      this._subHtml=html;
+      if(focused!=null)this._subPanel.querySelector('[data-sub-entry="'+focused+'"]')?.focus({preventScroll:true});
+    }
+    _closeSubmenu() {
+      clearTimeout(this._subTimer);
+      if(this._subOutside)document.removeEventListener("pointerdown",this._subOutside,true);
+      if(this._subKey)document.removeEventListener("keydown",this._subKey);
+      this._subOutside=this._subKey=null;
+      if(!this._subOwner)return;
+      this._els[this._subOwner]?.el.querySelector(".rsc-sub-arrow")?.setAttribute("aria-expanded","false");
+      this._subPanel?.remove();
+      this._subOwner=this._subPanel=this._subHtml=null;
+      this._lk=null;
+      if(this._built && this._grid){this._layout();requestAnimationFrame(()=>this._marquee());}
     }
     _submenuTitle(id) {
       if (/^btn\d$/.test(id)) return t("ed.button_n",{n:id.slice(3)});
@@ -1459,14 +1548,14 @@
       }).join("");
     }
     _openDlg(kind) {
-      if (this._dlg?.kind === "submenu") this._closeDlg();
+      this._closeSubmenu();
       this._dlg = { kind };
       this._openedAt = Date.now();
       this._armTimer();
       this._renderDlg();
     }
     _openConfirm(text, fn, mode = "dialog") {
-      if (this._dlg?.kind === "submenu") this._closeDlg();
+      this._closeSubmenu();
       this._dlg = { kind: "confirm", text, fn, mode, pin: "" };
       this._openedAt = Date.now();
       this._armTimer();
@@ -1474,7 +1563,7 @@
     }
     _closeDlg() {
       clearTimeout(this._dlgTimer);
-      if (this._dlg?.kind === "submenu") this._els[this._dlg.owner]?.el.querySelector(".rsc-sub-arrow")?.setAttribute("aria-expanded","false");
+      this._closeSubmenu();
       if (this._dlgEl) this._dlgEl.remove();
       this._dlgEl = null;
       this._draggingLight = false;
@@ -1584,10 +1673,7 @@
       if (!d || !this._hass || this._draggingLight) return;
       let title;
       let body;
-      if (d.kind === "submenu") {
-        title = this._submenuTitle(d.owner);
-        body = this._submenuBody(d.owner) || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
-      } else if (d.kind === "confirm") {
+      if (d.kind === "confirm") {
         title = t("rt.confirm_title");
         body = `<div class="rsc-e">${esc(d.text)}</div>`;
         if (d.mode === "slide") {
@@ -1611,18 +1697,11 @@
         ov.className = "rsc-ov";
         ov.addEventListener("click", (e) => {
           // Der Klick, der den Dialog geöffnet hat, darf ihn nicht sofort wieder schließen
-          if (e.target === ov && this._dlg?.kind !== "submenu" && Date.now() - this._openedAt < 450) return;
+          if (e.target === ov && Date.now() - this._openedAt < 450) return;
           const h = this._hass;
           if (e.target === ov || e.target.closest(".rsc-x") || e.target.closest("[data-cancel]")) return this._closeDlg();
           const ok = e.target.closest("[data-ok]");
           if (ok) return this._confirmNow();
-          const entry = e.target.closest("[data-sub-entry]");
-          if (entry && this._dlg?.kind === "submenu") {
-            const owner = this._dlg.owner, item = this._submenu(owner)[Number(entry.dataset.subEntry)];
-            this._closeDlg();
-            if (item) this._run(item.action || (item.entity ? {action:"more-info"} : null), owner, item.entity || null);
-            return;
-          }
           const vac = e.target.closest("[data-vacuum]");
           if (vac && !vac.disabled && this._dlg?.kind === "vacuum") {
             if (["start","pause","stop","return_to_base","locate"].includes(vac.dataset.act)) h.callService("vacuum",vac.dataset.act,{entity_id:vac.dataset.vacuum});
@@ -1689,17 +1768,8 @@
       this._dlgHtml = html;
       const np = this._dlgEl.querySelector(".rsc-p");
       if (np && keep) np.scrollTop = keep;
-      this._dlgEl.classList.toggle("rsc-sub-overlay",d.kind === "submenu");
-      if (d.kind === "submenu" && np) {
-        const anchor=this._els[d.owner]?.el.getBoundingClientRect();
-        if (anchor && window.innerWidth > 480) {
-          np.style.position="absolute";
-          np.style.left=Math.max(12,Math.min(anchor.left,window.innerWidth-np.offsetWidth-12))+"px";
-          np.style.top=Math.max(12,Math.min(anchor.bottom+6,window.innerHeight-np.offsetHeight-12))+"px";
-        }
-      }
       if (d.mode === "slide") this._bindSlide(np);
-      if (d.mode === "code" || d.kind === "submenu") np?.focus({preventScroll:true});
+      if (d.mode === "code") np?.focus({preventScroll:true});
     }
   }
 

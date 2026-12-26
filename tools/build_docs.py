@@ -11,7 +11,7 @@ DOCS = ROOT / "docs"
 DONATE = "https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4"
 REPO = "https://github.com/albummi/roompilot-card"
 
-md = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "attr_list"], extension_configs={"toc": {"toc_depth": "2-3", "permalink": False}})
+md = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "attr_list"], extension_configs={"toc": {"toc_depth": "2-4", "permalink": False}})
 body = md.convert((DOCS / "manual.md").read_text(encoding="utf-8"))
 toc = md.toc
 

@@ -29,7 +29,7 @@ navroom-card (smarthomebutbetter), status-card (xBourner), button-card (RomRider
 
 ### Neu in 1.0.0
 - Vacuum: ein Sammelchip für ausgewählte Entitäten, automatisch/Include/Exclude oder manuell; Priorität error, cleaning, returning, paused, docked, idle; Akku/Fan als Text, nur aktiv = cleaning/returning/error. Einzelsteuerung für unterstützte Dienste.
-- Untermenüs: max. fünf Einträge je Element, Button oder Alarm; eigener Pfeil, Live-Werte, exakter Aktivzustand optional, normale Aktion unverändert. `<element>_submenu`, `buttons[i].submenu`, `alarms[i].submenu`. Keine Verschachtelung. Popup statt zusätzlicher Kartenzeile; normale Gruppenliste bleibt am Haupt-Tipp.
+- Untermenüs: max. fünf Einträge je Element, Button oder Alarm; eigener Pfeil, Live-Werte, exakter Aktivzustand optional, normale Aktion unverändert. `<element>_submenu`, `buttons[i].submenu`, `alarms[i].submenu`. Keine Verschachtelung. Responsives aufklappbares Inline-Menü unter der zugehörigen Rasterzeile, ohne Overlay; weitere Zeilen verschieben sich. Nur ein Menü je Karte, normaler Tipp unverändert. Normale Gruppenliste bleibt am Haupt-Tipp.
 - Handbuch: vollständige Beschreibung jeder Funktion mit eigenständig verwendbaren YAML-Beispielen, responsiver Website mit Burger-Menü, Suchfeld im Inhaltsverzeichnis, aktiver Abschnittsmarkierung und Kopieren der Beispiele. Markdown ist die Quelle; HTML mit `python tools/build_docs.py` generieren.
 
 

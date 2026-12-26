@@ -20,7 +20,9 @@ URL = (ROOT / "harness.html").as_uri()
 #   Ziel: "stage" = ganze Fläche, "dialog" = nur der Dialog, "panel:<Titel>" = ein Editor-Abschnitt
 SHOTS = {
     "dialog-vacuum.png": ("dlg-vacuum","dark","dialog"),
-    "dialog-submenu.png": ("dlg-submenu","dark","dialog"),
+    "dialog-submenu.png": ("dlg-submenu","dark","stage"),
+    "card-submenu-wide.png": ("submenu-wide","dark","stage"),
+    "card-submenu-narrow.png": ("dlg-submenu","light","stage"),
     "card-submenus.png": ("card-submenus","dark","stage"),
     "editor-submenus.png": ("editor-submenus","dark","stage"),
     "editor-vacuum.png": ("editor-vacuum","dark","panel:Vacuum"),

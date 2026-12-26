@@ -31,7 +31,7 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 ## What’s new in 1.0.0
 
 - **Robot vacuums:** automatic or manual selection, state, battery and fan speed; tap for individual start, pause, stop, dock, locate and supported fan controls.
-- **Live submenus:** up to five shortcuts per element, custom button or alarm. A separate arrow opens a popup with live values, active-state highlighting and Home Assistant actions; normal tapping is unchanged.
+- **Live submenus:** up to five shortcuts per element, custom button or alarm. A separate arrow expands an inline responsive menu with live values, active-state highlighting and Home Assistant actions; normal tapping is unchanged.
 
 | Vacuum control | Live submenu | Submenu arrows |
 |---|---|---|
@@ -266,7 +266,7 @@ Use `vacuum_entities` to select one or several vacuums manually, or automatic ar
 
 ### Submenus
 
-Configure built-in elements in **Submenus**, and custom buttons/alarms in their own Submenus panels. YAML uses `<element>_submenu` or `buttons[i].submenu` / `alarms[i].submenu`. Up to five entries: `icon`, `label`, `entity`, `active_state`, `color`, `action`. A separate arrow opens the popup. Entries show live entity values; optional exact state matching controls highlighting. It closes on action, outside tap, Escape or configured dialog timeout. No nested menus or separate layout slots.
+Configure built-in elements in **Submenus**, and custom buttons/alarms in their own Submenus panels. YAML uses `<element>_submenu` or `buttons[i].submenu` / `alarms[i].submenu`. Up to five entries: `icon`, `label`, `entity`, `active_state`, `color`, `action`. A separate arrow expands a non-modal menu directly beneath the element row; the card grows and the remaining rows move down. The menu aligns toward its owner on wide cards and uses the available width on narrow cards. Entries show live entity values; optional exact state matching controls highlighting. It closes on action, outside tap, Escape or configured dialog timeout. No nested menus; the original tap action and built-in group dialogs remain unchanged.
 
 ```yaml
 type: custom:roompilot-card

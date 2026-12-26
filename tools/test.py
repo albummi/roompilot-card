@@ -353,11 +353,11 @@ def run_browser():
           document.querySelector('[data-vacuum][data-act=start]').click();
           const fan=document.querySelector('[data-vac-fan]');fan.value='Strong';fan.dispatchEvent(new Event('change',{bubbles:true}));c._closeDlg();
           const arrow=c._els.vacuum.el.querySelector('.rsc-sub-arrow');arrow.click();
-          const active=!!document.querySelector('.rsc-sub-item.active'),live=document.querySelectorAll('.rsc-sub-value')[1].textContent;
+          const active=!!c.shadowRoot.querySelector('.rsc-sub-item.active'),live=c.shadowRoot.querySelectorAll('.rsc-sub-value')[1].textContent;
           hh={...hh,states:{...hh.states,[sensor]:{...states[sensor],state:'61'}}};c.hass=hh;
-          const updated=document.querySelectorAll('.rsc-sub-value')[1].textContent;
-          document.querySelector('[data-sub-entry="1"]').click();
-          const closed=!c._dlg;arrow.click();arrow.click();const toggled=!c._dlg;
+          const updated=c.shadowRoot.querySelectorAll('.rsc-sub-value')[1].textContent;
+          c.shadowRoot.querySelector('[data-sub-entry="1"]').click();
+          const closed=!c._subOwner;arrow.click();arrow.click();const toggled=!c._subOwner;
           set({vacuum_source:'manual',vacuum_entities:[id],vacuum_visibility:'active'});const manual=c._list('vacuum');
           hh={...hh,states:{...hh.states,[id]:{...states[id],state:'docked'}}};c.hass=hh;const hidden=c._els.vacuum.el.classList.contains('hidden');
           set({vacuum_exclude:[id],vacuum_include:[second]});const included=c._list('vacuum');
@@ -386,9 +386,9 @@ def run_browser():
           const pointer=(target,type)=>target.dispatchEvent(new Event(type,{bubbles:true}));
           pointer(arrow,'pointerdown');pointer(arrow,'pointerup');arrow.click();
           await new Promise(r=>setTimeout(r,300));
-          const isolated=calls===0&&c._dlg?.kind==='submenu'&&!c._els.btn1.el.querySelector('.rsc-sub-arrow');
-          document.querySelector('.rsc-ov').click();const outside=!c._dlg;
-          arrow.click();await new Promise(r=>setTimeout(r,1150));const timeout=!c._dlg;
+          const isolated=calls===0&&c._subOwner==='light'&&!document.querySelector('.rsc-ov')&&!c._els.btn1.el.querySelector('.rsc-sub-arrow');
+          document.body.dispatchEvent(new Event('pointerdown',{bubbles:true,composed:true}));const outside=!c._subOwner;
+          arrow.click();await new Promise(r=>setTimeout(r,1150));const timeout=!c._subOwner;
           pointer(c._els.light.el,'pointerdown');pointer(c._els.light.el,'pointerup');await new Promise(r=>setTimeout(r,300));
           return {cap,count,edited,deleted,nestedOk,isolated,outside,timeout,parent:calls===1};}""")
         check("Submenu editor adds five, edits, deletes and supports custom buttons", sub["cap"] and sub["count"]==5 and sub["edited"] and sub["deleted"] and sub["nestedOk"],str(sub))
@@ -398,8 +398,16 @@ def run_browser():
         touch.wait_for_function("window.__ready === true")
         touch.evaluate("""()=>{const c=window.__cards[0];document.getElementById('stage').style.setProperty('--stage-w','320px');c.setConfig({type:'custom:roompilot-card',area:'living',humidity_submenu:[{entity:'sensor.hum',label:'Humidity'}]});c.hass=window.__hass;}""")
         a=touch.locator("roompilot-card").first.locator('[data-submenu="humidity"]')
+        before=touch.locator("roompilot-card").first.bounding_box()["height"]
         a.tap()
-        check("Touch submenu opens on 320px viewport",touch.locator(".rsc-sub-item").count()==1)
+        touch.wait_for_timeout(250)
+        check("Touch submenu opens inside card on 320px viewport",touch.locator(".rsc-sub-item").count()==1 and touch.locator(".rsc-ov").count()==0)
+        bounds=touch.locator("roompilot-card").first.bounding_box()
+        menu=touch.locator(".rsc-inline-menu").bounding_box()
+        check("Inline menu expands card and stays within its width",bounds["height"]>before and menu["x"]>=bounds["x"]-1 and menu["x"]+menu["width"]<=bounds["x"]+bounds["width"]+1)
+        touch.keyboard.press("Escape")
+        check("Escape collapses inline menu",touch.locator(".rsc-inline-menu").count()==0)
+        a.tap()
         touch.locator(".rsc-sub-item").tap()
         check("Touch submenu action closes",touch.locator(".rsc-sub-item").count()==0)
         touch.close()

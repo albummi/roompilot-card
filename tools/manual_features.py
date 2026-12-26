@@ -65,7 +65,12 @@ with sync_playwright() as p:
                 el.dispatchEvent(new Event("pointerup",{bubbles:true}));
             }""",{"focus":entry["focus"],"submenu":entry.get("submenu")})
             path=OUT/("feature-"+entry["id"]+"-interaction.png")
-            if entry.get("dialog") or entry.get("submenu"):
+            if entry.get("submenu"):
+                page.locator(".rsc-inline-menu").wait_for(state="visible")
+                assert page.locator(".rsc-ov").count()==0
+                page.wait_for_timeout(250)
+                page.locator("roompilot-card").first.screenshot(path=str(path))
+            elif entry.get("dialog"):
                 page.locator(".rsc-p").wait_for(state="visible")
                 page.wait_for_timeout(250)
                 page.locator(".rsc-p").screenshot(path=str(path))
