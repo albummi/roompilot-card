@@ -38,13 +38,21 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: python tools/test.py
 
+      - name: Performance benchmarks
+        if: github.event_name == 'push' && github.ref == 'refs/heads/1.0.0'
+        run: |
+          set -o pipefail
+          python tools/bench.py | tee benchmark.txt
+          python tools/perf_frames.py 6 6 | tee frames.txt
       - name: Package verified release branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/0.9.0'
-        run: git archive --format=zip --prefix=roompilot-card/ HEAD > roompilot-card-0.9.0.zip
+        if: github.event_name == 'push' && github.ref == 'refs/heads/1.0.0'
+        run: git archive --format=zip --prefix=roompilot-card/ HEAD > roompilot-card-1.0.0.zip
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/0.9.0'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/1.0.0'
         with:
-          name: roompilot-0.9.0
+          name: roompilot-1.0.0
           path: |
             roompilot-card.js
-            roompilot-card-0.9.0.zip
+            roompilot-card-1.0.0.zip
+            benchmark.txt
+            frames.txt

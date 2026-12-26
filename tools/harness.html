@@ -185,7 +185,7 @@ const submenuExample = [
 const SCENES = {
   "dlg-vacuum": { w:480, open:"vacuum", cards:[{cfg:C({vacuum_text_mode:"battery"})}] },
   "dlg-submenu": { w:360, submenu:"humidity", cards:[{cfg:C({humidity_submenu:submenuExample})}] },
-  "card-submenus": { w:360, cards:[{cfg:C({humidity_submenu:submenuExample, vacuum_submenu:[{icon:"mdi:robot-vacuum",label:"Strong",entity:"vacuum.roborock",action:{action:"perform-action",perform_action:"vacuum.set_fan_speed",data:{fan_speed:"Strong"},target:{entity_id:"vacuum.roborock"}}]})}] },
+  "card-submenus": { w:360, cards:[{cfg:C({humidity_submenu:submenuExample, vacuum_submenu:[{icon:"mdi:robot-vacuum",label:"Strong",entity:"vacuum.roborock",action:{action:"perform-action",perform_action:"vacuum.set_fan_speed",data:{fan_speed:"Strong"},target:{entity_id:"vacuum.roborock"}}}]})}] },
   "editor-submenus": { editor:{cfg:C({humidity_submenu:submenuExample}),open:["Submenus","Humidity","Entry 1"],w:520} },
   "editor-vacuum": { editor:{cfg:C({vacuum_source:"manual",vacuum_entities:["vacuum.roborock"],vacuum_text_mode:"battery"}),open:["Vacuum","Appearance"],w:520} },
   "dlg-light-group": { w: 480, states: groupStates, open: "light", cards: [{ cfg: C({ light_text_mode: "count_of" }) }] },

@@ -17,3 +17,5 @@ Notes: the card screenshots show the real card in the mock environment. The edit
 ## Release preparation
 
 Install `playwright` and `markdown`, then install Chromium with `playwright install chromium`. Run `python tools/build.py && python tools/test.py`, `python tools/run.py`, `python tools/marketing.py` and `python tools/build_docs.py`. Commit the generated JS, HTML and screenshots. The suite includes group selection/averages, custom button gestures, editor migration, name width and power confirmation regressions. Real Home Assistant and NSPanel Pro testing is still required.
+
+1.0.0 adds vacuum and live submenu regression cases, touch emulation and editor list checks. Run `python tools/bench.py` and `python tools/perf_frames.py 6 6` for performance measurements. After building the manual run `python tools/test_docs.py` to check navigation, YAML code blocks and images.
