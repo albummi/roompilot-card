@@ -23,3 +23,5 @@ Install `playwright` and `markdown`, then install Chromium with `playwright inst
 ## 1.0.1 runtime performance
 
 `python tools/bench.py 20 2000`, `python tools/perf_frames.py 6 6` and `python tools/perf_submenus.py` compare steady-state work and interaction. Set `ROOMPILOT_LOW=1` to exercise the optional Low Performance Mode. The comparison workflow pins the 1.0.0 baseline, runs three repetitions per mode on one runner, and publishes raw results. Low mode disables decorative animation but not state updates or control/confirmation interactions.
+
+`python tools/marketing_campaign.py` generates the 1.0.1 bilingual Facebook campaign from existing harness screenshots, with size and overflow checks. See `docs/marketing/README.md`.

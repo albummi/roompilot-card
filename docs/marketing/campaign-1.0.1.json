@@ -1,0 +1,216 @@
+[
+  {
+    "slug": "overview",
+    "shots": [
+      "card-hero-dark.png",
+      "card-hero-light.png"
+    ],
+    "de": {
+      "k": "DAS RAUM-DASHBOARD",
+      "title": "Ein Raum. Eine Karte.",
+      "lead": "Licht, Sensoren und Geräte im Blick – direkt in Home Assistant.",
+      "bullets": [
+        "Lichtgruppen, Temperatur, Feuchtigkeit & CO₂",
+        "Fenster, Türen, Schlösser, Schalter & Rollos",
+        "Akku, Offline-Geräte, Anwesenheit, Medien & Alarme"
+      ]
+    },
+    "en": {
+      "k": "THE ROOM DASHBOARD",
+      "title": "One room. One card.",
+      "lead": "Lights, sensors and devices at a glance – right in Home Assistant.",
+      "bullets": [
+        "Light groups, temperature, humidity & CO₂",
+        "Windows, doors, locks, switches & covers",
+        "Batteries, offline devices, presence, media & alarms"
+      ]
+    }
+  },
+  {
+    "slug": "performance",
+    "shots": [],
+    "de": {
+      "k": "NEU · 1.0.1",
+      "title": "Weniger Arbeit. Mehr Reaktion.",
+      "lead": "Gemessene Browser-Task-Zeit bei laufenden Updates.",
+      "bullets": [
+        "83 % weniger Rechenzeit pro Lichtupdate im Standardmodus¹",
+        "Live-Untermenüs: P95 von 11,6 auf 1,8 ms bei 320 px¹",
+        "Gezielte Updates statt vollständigem Neuaufbau"
+      ]
+    },
+    "en": {
+      "k": "NEW · 1.0.1",
+      "title": "Less work. More response.",
+      "lead": "Measured browser task time during ongoing updates.",
+      "bullets": [
+        "83% less light-update processing time in Standard mode¹",
+        "Live submenus: P95 from 11.6 to 1.8 ms at 320px¹",
+        "Targeted updates instead of full re-rendering"
+      ]
+    }
+  },
+  {
+    "slug": "low-performance",
+    "shots": [
+      "editor-low-performance.png",
+      "card-low-performance.png"
+    ],
+    "de": {
+      "k": "NEU · 1.0.1",
+      "title": "Low Performance Mode",
+      "lead": "Optional pro Karte – ideal zum Ausprobieren auf schwächeren Wanddisplays.",
+      "bullets": [
+        "Im Editor unter Design/Aussehen aktivieren",
+        "Weniger Animationen, keine Laufschrift, statische Alarme",
+        "Live-Werte, Steuerung und Bestätigungen bleiben aktiv"
+      ]
+    },
+    "en": {
+      "k": "NEW · 1.0.1",
+      "title": "Low Performance Mode",
+      "lead": "Optional per card – designed for slower wall displays.",
+      "bullets": [
+        "Enable in the Appearance editor",
+        "Fewer animations, no scrolling text, steady alarms",
+        "Live values, controls and confirmations stay active"
+      ]
+    }
+  },
+  {
+    "slug": "groups",
+    "shots": [
+      "dialog-light-group.png",
+      "dialog-sensor-group.png"
+    ],
+    "de": {
+      "k": "LICHT & SENSOREN",
+      "title": "Gruppieren statt stapeln.",
+      "lead": "Mehrere Geräte zusammenfassen und trotzdem einzeln bedienen.",
+      "bullets": [
+        "Automatische oder manuelle Lichtgruppen",
+        "Lichtbalken: mittlere Helligkeit und Farbe der aktiven Lampen",
+        "Temperatur, Feuchtigkeit & CO₂ mitteln; Einzelwerte per Tipp"
+      ]
+    },
+    "en": {
+      "k": "LIGHTS & SENSORS",
+      "title": "Group, don't stack.",
+      "lead": "Combine devices without losing individual controls.",
+      "bullets": [
+        "Automatic or manual light groups",
+        "Light bar: average brightness and color of lights that are on",
+        "Average temperature, humidity & CO₂; tap for individual values"
+      ]
+    }
+  },
+  {
+    "slug": "power",
+    "shots": [
+      "dialog-slide-confirm.png",
+      "dialog-pin-confirm.png",
+      "card-hold-confirm.png"
+    ],
+    "de": {
+      "k": "POWER BUTTON",
+      "title": "Schalten mit Bestätigung.",
+      "lead": "Fünf Modi gegen unbeabsichtigtes Ein- oder Ausschalten.",
+      "bullets": [
+        "Sofort, Dialog, Schieben, PIN oder Halten",
+        "Fortschrittsring beim Halten; Abbruch durch Loslassen",
+        "Status antippen, um einzelne Geräte zu steuern"
+      ]
+    },
+    "en": {
+      "k": "POWER BUTTON",
+      "title": "Confirm before switching.",
+      "lead": "Five modes to help prevent accidental on/off actions.",
+      "bullets": [
+        "Instant, dialog, slide, PIN or hold",
+        "Hold progress ring; release early to cancel",
+        "Tap the status to control devices individually"
+      ]
+    }
+  },
+  {
+    "slug": "vacuum",
+    "shots": [
+      "dialog-vacuum.png",
+      "feature-vacuum-state-and-counts.png"
+    ],
+    "de": {
+      "k": "NEU SEIT 1.0.0",
+      "title": "Saugroboter im Raum.",
+      "lead": "Status, Akku und Saugstufe – ohne zusätzliche Karte.",
+      "bullets": [
+        "Ein oder mehrere Saugroboter zusammenfassen",
+        "Start, Pause, Stop, Station und Orten",
+        "Saugstufe wählen, sofern vom Gerät unterstützt"
+      ]
+    },
+    "en": {
+      "k": "NEW SINCE 1.0.0",
+      "title": "Robot vacuums, in the room.",
+      "lead": "State, battery and fan speed – no extra card needed.",
+      "bullets": [
+        "Combine one or more robot vacuums",
+        "Start, pause, stop, dock and locate",
+        "Choose fan speed where supported"
+      ]
+    }
+  },
+  {
+    "slug": "submenus",
+    "shots": [
+      "card-submenu-wide.png",
+      "card-submenu-narrow.png"
+    ],
+    "de": {
+      "k": "NEU SEIT 1.0.0",
+      "title": "Aufklappen. Direkt handeln.",
+      "lead": "Responsive Live-Untermenüs ohne modales Popup.",
+      "bullets": [
+        "Bis zu fünf Einträge pro Element, Button oder Alarm",
+        "Live-Werte, Statusfarben, Szenen und Aktionen",
+        "Normaler Tipp bleibt unverändert; die Karte wächst mit"
+      ]
+    },
+    "en": {
+      "k": "NEW SINCE 1.0.0",
+      "title": "Expand. Take action.",
+      "lead": "Responsive live submenus with no modal popup.",
+      "bullets": [
+        "Up to five entries per element, button or alarm",
+        "Live values, state colors, scenes and actions",
+        "Main tap unchanged; the card expands with the menu"
+      ]
+    }
+  },
+  {
+    "slug": "customize",
+    "shots": [
+      "editor-element.png",
+      "card-alarm-modes.png"
+    ],
+    "de": {
+      "k": "DEINE KARTE. DEINE REGELN.",
+      "title": "Alles im visuellen Editor.",
+      "lead": "Automatische Bereichserkennung oder freie Konfiguration.",
+      "bullets": [
+        "Wert anzeigen, andere Entität öffnen; Tap, Doppeltipp & Halten",
+        "Eigene Buttons, Alarme, Sichtbarkeit, Reihenfolge und Design",
+        "Responsive Layouts · vier Sprachen · kostenlos & Open Source"
+      ]
+    },
+    "en": {
+      "k": "YOUR CARD. YOUR RULES.",
+      "title": "All in the visual editor.",
+      "lead": "Automatic area discovery or custom configuration.",
+      "bullets": [
+        "Show one value, open another entity; tap, double tap & hold",
+        "Custom buttons, alarms, visibility, order and appearance",
+        "Responsive layouts · four languages · free & open source"
+      ]
+    }
+  }
+]

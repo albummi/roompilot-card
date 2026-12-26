@@ -1,3 +1,32 @@
-🏠 **RoomPilot 1.0.1 — Flüssigere Bedienung im Alltag**
+# Facebook – Deutsch | Release-Entwurf 1.0.1
 
-Gezielte Zustandsupdates, ressourcenschonende Live-Untermenüs und optionaler Ressourcensparmodus für ältere Wanddisplays. Alle Funktionen, Alarme und Bestätigungsarten bleiben verfügbar. Direkt im Editor unter Aussehen aktivierbar.
+🏠 **RoomPilot 1.0.1 – dein ganzer Raum in einer Home-Assistant-Karte. Jetzt noch flüssiger!**
+
+Wer für jeden Raum viele einzelne Dashboard-Kacheln anlegt, kennt das Problem: viel Platz, viel Konfiguration und auf Wanddisplays manchmal eine träge Bedienung. RoomPilot fasst zusammen, was im Raum wichtig ist – kompakt, responsiv und direkt im visuellen Editor konfigurierbar.
+
+⚡ **Neu in 1.0.1:** gezielte Zustandsupdates, effizientere Live-Untermenüs und ein optionaler Low Performance Mode. Im synthetischen Vergleich mit 1.0.0 benötigt der Standardmodus rund 83 % weniger Verarbeitungszeit pro Lichtänderung. Die gemessene Browser-Task-Zeit sinkt von 724 ms auf 543 ms und im Low-Modus auf 399 ms (−45 %). Der Ressourcensparmodus reduziert dekorative Animationen und Laufschrift; Live-Werte, Alarme und alle Steuerungsfunktionen bleiben erhalten.
+
+**Was kann RoomPilot?**
+
+💡 Automatische/manuelle Lichtgruppen, Einzelsteuerung und farbiger Lichtbalken mit mittlerer Helligkeit der eingeschalteten Lampen.
+🌡️ Temperatur, Luftfeuchtigkeit und CO₂ mit Sensor-Mittelwerten und Einzelwerten.
+🪟 Fenster, Türen, Schlösser, Schalter und Rollos mit Detailansichten und passenden Bedienelementen.
+🔋 Niedrige Batteriestände, Offline-Geräte, Anwesenheit und Media Player mit Now Playing.
+🤖 Saugroboter: Status, Akku, Saugstufe und verfügbare Steuerungsaktionen.
+↕️ Responsive Untermenüs ohne modales Popup: bis zu fünf Live-Werte, Szenen oder Aktionen je Element.
+⏻ Power Button mit sofortigem Schalten, Dialog, Slide, PIN oder Hold.
+🎨 Eigene Buttons, Alarme, Farben, Reihenfolge, Sichtbarkeit und Aktionen. Einen Sensorwert anzeigen und beim Antippen eine andere Entität öffnen.
+
+Alles in einer Karte. Für Smartphone, Tablet und Wanddisplay. Vier Sprachen, kostenlos und Open Source (MIT). Installation als benutzerdefiniertes Dashboard-Repository in HACS; vollständiges Handbuch mit Screenshots und kopierbaren YAML-Beispielen.
+
+🔗 GitHub: https://github.com/albummi/roompilot-card
+📖 Handbuch: https://albummi.github.io/roompilot-card/
+📊 Messprotokoll: https://github.com/albummi/roompilot-card/actions/runs/51982036613
+
+Welche Funktion würdet ihr für euren Raum als Nächstes ergänzen?
+
+#HomeAssistant #HACS #SmartHome #RoomPilot #OpenSource
+
+---
+
+**Redaktioneller Hinweis – nicht mitposten:** Erst nach Freigabe und tatsächlicher Veröffentlichung von 1.0.1 posten. Messwerte: synthetischer Chromium-Test, keine Messung auf echtem NSPanel. Screenshots zeigen die echte Karte mit simulierten Entitäten, der Editor ist nachgebildet. Geräteaktionen hängen von den unterstützten Funktionen der Integration ab. Bilder in Reihenfolge 01–08 aus der [Kampagnenübersicht](README.md) verwenden.

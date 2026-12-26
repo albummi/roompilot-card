@@ -57,6 +57,10 @@ Same-runner Chromium benchmark; 20 cards and 2,000 filler entities for state upd
 
 Standard mode reduces light-update processing by 83.4%; Low Performance Mode reduces total browser task time by another 26.5% vs. Standard. These are synthetic measurements, not real NSPanel hardware results. See the [complete methodology and all measured values](docs/manual.md#performance).
 
+## Facebook / release artwork
+
+[German and English campaign texts and eight illustrated feature images per language](docs/marketing/README.md). Drafts for the 1.0.1 release; screenshots from the test harness and measured synthetic performance data.
+
 ## What’s new in 1.0.0
 
 - **Robot vacuums:** automatic or manual selection, state, battery and fan speed; tap for individual start, pause, stop, dock, locate and supported fan controls.
