@@ -191,5 +191,13 @@
  "word.switches.on": "on",
  "f.name_width": "Name width",
  "namew.auto": "Full name, icons move to the next row if needed",
- "namew.fixed": "Fixed columns, name may be truncated"
+ "namew.fixed": "Fixed columns, name may be truncated",
+ "dlg.light": "Lights",
+ "dlg.temp": "Temperature",
+ "dlg.humidity": "Humidity",
+ "dlg.co2": "CO₂",
+ "rt.all_lights": "All lights",
+ "rt.brightness": "Brightness",
+ "word.light.on": "on",
+ "word.light.off": "off"
 }

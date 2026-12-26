@@ -191,5 +191,13 @@
  "word.switches.on": "accesi",
  "f.name_width": "Larghezza del nome",
  "namew.auto": "Nome completo, le icone passano alla riga successiva se necessario",
- "namew.fixed": "Colonne fisse, il nome può essere troncato"
+ "namew.fixed": "Colonne fisse, il nome può essere troncato",
+ "dlg.light": "Luci",
+ "dlg.temp": "Temperatura",
+ "dlg.humidity": "Umidità",
+ "dlg.co2": "CO₂",
+ "rt.all_lights": "Tutte le luci",
+ "rt.brightness": "Luminosità",
+ "word.light.on": "accese",
+ "word.light.off": "spente"
 }

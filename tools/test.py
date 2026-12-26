@@ -199,6 +199,32 @@ def run_browser():
         check("Offline: Exclude nimmt das Gerät heraus", e["offlineAuto"] >= 1 and e["offlineExcl"] < e["offlineAuto"], f"{e['offlineAuto']} -> {e['offlineExcl']}")
         check("Batterien: Exclude", "sensor.batt_door" not in e["battExcl"], str(e["battExcl"]))
 
+        section("Light groups and sensor averages")
+        g = pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const S={...h.states,'light.second':{entity_id:'light.second',state:'on',attributes:{friendly_name:'Second light',brightness:255,rgb_color:[0,100,200],supported_color_modes:['brightness']}},
+          'light.relay':{entity_id:'light.relay',state:'off',attributes:{friendly_name:'Relay',supported_color_modes:['onoff']}},
+          'sensor.second_temp':{entity_id:'sensor.second_temp',state:'19.5',attributes:{unit_of_measurement:'°C',friendly_name:'Second temperature'}}};
+          const calls=[],hh={...h,states:S,callService:(...a)=>calls.push(a)};
+          const set=(cfg)=>{c.setConfig({type:'custom:roompilot-card',area:'living',...cfg});c.hass=hh;};
+          set({light_entities:['light.living_room','light.second','light.relay'],temp_entities:['sensor.temp','sensor.second_temp']});
+          const avg=c._lightInfo(),temp=c._els.temp.t.textContent;
+          const watched=c._watch.includes('light.second')&&c._watch.includes('sensor.second_temp');
+          c._run(c._actionFor('light','tap'),'light');
+          const rows=document.querySelectorAll('.rsc-light-row').length, sliders=document.querySelectorAll('[data-light-level]').length;
+          const slider=document.querySelector('[data-light-level=""]'); slider.value=75;slider.dispatchEvent(new Event('change',{bubbles:true}));
+          c._closeDlg();c._run(c._actionFor('light','double_tap'),'light');
+          c._run(c._actionFor('temp','tap'),'temp');const sensorRows=document.querySelectorAll('.rsc-r').length;c._closeDlg();
+          set({light_entity:'light.living_room'});const legacy=c._list('light');
+          set({light_include:['light.second']});const included=c._list('light');const power=c._powerIds();
+          set({light_exclude:['light.living_room']});const hidden=c._els.light.el.classList.contains('hidden');
+          return {avg,temp,watched,rows,sliders,calls,sensorRows,legacy,included,power,hidden};}""")
+        check("Light group average and valid sensor average", g["avg"]["brightness"] == 80 and g["temp"] == "20.5°C", str(g))
+        check("All candidates are watched", g["watched"], str(g))
+        check("Group dialog includes all lights and dimmable controls only", g["rows"] == 4 and g["sliders"] == 3, str(g))
+        check("Group brightness and toggle use correct light service", g["calls"][0][0:2] == ["light", "turn_on"] and g["calls"][0][2]["brightness_pct"] == 75 and len(g["calls"][0][2]["entity_id"]) == 3 and g["calls"][1][0:2] == ["light", "turn_off"], str(g))
+        check("Sensor dialog lists both values and old light config works", g["sensorRows"] == 2 and g["legacy"] == ["light.living_room"], str(g))
+        check("Automatic include, power and exclude", g["included"] == g["power"] and "light.second" in g["power"] and g["hidden"], str(g))
+
         section("Alarme")
         a = pg.evaluate(ALARM_JS)
         check("Trigger niedriger / höher / nicht zwischen / wahr / falsch", a["hits"] == [True, True, True, True, True], str(a["hits"]))

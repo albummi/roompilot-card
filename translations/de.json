@@ -191,5 +191,13 @@
  "word.switches.on": "an",
  "f.name_width": "Namensbreite",
  "namew.auto": "Voller Name, Icons rücken bei Platzmangel weiter",
- "namew.fixed": "Feste Spalten, Name darf abgeschnitten werden"
+ "namew.fixed": "Feste Spalten, Name darf abgeschnitten werden",
+ "dlg.light": "Lampen",
+ "dlg.temp": "Temperatur",
+ "dlg.humidity": "Luftfeuchte",
+ "dlg.co2": "CO₂",
+ "rt.all_lights": "Alle Lampen",
+ "rt.brightness": "Helligkeit",
+ "word.light.on": "an",
+ "word.light.off": "aus"
 }

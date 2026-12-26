@@ -191,5 +191,13 @@
  "word.switches.on": "encendidos",
  "f.name_width": "Anchura del nombre",
  "namew.auto": "Nombre completo, los iconos pasan a la siguiente fila si es necesario",
- "namew.fixed": "Columnas fijas, el nombre puede truncarse"
+ "namew.fixed": "Columnas fijas, el nombre puede truncarse",
+ "dlg.light": "Luces",
+ "dlg.temp": "Temperatura",
+ "dlg.humidity": "Humedad",
+ "dlg.co2": "CO₂",
+ "rt.all_lights": "Todas las luces",
+ "rt.brightness": "Brillo",
+ "word.light.on": "encendidas",
+ "word.light.off": "apagadas"
 }

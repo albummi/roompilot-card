@@ -17,7 +17,9 @@
   const IDS = ELS;
   // Standard-Reihenfolge unter der Kopfzeile (Icon, Name, Ein/Aus sind fest in Zeile 1)
   const FLOW = ["nowplaying", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "presence", "btn1", "btn2", "btn3", "btn4", "btn5", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5"];
-  const SINGLE = ["light", "temp", "humidity", "co2", "media"];
+  const GROUPABLE = ["light", "temp", "humidity", "co2"];
+  const SINGLE = ["media"];
+  const ownEntities = (c, id) => arr(SINGLE.includes(id) ? c[`${id}_entity`] : c[`${id}_entities`] ?? (GROUPABLE.includes(id) ? c[`${id}_entity`] : undefined));
   const LISTS = ["openings", "locks", "switches", "covers", "batteries", "offline"];
   const ACTIVE = ["on", "playing", "cleaning", "open", "unlocked", "heat", "cool", "home", "active", "returning"];
   const BAD = ["unavailable", "unknown"];
@@ -25,7 +27,7 @@
   const DEFMODE = { light: "value", temp: "value", humidity: "value", co2: "value", openings: "value", locks: "value", presence: "value" };
   const DEFVIS = { batteries: "active", offline: "active" };
   const DEFTHR = { co2: { warn: 1000, alarm: 1500 } };
-  const WORDS = ["power", "switches", "openings", "locks", "covers", "batteries", "offline", "presence"]; // Wörter für Anzahl-Texte stehen in den Sprachdateien (word.<id>.on / .off)
+  const WORDS = ["light", "power", "switches", "openings", "locks", "covers", "batteries", "offline", "presence"]; // Wörter für Anzahl-Texte stehen in den Sprachdateien (word.<id>.on / .off)
   const SORT_DEFAULT = { openings: "state", locks: "state", switches: "manual", covers: "manual" };
   const TRUE_V = ["on", "true", "open", "home", "playing", "unlocked", "detected", "active"];
   const FALSE_V = ["off", "false", "closed", "not_home", "locked", "clear", "idle", "inactive"];
@@ -240,6 +242,12 @@
     .rsc-cv ha-icon{--mdc-icon-size:18px;display:flex}
     .rsc-bar{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
     .rsc-e{padding:12px 2px;color:var(--secondary-text-color,#777)}
+    .rsc-light-row{padding:4px 0;border-bottom:1px solid var(--divider-color,#8883)}
+    .rsc-light-row .rsc-r{border:0}
+    .rsc-light-all{position:sticky;top:-14px;background:var(--card-background-color,#fff);z-index:1}
+    .rsc-dim{display:flex;align-items:center;gap:8px;font-size:12px;padding:2px 6px 10px 24px;color:var(--secondary-text-color,#777)}
+    .rsc-dim input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4);touch-action:none}
+    .rsc-dim span:last-child{min-width:36px;text-align:right}
   `;
 
   /* ====================================================================== */
@@ -325,6 +333,7 @@
       const card = root.querySelector("ha-card");
       this._bar = root.querySelector(".bar");
       this._fill = root.querySelector(".fill");
+      this._fw = this._fc = undefined;
       this._alarmCard = root.querySelector(".alarm-card");
       this._w = 0;
       this._cols = this._calcCols();
@@ -627,7 +636,7 @@
       });
       const lights = main
         .filter((i) => dom(i) === "light")
-        .sort((a, b) => (S[b].attributes.entity_id?.length || 0) - (S[a].attributes.entity_id?.length || 0));
+        .sort((a, b) => (S[b]?.attributes?.entity_id?.length || 0) - (S[a]?.attributes?.entity_id?.length || 0));
       const climate = main.filter((i) => dom(i) === "climate");
       this._disc = {
         light: lights,
@@ -653,14 +662,21 @@
       if (cc[id]) return cc[id];
       const c = this._cfg;
       const single = SINGLE.includes(id);
-      const own = single ? arr(c[`${id}_entity`]) : arr(c[`${id}_entities`]);
+      const own = ownEntities(c, id);
       const src = c[`${id}_source`] || (own.length ? "manual" : "auto");
       let out;
-      if (src === "manual") out = own;
+      if (src === "manual") out = [...new Set(own)];
       else {
-        const base = id === "power" ? this._cands("light").slice(0, 1) : arr(this._disc[id]);
         const inc = arr(c[`${id}_include`]);
         const exc = new Set(arr(c[`${id}_exclude`]));
+        let base = id === "power" ? this._cands("light") : arr(this._disc[id]).filter(e => !exc.has(e));
+        if (id === "light") {
+          const group = base.find(e => Array.isArray(this._hass?.states[e]?.attributes?.entity_id));
+          if (group) base = [group];
+        } else if (GROUPABLE.includes(id)) {
+          // Ein bevorzugter Bereichssensor, weitere Sensoren über Include oder manuelle Liste.
+          base = base.slice(0, 1);
+        }
         out = [...new Set(single ? [...inc, ...base] : [...base, ...inc])].filter((e) => !exc.has(e));
       }
       return (cc[id] = out);
@@ -686,10 +702,7 @@
     _buildWatch() {
       const c = this._cfg;
       const set = new Set();
-      ["light", "temp", "humidity", "co2", "media"].forEach((id) => {
-        const e = this._ent(id);
-        if (e) set.add(e);
-      });
+      [...GROUPABLE, "media"].forEach(id => this._list(id).forEach(e => set.add(e)));
       this._powerIds().forEach((i) => set.add(i));
       [...LISTS, "presence"].forEach((k) => this._list(k).forEach((i) => set.add(i)));
       Object.values(this._disc.devices || {}).forEach((l) => l.forEach((i) => set.add(i)));
@@ -714,9 +727,11 @@
       if (kind === "tap") {
         if (id === "power") return { action: "__power" };
         if (LISTS.includes(id)) return { action: "__dlg", kind: id };
+        const group = ["bar", "icon"].includes(id) ? "light" : id;
+        if (GROUPABLE.includes(group) && this._list(group).length > 1) return { action: "__dlg", kind: group };
         return ent ? { action: "more-info", entity: ent } : null;
       }
-      if (kind === "double_tap" && id === "light" && ent) return { action: "toggle", entity: ent };
+      if (kind === "double_tap" && id === "light" && ent) return { action: "__light_toggle" };
       return null;
     }
 
@@ -738,6 +753,9 @@
           } else doIt();
           break;
         }
+        case "__light_toggle":
+          this._toggleLights(this._list("light"));
+          break;
         case "__dlg":
           this._openDlg(a.kind);
           break;
@@ -772,6 +790,40 @@
     }
 
     /* ---------- Daten für Listen-Elemente ---------- */
+    _lightInfo(ids = this._list("light")) {
+      const states = ids.map(e => this._hass.states[e]).filter(Boolean);
+      const on = states.filter(st => st.state === "on");
+      const levels = on.map(st => st.attributes.brightness).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
+      const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const fallback = String(this._cfg.accent_fallback || "255,183,77").split(",").map(v => clamp(parseInt(v, 10) || 0, 0, 255));
+      const colors = on.map(st => lightRGB(st, fallback));
+      const rgb = colors.length ? [0, 1, 2].map(i => Math.round(avg(colors.map(c => c[i])))) : fallback;
+      return { total: states.length, active: on.length, brightness: on.length ? (levels.length ? Math.round(avg(levels) / 2.55) : 100) : 0, rgb };
+    }
+
+    _dimmable(st) {
+      const modes = st?.attributes?.supported_color_modes;
+      return Array.isArray(modes) ? modes.some(m => m !== "onoff" && m !== "unknown") : st?.attributes?.brightness != null;
+    }
+
+    _toggleLights(ids) {
+      const h = this._hass;
+      if (ids.length) h.callService("light", ids.some(e => h.states[e]?.state === "on") ? "turn_off" : "turn_on", { entity_id: ids });
+    }
+
+    _sensorValue(id, st) {
+      if (!st || BAD.includes(st.state)) return { n: NaN, unit: "" };
+      const climate = domain(st.entity_id) === "climate";
+      const attr = id === "temp" ? "current_temperature" : "current_humidity";
+      const raw = climate ? st.attributes[attr] : st.state;
+      const unit = climate ? (id === "temp" ? this._hass.config?.unit_system?.temperature || "°C" : "%") : st.attributes.unit_of_measurement || "";
+      return { n: num(raw, NaN), unit };
+    }
+
+    _sensorText(id, n, unit) {
+      return Number.isFinite(n) ? `${n.toFixed(id === "temp" ? 1 : 0).replace(/\.0$/, "")}${unit ? (unit === "°C" || unit === "%" ? "" : " ") + unit : ""}` : "–";
+    }
+
     _collect(kind) {
       const h = this._hass;
       const S = h.states;
@@ -821,6 +873,16 @@
           const low = bin ? st === "on" : Number.isFinite(n) && n < limit;
           const level = unavail ? -1 : bin ? (low ? 0 : 100) : n;
           items.push({ ...base, unavail, level, active: unavail || low, icon: battIcon(level, unavail), color: unavail ? WARN : low ? ERR : OK });
+          return;
+        }
+        if (kind === "light") {
+          const active = st === "on";
+          items.push({ ...base, active, icon: active ? "mdi:lightbulb" : "mdi:lightbulb-outline", color: active ? this._accent : DIM, dimmable: this._dimmable(s), unavailable: BAD.includes(st), brightness: active ? this._lightInfo([id]).brightness : 0 });
+          return;
+        }
+        if (GROUPABLE.includes(kind)) {
+          const v = this._sensorValue(kind, s);
+          items.push({ ...base, active: Number.isFinite(v.n), icon: ICON_OF[kind], color: DIM, value: this._sensorText(kind, v.n, v.unit) });
           return;
         }
         if (BAD.includes(st)) return;
@@ -1045,11 +1107,10 @@
         .map((v) => clamp(parseInt(v, 10) || 0, 0, 255));
 
       /* Licht / Balken */
-      const le = this._ent("light");
-      const ls = le ? S[le] : undefined;
-      const lon = ls?.state === "on";
-      const bri = lon ? (ls.attributes.brightness != null ? Math.round(ls.attributes.brightness / 2.55) : 100) : 0;
-      const rgb = lon ? lightRGB(ls, fb) : fb;
+      const lights = this._lightInfo();
+      const lon = lights.active > 0;
+      const bri = lights.brightness;
+      const rgb = lights.rgb;
       const accent = `rgb(${rgb.join(",")})`;
       this._accent = accent;
       const fw = bri / 100;
@@ -1066,7 +1127,7 @@
       this._setText("name", nm);
 
       /* Licht-Chip */
-      if (this._show("light", !!ls, lon)) this._set("light", lon ? "mdi:lightbulb" : "mdi:lightbulb-outline", lon ? `${bri}%` : t("rt.off"), lon ? accent : DIM, lon ? bri : NaN);
+      if (this._show("light", lights.total > 0, lon)) this._set("light", lon ? "mdi:lightbulb" : "mdi:lightbulb-outline", lon ? `${bri}%` : t("rt.off"), lon ? accent : DIM, lon ? bri : NaN, lights);
 
       /* Power */
       const pids = this._powerIds().filter((i) => S[i]);
@@ -1075,19 +1136,14 @@
 
       /* Sensoren (sensor oder climate) */
       const sensor = (id, icon, dec) => {
-        const e = this._ent(id);
-        const st = e ? S[e] : undefined;
-        if (!this._show(id, !!st)) return;
-        let raw = st.state;
-        let unit = st.attributes.unit_of_measurement || "";
-        if (domain(e) === "climate") {
-          raw = id === "temp" ? st.attributes.current_temperature : st.attributes.current_humidity;
-          unit = id === "temp" ? h.config?.unit_system?.temperature || "°C" : "%";
-          if (raw === undefined || raw === null) raw = "unavailable";
-        }
-        const n = parseFloat(raw);
-        const text = BAD.includes(raw) ? "–" : Number.isFinite(n) ? `${n.toFixed(dec).replace(/\.0$/, "")}${unit === "°C" || unit === "%" ? "" : " "}${unit}` : String(raw);
-        this._set(id, icon, text, id === "co2" ? OK : DIM, n);
+        const states = this._list(id).map(e => S[e]).filter(Boolean);
+        if (!this._show(id, states.length > 0)) return;
+        const values = states.map(st => this._sensorValue(id, st)).filter(v => Number.isFinite(v.n));
+        const unit = values[0]?.unit || "";
+        // HA liefert üblicherweise einheitliche Einheiten; niemals ungleiche Einheiten mitteln.
+        const numbers = values.map(v => v.unit === unit ? v.n : id === "temp" && unit === "°C" && v.unit === "°F" ? (v.n - 32) * 5 / 9 : id === "temp" && unit === "°F" && v.unit === "°C" ? v.n * 9 / 5 + 32 : NaN).filter(Number.isFinite);
+        const n = numbers.length ? numbers.reduce((x, y) => x + y, 0) / numbers.length : NaN;
+        this._set(id, icon, this._sensorText(id, n, unit), id === "co2" ? OK : DIM, n);
       };
       sensor("temp", "mdi:thermometer", 1);
       sensor("humidity", "mdi:water-percent", 0);
@@ -1255,6 +1311,7 @@
       clearTimeout(this._dlgTimer);
       if (this._dlgEl) this._dlgEl.remove();
       this._dlgEl = null;
+      this._draggingLight = false;
       this._dlgStyle = null;
       this._dlgHtml = null;
       this._dlg = null;
@@ -1265,7 +1322,11 @@
       const ic = `<ha-icon icon="${esc(it.icon)}" style="color:${it.color}"></ha-icon>`;
       let right = "";
       let sub = "";
-      if (kind === "openings") right = `<div class="rsc-s">${it.active ? t("rt.open") : t("rt.closed")}</div>`;
+      if (kind === "light") {
+        right = `<button class="rsc-b${it.active ? " on" : ""}" data-light-toggle="${id}" ${it.unavailable ? "disabled" : ""}>${esc(it.unavailable ? t("rt.unavailable") : it.active ? t("rt.on") : t("rt.off"))}</button>`;
+        if (it.dimmable && !it.unavailable) sub = `<label class="rsc-dim"><span>${esc(t("rt.brightness"))}</span><input type="range" min="1" max="100" value="${Math.max(1,it.brightness)}" data-light-level="${id}" aria-label="${esc(t("rt.brightness"))}"><span>${it.brightness}%</span></label>`;
+      } else if (GROUPABLE.includes(kind)) right = `<div class="rsc-s">${esc(it.value)}</div>`;
+      else if (kind === "openings") right = `<div class="rsc-s">${it.active ? t("rt.open") : t("rt.closed")}</div>`;
       else if (kind === "locks") right = `<button class="rsc-b" data-lock="${id}" data-act="${it.active ? "lock" : "unlock"}">${it.active ? t("rt.lock") : t("rt.unlock")}</button>`;
       else if (kind === "switches" || kind === "power") right = `<button class="rsc-b${it.active ? " on" : ""}" data-toggle="${id}">${it.active ? t("rt.on") : t("rt.off")}</button>`;
       else if (kind === "covers") {
@@ -1274,12 +1335,13 @@
         right = `<div class="rsc-cv">${b("open_cover", "mdi:arrow-up")}${b("stop_cover", "mdi:stop")}${b("close_cover", "mdi:arrow-down")}</div>`;
       } else if (kind === "batteries") right = `<div class="rsc-s">${it.unavail ? t("rt.unavailable") : `${Math.round(it.level)} %`}</div>`;
       else if (kind === "offline") right = `<div class="rsc-s">${esc(t("rt.last_seen", { ago: ago(it.changed) }))}</div>`;
+      if (kind === "light") return `<div class="rsc-light-row"><div class="rsc-r">${ic}<div class="rsc-n" ${it.all ? "" : `data-more="${id}"`}>${esc(it.name)}</div>${right}</div>${sub}</div>`;
       return `<div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}${sub}</div>${right}</div>`;
     }
 
     _renderDlg() {
       const d = this._dlg;
-      if (!d || !this._hass) return;
+      if (!d || !this._hass || this._draggingLight) return;
       let title;
       let body;
       if (d.kind === "confirm") {
@@ -1289,6 +1351,11 @@
         title = t(`dlg.${d.kind}`);
         const items = this._sortItems(d.kind, this._collect(d.kind).items);
         body = items.map((it) => this._row(d.kind, it)).join("") || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
+        if (d.kind === "light" && items.length) {
+          const info = this._lightInfo();
+          const all = { id: "", all: true, name: t("rt.all_lights"), active: info.active > 0, brightness: info.brightness, dimmable: items.some(i => i.dimmable && !i.unavailable), icon: "mdi:lightbulb", color: this._accent, unavailable: items.every(i => i.unavailable) };
+          body = `<div class="rsc-light-all">${this._row("light", all)}</div>${body}`;
+        }
       }
       if (!this._dlgEl) {
         const ov = document.createElement("div");
@@ -1307,6 +1374,8 @@
           }
           const more = e.target.closest("[data-more]");
           if (more) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: more.dataset.more }, bubbles: true, composed: true }));
+          const lt = e.target.closest("[data-light-toggle]");
+          if (lt) this._toggleLights(lt.dataset.lightToggle ? [lt.dataset.lightToggle] : this._list("light"));
           const lk = e.target.closest("[data-lock]");
           if (lk) h.callService("lock", lk.dataset.act, { entity_id: lk.dataset.lock });
           const tg = e.target.closest("[data-toggle]");
@@ -1316,6 +1385,27 @@
         });
         // Jede Bedienung im Dialog startet den Timer für das automatische Schließen neu
         ["pointerdown", "wheel", "touchmove"].forEach((t) => ov.addEventListener(t, () => this._armTimer(), { passive: true }));
+        ov.addEventListener("pointerdown", e => {
+          if (!e.target.matches("[data-light-level]")) return;
+          this._draggingLight = true;
+          clearTimeout(this._dlgTimer);
+          if (e.pointerId != null) try { e.target.setPointerCapture(e.pointerId); } catch {}
+        });
+        const finishDrag = () => {
+          if (!this._draggingLight) return;
+          this._draggingLight = false;
+          this._armTimer();
+        };
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => ov.addEventListener(ev, finishDrag));
+        ov.addEventListener("input", e => {
+          if (e.target.matches("[data-light-level]")) e.target.nextElementSibling.textContent = e.target.value + "%";
+        });
+        ov.addEventListener("change", e => {
+          if (!e.target.matches("[data-light-level]")) return;
+          const id = e.target.dataset.lightLevel;
+          this._hass.callService("light", "turn_on", { entity_id: id ? [id] : this._list("light"), brightness_pct: Number(e.target.value) });
+          this._armTimer();
+        });
         document.body.appendChild(ov);
         this._dlgEl = ov;
       }
@@ -1392,8 +1482,9 @@
     const o = {};
     if (!cfg.name_width && cfg.name_span != null) o.name_width = "fixed";
     MAIN_IDS.forEach((id) => {
+      const own = ownEntities(cfg, id);
+      if (GROUPABLE.includes(id) && cfg[`${id}_entities`] == null && own.length) o[`${id}_entities`] = own;
       if (cfg[`${id}_source`]) return;
-      const own = SINGLE.includes(id) ? arr(cfg[`${id}_entity`]) : arr(cfg[`${id}_entities`]);
       if (own.length) o[`${id}_source`] = "manual";
     });
     return o;
@@ -1491,10 +1582,10 @@
       )
     );
     s.push(elementSec("power", "mdi:power", [...entityFields("power", d, { multi: true }), { name: "power_confirm", selector: { boolean: {} } }], d, true));
-    s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { doms: "light" }), d));
-    s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { doms: ["sensor", "climate"] }), d, true));
-    s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { doms: ["sensor", "climate"] }), d, true));
-    s.push(elementSec("co2", "mdi:molecule-co2", entityFields("co2", d, { doms: "sensor" }), d, true));
+    s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { multi: true, doms: "light" }), d));
+    s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { multi: true, doms: ["sensor", "climate"] }), d, true));
+    s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { multi: true, doms: ["sensor", "climate"] }), d, true));
+    s.push(elementSec("co2", "mdi:molecule-co2", entityFields("co2", d, { multi: true, doms: "sensor" }), d, true));
     s.push(elementSec("openings", "mdi:window-open-variant", [...entityFields("openings", d, { multi: true, doms: "binary_sensor" }), sortField("openings")], d));
     s.push(elementSec("locks", "mdi:lock", [...entityFields("locks", d, { multi: true, doms: "lock" }), sortField("locks")], d));
     s.push(elementSec("switches", "mdi:toggle-switch", [...entityFields("switches", d, { multi: true, doms: "switch" }), sortField("switches")], d));
@@ -1606,6 +1697,11 @@
       else out[k] = v;
     });
     if (schemaKeys(schema).has("name_width") && value.name_width === "auto") delete out.name_span;
+    if (schemaKeys(schema).has("light_source")) GROUPABLE.forEach(id => {
+      const old = `${id}_entity`, next = `${id}_entities`;
+      if (out[old] != null && out[next] == null && !schemaKeys(schema).has(next)) out[next] = arr(out[old]);
+      delete out[old];
+    });
     // "Automatisch" ausdrücklich speichern, wenn noch eine manuelle Liste existiert (sonst gälte sie als ältere Konfiguration = manuell)
     schemaKeys(schema).forEach((k) => {
       if (!k.endsWith("_source") || out[k]) return;
