@@ -119,6 +119,12 @@ Tap a summary icon to see the details. Everything switchable can be switched rig
 
 > Coming from the earlier *room-strip-card*? The old type `custom:room-strip-card` keeps working, but remove the old resource and use `roompilot-card.js`.
 
+## Feature manual
+
+The [RoomPilot documentation website](https://albummi.github.io/roompilot-card/) contains a dedicated chapter for every element, complete YAML examples, and screenshots generated from the card running with demo Home Assistant entities. Use the menu or full-text search to find the required setting.
+
+Quick links: [Temperature](https://albummi.github.io/roompilot-card/#temperature) · [Humidity](https://albummi.github.io/roompilot-card/#humidity) · [CO₂](https://albummi.github.io/roompilot-card/#co2) · [Windows and doors](https://albummi.github.io/roompilot-card/#windows-and-doors) · [Alarms](https://albummi.github.io/roompilot-card/#alarms).
+
 ## Quick start
 
 Add a card, choose **RoomPilot**, pick an **area**. That is all. Or in YAML:
