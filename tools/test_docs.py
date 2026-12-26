@@ -23,16 +23,17 @@ with sync_playwright() as p:
         section=page.locator(".chapter[data-chapter='"+e["id"]+"']")
         section.wait_for(state="visible")
         assert section.locator("pre code.language-yaml").count()>0,e["id"]
+        assert yaml.safe_load(section.locator("pre code.language-yaml").first.inner_text())==e["cfg"],e["id"]
         assert section.locator(".copy-code").count()>0,e["id"]
         assert section.locator("img").count()>0,e["id"]
         assert section.locator("img").evaluate_all("els=>els.every(e=>e.complete && e.naturalWidth>0)"),e["id"]
         assert page.locator(".chapter:visible").count()==1,e["id"]
     page.set_viewport_size({"width":390,"height":844})
-    assert not page.locator("#manual-nav").is_visible()
+    page.locator("#manual-nav").wait_for(state="hidden")
     page.locator(".menu-toggle").click()
     page.locator("#nav-search").fill("temperature")
     page.locator(".search-results a").filter(has_text="Temperature").first.click()
-    assert not page.locator("#manual-nav").is_visible()
+    page.locator("#manual-nav").wait_for(state="hidden")
     assert page.url.endswith("#temperature")
     page.locator("#temperature").wait_for(state="visible")
     assert not errors,errors
