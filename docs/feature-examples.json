@@ -783,7 +783,7 @@
       "card-alarms.png",
       "editor-alarms.png"
     ],
-    "focus": "alarm1",
+    "focus": "alarmtext",
     "extra": []
   },
   {
