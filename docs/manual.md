@@ -1590,6 +1590,38 @@ bar_hold_action:
 ![All gesture actions and explicit targets: editor element](screenshots/editor-element.png)
 
 
+### Room icon and card background actions {#header-and-card-gestures}
+
+The room icon and card background have independent Tap, Double tap and Hold actions in General. The default tap opens the light's details (or the light group overview). Use `bar_tap_action`, `bar_double_tap_action`, `bar_hold_action`, `icon_tap_action`, `icon_double_tap_action` and `icon_hold_action`. The example navigates to room details when tapping the icon, opens the thermostat on a double tap, toggles the room light on hold, and maps the card background to another set of actions. An explicit `none` suppresses a gesture.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: custom:roompilot-card
+area: living
+bar_tap_action:
+  action: more-info
+  entity: light.living_room
+bar_double_tap_action:
+  action: navigate
+  navigation_path: /lovelace/living-room
+bar_hold_action:
+  action: none
+icon_tap_action:
+  action: navigate
+  navigation_path: /lovelace/living-room
+icon_double_tap_action:
+  action: more-info
+  entity: climate.heating
+icon_hold_action:
+  action: toggle
+  entity: light.living_room
+```
+
+![General editor with card gesture settings](screenshots/editor-general.png)
+
+![Room icon in card header](screenshots/card-header-icons.png)
+
 ## Appearance
 
 Adjust styling and dimensions.
