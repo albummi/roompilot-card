@@ -2,6 +2,12 @@ name: Generate 1.0.0 documentation assets
 on:
   push:
     branches: ['1.0.0']
+    paths:
+      - 'src/**'
+      - 'translations/**'
+      - 'tools/run.py'
+      - 'tools/marketing.py'
+      - 'tools/harness.html'
 permissions:
   contents: write
 jobs:
@@ -22,7 +28,7 @@ jobs:
       - run: playwright install --with-deps chromium
       - run: python tools/build.py && node --check roompilot-card.js && python tools/test.py
       - run: git diff --exit-code roompilot-card.js
-      - run: python tools/run.py && python tools/marketing.py && python tools/build_docs.py
+      - run: pip install pyyaml && python tools/run.py && python tools/marketing.py && python tools/manual_features.py && python tools/build_docs.py
       - run: python tools/test_docs.py
       - run: |
           test -s docs/index.html

@@ -1,8 +1,8 @@
-# RoomPilot manual — 1.0.0
+# RoomPilot manual — 1.0.0 (development)
 
-RoomPilot is a room card for Home Assistant. One card shows the light of a room as a colored bar and gathers everything else about the room in one place: temperature, humidity, CO2, open windows and doors, locks, switches, shutters, low batteries, offline devices, what is playing, who is there, alarms and your own buttons. Everything is set up in the visual editor, no YAML needed.
+RoomPilot is a room card for Home Assistant. Each function has its own chapter with a description, complete YAML example and screenshots. Use the menu or search to jump directly to a feature. The visual editor is an alternative to YAML; choose the corresponding element panel. Screenshots are from the actual card running with fictional Home Assistant entities in the browser test harness. Editor screenshots reproduce Home Assistant form controls approximately; they are not live Home Assistant captures.
 
-![RoomPilot card](screenshots/card-hero-dark.png)
+![RoomPilot overview](screenshots/card-hero-dark.png)
 
 ## Installation
 
@@ -37,864 +37,989 @@ area: living_room
 
 ![The editor, General section](screenshots/editor-general.png)
 
-## How the card is laid out
-
-### Row 1 and the other rows
-
-Row 1 is fixed: **room icon and name on the left, the On/Off button on the right**. Everything else starts in row 2 and follows the order you set in **Order and rows**. In that section you can drag elements (or use the arrows) and give each one a row: *Auto* means one after the other, *Row 1* moves it into the first row, *Row 2 to 8* pins it to that row.
-
-![Order and rows](screenshots/editor-order.png)
-
-Icons in row 1 sit between the name and the On/Off button. Their alignment (**left, center, right**) is set under *General*. Under *General → Name width*, `auto` (default) measures the full name first and moves icons that do not fit into the flow from row 2. A name longer than the entire available width may still be truncated. `fixed` reserves `name_span` columns (default 3), keeping row-1 icon positions independent of the name length. The width field appears only in fixed mode.
-
-![Automatic name width (top) versus fixed width (bottom)](screenshots/card-name-width.png)
-
-![Icons in row 1](screenshots/card-header-icons.png)
-
-### Fixed spacing, more icons when wider
-
-Icons have a fixed size (*column width*, default 44 px) and a fixed spacing. The number of columns follows the width of the card: a wide card shows more icons per row, a narrow tall card wraps them into more rows. Rows without anything in them disappear.
-
-![Responsive layout](screenshots/card-responsive.png)
-
-## The light bar
-
-The card background fills from left to right with the mean brightness of the lights that are on, tinted with their mean color (RGB, HS or color temperature). Brightness uses the on lights that report a brightness value; if none report one, the bar is 100%. With every light off the bar is empty. Opacity and the fallback color are in *Appearance*.
-
-![Light bar](screenshots/card-light-bar.png)
-
-A tap on the card runs the *Click on the card* action (default: group overview for multiple lights, native more-info for one light). A tap on the room icon runs *Click on the room icon* with the same default.
-
 ## Elements
 
-| Element | What it shows | Tap opens |
-|---|---|---|
-| Light | Group brightness or "Off", optional counts | Group overview or single-light more-info; double tap toggles the group |
-| Temperature, humidity | Mean of valid selected sensor or `climate` readings | Sensor list, or more-info for one sensor (for `climate` the thermostat) |
-| CO2 | Mean of valid readings; turns amber from 1000 ppm and red from 1500 ppm | Sensor list or more-info |
-| Windows / doors | One icon: number of open ones | List dialog |
-| Locks | One icon: all locked, all unlocked or some | List dialog with lock and unlock buttons |
-| Switches | One icon: how many are on | List dialog with switches |
-| Shutters | One icon: all closed or at least one open | List dialog with up, stop, down |
-| Batteries | Appears when a battery is below the limit or unavailable | List sorted by level |
-| Offline devices | Appears when a device of the area is offline | List sorted by last seen |
-| Vacuum | Summary state, optional battery/fan/count | Individual vacuum controls |
-| Media player | Playing, paused or idle | more-info |
-| Now playing | An extra row with app, artist and title | more-info |
-| People | Number of people or presence sensors that are active | more-info |
-| On/Off button | Switches the lights or switches you choose | Switches; text opens a list |
-| Custom buttons | Up to 5 buttons with your icon and action | Your action |
-| Alarms | Up to 5 alarms, see below | more-info or your action |
+Choose a feature from the menu. Every element has a dedicated explanation, complete card YAML and screenshot. 
 
-### Light groups
+### Room name and icon {#room-name-and-icon}
 
-Under *Light → Entity selection*, select Automatic or Manual. Automatic prefers an existing light-group entity in the area; otherwise all area lights form the group. Include adds additional lights, Exclude removes selected candidates. Manual uses the `light_entities` list. When the group contains multiple lights, tapping the chip, light bar or room icon opens the overview. **All lights** is at the top, with a toggle and brightness slider if any lamp is dimmable. Below it, each lamp has a toggle and, when supported, its own brightness slider. Tap a lamp name to open native more-info for color and other controls. Brightness changes are applied on release, not continuously while dragging. Double tap on the light chip turns all off if any are on; otherwise all turn on.
+Set a custom name and MDI icon, or use the selected area's name and icon. The name and icon can be hidden independently. Tap the icon to open the light details by default; override the icon action to navigate to a room dashboard.
 
-![Light group overview](screenshots/dialog-light-group.png)
-
-The light chip can show the counts `count_of`, `count_on`, `count_off`. A single selected light, including a native light group entity, opens its native more-info as before. RoomPilot cannot create a native Home Assistant group helper itself.
-
-### Sensor averages
-
-Select several sensors with `temp_entities`, `humidity_entities` or `co2_entities`, or use Automatic with Include. The first suitable area sensor is the automatic base (a climate reading is a fallback for temperature/humidity); Exclude removes candidates. The displayed value is the mean of valid numeric readings in compatible units. Unknown and unavailable readings do not contribute; temperature values from climate entities use the current-temperature attribute, and humidity uses current humidity. Tapping the chip for several sensors opens a list; tapping a row opens native more-info. A single sensor continues to open more-info directly.
-
-![Individual sensor readings](screenshots/dialog-sensor-group.png)
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-light_entities:
-  - light.ceiling
-  - light.reading
-temp_entities:
-  - sensor.room_temperature
-  - sensor.desk_temperature
-```
-
-### Robot vacuums
-
-Open **Vacuum** in the editor. Automatic detection selects area vacuums, with Include and Exclude. Manual accepts multiple `vacuum_entities`. A single summary shows error first, then cleaning, returning, paused, docked or idle. Only-when-active means cleaning, returning or error. Choose state, battery, fan speed, title, counts or manual text. Battery/fan information depends on the integration.
-
-Tap for each vacuum's Start, Pause, Stop, Dock, Locate and fan speed controls, if supported. Tap its name for native more-info. Configure custom tap/double-tap/hold actions as usual.
-
-![Vacuum controls](screenshots/dialog-vacuum.png)
-
-![Vacuum editor](screenshots/editor-vacuum.png)
-
-### Submenus
-
-Configure built-in elements in **Submenus** (one subsection per element). Custom buttons and alarms each have a separate submenu panel. Add up to five entries; each accepts icon, label, entity, exact active state, active color and action. The entity's formatted live state/value appears when available. With no action an entity opens more-info; with neither, the entry does nothing. Without exact state matching, ordinary active states are used. Unknown/unavailable never highlight.
-
-The arrow opens the popup, while the parent retains its normal action, including group dialogs. The popup appears next to the element on wide screens and centered on narrow screens. It closes on outside tap, action, Escape or dialog timeout. It has no separate layout slot and no nested submenus.
-
-![Submenu arrows](screenshots/card-submenus.png)
-
-![Live submenu values](screenshots/dialog-submenu.png)
-
-![Submenu editor](screenshots/editor-submenus.png)
-
-### Media player and Now playing
-
-The media player icon shows playing (blue), paused or idle. Switch on *Also show a Now playing row* to get an extra row *Now playing: App - Artist - Title*. A long text scrolls. If the player only reports the app (for example Apple TV with Netflix), the row shows *Now playing: Netflix*. When paused the icon changes to pause and the text starts with *Paused*. When nothing plays the row disappears and the icons move up. The row can be moved in *Order and rows*, for example into row 1.
-
-![Now playing](screenshots/card-now-playing.png)
-
-### On/Off button
-
-The round button switches all chosen entities together (default: all selected area lights): if any is on it switches all off, otherwise all on. A tap on the **text** next to the button (for example "2/3 on") opens a list that shows what is on and off; each entry can be switched there. Confirmation applies to the round button, not the text or the individual list entries.
-
-| `power_confirm_mode` | Behavior |
-|---|---|
-| `none` (default) | Switch immediately. |
-| `dialog` | Ask with Cancel and Confirm. |
-| `slide` | Drag the circular grip across at least 90% of the track. Release early to cancel. |
-| `code` | Numeric keypad; dots show the PIN length. A correct PIN confirms automatically; a wrong one clears the input and shows an error. Keyboard digits, Backspace and Escape also work. |
-| `hold` | Hold the round button until the progress ring fills; release early to cancel. |
-
-`power_confirm_code` is a numeric PIN stored as a string (for example `"0123"`) in the configuration. An absent or invalid code falls back to a dialog. It prevents accidental taps only; it is **not a security feature**. `power_confirm_seconds` sets the hold duration (1–30 seconds, default 3). The editor shows only the fields applicable to the selected mode. Hold mode uses the power button’s configured tap action at completion rather than ordinary tap/double/hold gestures. Legacy `power_confirm: true` remains a dialog.
-
-| Slide | PIN | Hold |
-|---|---|---|
-| ![](screenshots/dialog-slide-confirm.png) | ![](screenshots/dialog-pin-confirm.png) | ![](screenshots/card-hold-confirm.png) |
-
-![Confirmation settings](screenshots/editor-confirmation.png)
-
-![On/Off list and confirmation](screenshots/dialog-power.png)
-![Confirmation](screenshots/dialog-confirm.png)
-
-### Custom buttons
-
-Add up to 5 buttons in the section **Custom buttons**. Each one has an icon, an optional entity (its state sets the color and the text) and any action. Default tap opens the button’s entity; tap, double tap and hold use that entity for more-info and toggle. If no entity and no action are set, the button does nothing.
-
-```yaml
-buttons:
-  - icon: mdi:robot-vacuum
-    entity: vacuum.roborock
-    tap_action:
-      action: perform-action
-      perform_action: vacuum.start
-      target:
-        entity_id: vacuum.roborock
-```
-
-![Custom buttons in the editor](screenshots/editor-buttons.png)
-
-## Choosing the entities
-
-Every element group has an **Entity selection**:
-
-* **Automatic** uses the entities of the area. Two extra fields appear: **Include** (entities that are added) and **Exclude** (entities of the area that are not used).
-* **Manual** uses only the entities you pick. The include and exclude fields are hidden.
-
-Light, temperature, humidity and CO₂ support multiple entities in Manual mode. For lights, Automatic prefers a native group or uses all area lamps; for sensors it picks the first suitable area sensor plus Include. Media player still selects one entity, with Include preferred. Configurations with selected entities but no mode are treated as manual. The legacy singular keys `light_entity`, `temp_entity`, `humidity_entity`, `co2_entity` are converted to plural lists when the editor saves.
-
-![Entity selection](screenshots/editor-entities.png)
-
-```yaml
-openings_exclude:
-  - binary_sensor.window_street     # in the area, but not shown
-openings_include:
-  - binary_sensor.garage_door       # not in the area, but shown
-```
-
-## Display, text and visibility
-
-### Display
-
-Each element can show: **icon only**, **icon and text**, **text only**, **text only without background** or **icon and text without background**. Without background the text sits directly on the card, like the room name.
-
-![Display styles](screenshots/card-display-styles.png)
-
-### What the text shows
-
-*Value or state*, *entity name*, *state of another entity*, *manual text*, and for groups also counts: **active of total** (2/3 on), **active** (2 on) and **inactive** (1 off). The wording (on, off, open, closed ...) comes from the language of Home Assistant.
-
-![Text modes](screenshots/card-text-modes.png)
-
-### Visibility
-
-For each element you choose **Always show**, **Only show when active** or **Hide**. "Active" means for example: a window is open, a lock is unlocked, a switch is on, a battery is low, a device is offline, someone is present. Batteries and offline devices are "only when active" by default.
-
-![Only show when active](screenshots/card-visibility-active.png)
-
-## Alarms
-
-Add up to 5 alarms in the section **Alarms**. An alarm watches an entity (or one attribute of it, for example `temperature` or `volume_level`) and triggers when the value is
-
-* **lower than** a limit,
-* **higher than** a limit,
-* **not between** two values,
-* **true** (on, true, open ...) or
-* **false** (off, false, closed ...).
-
-When it triggers, you choose how it shows:
-
-| Display | Effect |
-|---|---|
-| Icon in the grid | An icon appears |
-| Large icon | The icon is larger than the others |
-| Whole card | The card background lights up in the alarm color |
-| Whole card and icon | Both |
-| Whole card and text | The card lights up and a text row appears |
-| Whole card, text and icon | Text row with icon, and the card lights up |
-| Text only, text and icon | Only the text row (with icon) |
-
-The effect is **pulsing** or **steady**. The color is yours (default red).
-
-![Alarm display modes](screenshots/card-alarm-modes.png)
-
-The alarm text can contain placeholders: `{value}` (current value), `{limit}` (the limit), `{name}` (entity name), `{sensor.xyz}` (state of any entity) and `{sensor.xyz|attribute}`.
-
-```yaml
-alarms:
-  - entity: sensor.bathroom_humidity
-    trigger: below
-    value: 50
-    show: card_text_icon
-    icon: mdi:water-alert
-    text: "Alarm, humidity is currently {value}, limit is {limit}%"
-```
-
-![Alarm in the editor](screenshots/editor-alarms.png)
-
-## Dialogs
-
-A tap on a summary icon opens a dialog with the details. Entries that can be switched can be switched right there.
-
-| Windows and doors | Locks | Switches | Shutters |
-|---|---|---|---|
-| ![](screenshots/dialog-openings.png) | ![](screenshots/dialog-locks.png) | ![](screenshots/dialog-switches.png) | ![](screenshots/dialog-covers.png) |
-
-| Batteries | Offline devices |
-|---|---|
-| ![](screenshots/dialog-batteries.png) | ![](screenshots/dialog-offline.png) |
-
-* The sorting is *manual*, *alphabetical*, *by state* or *recently used* (not for batteries and offline devices, which have a fixed order).
-* **Close dialogs automatically after (seconds)** under *General* closes every dialog after that time without use (0 = never).
-* Batteries: the limit is a setting (default 10 %). Unavailable batteries are marked and listed first.
-* Offline devices: a device of the area counts as offline when all its entities are unavailable. "Last seen" is the time of the last state change.
-
-## Actions and popups
-
-Almost every element has **tap**, **double tap** and **hold** actions. Defaults: tap opens more-info (summary icons and groups open their dialog), the light group toggles on double tap. Any element with a double-tap action waits 250 ms before the single-tap action is executed. Disable double tap with `none` to avoid that wait. You can choose any Home Assistant action: `more-info`, `navigate`, `toggle`, `perform-action`, `url`, `fire-dom-event` or `none`.
-
-To open your own popup card with **browser_mod** instead of the built-in dialog, use `perform-action` with `browser_mod.popup` or `fire-dom-event`:
-
-```yaml
-openings_tap_action:
-  action: fire-dom-event
-  browser_mod:
-    service: browser_mod.popup
-    data:
-      title: Windows
-      content:
-        type: entities
-        entities:
-          - binary_sensor.window_living_room
-```
-
-## Appearance
-
-![Appearance in the editor](screenshots/editor-design.png)
-
-| Option | Default | Meaning |
-|---|---|---|
-| `column_width` | 44 | Width of an icon cell in px; the number of columns follows the card width (0 = share the width) |
-| `gap`, `gap_x`, `gap_y` | 6 | Spacing between icons |
-| `padding` | 10 | Inner spacing (at least 4) |
-| `radius` | theme | Corner radius |
-| `bar_opacity` | 0.35 | Opacity of the light bar |
-| `row_height`, `icon_size`, `name_size` | 40, 22, 15 | Sizes in px |
-| `columns` | 0 | Maximum number of columns (0 = as many as fit) |
-| `grid_align` | start | Alignment with fixed column width |
-| `accent_fallback` | 255,183,77 | Bar color for lights without color information |
-
-![Light and dark theme](screenshots/card-hero-light.png)
-
-## Languages
-
-The editor, the dialogs and the texts of the card follow the language of Home Assistant: **English, German, Spanish and Italian**. Every language is one file in `translations/` with the same keys. To correct or add a language, edit or copy `translations/en.json`, run `python tools/build.py` and open a pull request.
-
-## Examples
-
-**Living room with now playing, vacuum button and values in row 1**
-
-```yaml
-type: custom:roompilot-card
-area: living_room
-media_nowplaying: true
-layout_rows:
-  temp: 1
-  humidity: 1
-buttons:
-  - icon: mdi:robot-vacuum
-    entity: vacuum.roborock
-    tap_action:
-      action: perform-action
-      perform_action: vacuum.start
-      target:
-        entity_id: vacuum.roborock
-```
-
-**Bathroom with a humidity alarm on the whole card**
-
-```yaml
-type: custom:roompilot-card
-area: bathroom
-alarms:
-  - entity: sensor.bathroom_humidity
-    trigger: above
-    value: 70
-    show: card_text_icon
-    text: "Humidity {value}, please ventilate"
-```
-
-**Wall panel, compact, dialogs close by themselves**
-
-```yaml
-type: custom:roompilot-card
-area: hallway
-column_width: 40
-gap: 4
-padding: 6
-dialog_timeout: 20
-```
-
-
-## Function-by-function YAML cookbook
-
-Every block is a complete card configuration. Replace the example area and entity IDs with your own. The visual editor is the recommended alternative. Options can be combined in one card; do not repeat the `type` or `area` keys. Screenshots use fictional entities in the test harness.
-
-### Room name and icon
-
-Automatic name width prioritizes the room name. Fixed width uses `name_span`. Hide name or icon individually with `name_hide` or `icon_hide`.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
-name: Living room
-icon: mdi:sofa
-name_width: auto
-# name_width: fixed
-# name_span: 3
+type: "custom:roompilot-card"
+area: "living"
+name: "Living room"
+icon: "mdi:sofa"
 name_hide: false
 icon_hide: false
+icon_tap_action:
+  action: "navigate"
+  navigation_path: "/lovelace/living-room"
+name_width: "auto"
 ```
 
-### Light group and light bar
+![Room name and icon: actual card in test environment](screenshots/feature-room-name-and-icon.png)
 
-Manual list; average brightness and color of on lights. Tap for individual dimming; double tap toggles the group. One light opens native more-info.
+![Room name and icon: editor general.png](screenshots/editor-general.png)
+
+![Room name and icon: card name width.png](screenshots/card-name-width.png)
+
+
+### Light {#light}
+
+Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the group controls if more than one light is selected; double tap toggles the group.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+light_source: "manual"
+light_display: "icon_text"
 light_entities:
-  - light.ceiling
-  - light.reading
-  - light.accent
-light_display: icon_text
-light_text_mode: count_of
-bar_opacity: 0.35
+  - "light.living_room"
 ```
 
-### Automatic entity selection
+![Light: actual card in test environment](screenshots/feature-light.png)
 
-Auto uses area candidates with Include and Exclude. Manual selection is shown in other examples. Media uses a single entity; temperature/humidity use a preferred area sensor plus Include.
+![Light: card light bar.png](screenshots/card-light-bar.png)
+
+![Light: dialog light group.png](screenshots/dialog-light-group.png)
+
+**Manual light group**
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-light_source: auto
-light_include:
-  - light.desk
-light_exclude:
-  - light.decorative
-openings_source: auto
-openings_exclude:
-  - binary_sensor.garage_door
+type: "custom:roompilot-card"
+area: "living"
+light_entities:
+  - "light.ceiling"
+  - "light.reading"
+light_display: "icon_text"
+light_text_mode: "count_of"
 ```
 
-### Temperature
 
-Multiple valid readings are averaged; tap to see each. A climate entity contributes its current-temperature attribute.
+### Temperature {#temperature}
+
+Shows the mean of valid selected temperature readings; unavailable or invalid values are excluded. Climate current_temperature is supported. Tap opens a list when multiple sources are selected, or native more-info for a single source.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+temp_source: "manual"
+temp_display: "icon_text"
 temp_entities:
-  - sensor.room_temperature
-  - climate.heating
-temp_display: icon_text
+  - "sensor.temp"
 ```
 
-### Humidity
+![Temperature: actual card in test environment](screenshots/feature-temperature.png)
 
-Multiple valid humidity readings are averaged; climate current_humidity is also supported.
+![Temperature: dialog sensor group.png](screenshots/dialog-sensor-group.png)
+
+**Use a thermostat instead**
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+temp_source: "manual"
+temp_display: "icon_text"
+temp_entities:
+  - "climate.heating"
+```
+
+
+**Average a sensor and thermostat**
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+temp_entities:
+  - "sensor.temp"
+  - "climate.heating"
+temp_display: "icon_text"
+```
+
+
+### Humidity {#humidity}
+
+Shows the mean of valid relative humidity readings. Climate current_humidity is supported. Tap opens a list when multiple sources are selected.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+humidity_source: "manual"
+humidity_display: "icon_text"
 humidity_entities:
-  - sensor.desk_humidity
-  - sensor.sofa_humidity
-humidity_display: icon_text
+  - "sensor.hum"
 ```
 
-### CO₂
+![Humidity: actual card in test environment](screenshots/feature-humidity.png)
 
-Averages selected valid readings; built-in warning colors at 1000 and 1500 ppm.
+![Humidity: dialog sensor group.png](screenshots/dialog-sensor-group.png)
+
+**Use a climate entity**
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+humidity_source: "manual"
+humidity_display: "icon_text"
+humidity_entities:
+  - "climate.heating"
+```
+
+
+**Average a sensor and thermostat**
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+humidity_entities:
+  - "sensor.hum"
+  - "climate.heating"
+humidity_display: "icon_text"
+```
+
+
+### CO₂ {#co2}
+
+Shows the mean of valid CO₂ readings. Amber from 1000 ppm, red from 1500 ppm. Tap opens a list when multiple sources are selected.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+co2_source: "manual"
+co2_display: "icon_text"
 co2_entities:
-  - sensor.co2_desk
-  - sensor.co2_sofa
-co2_display: icon_text
+  - "sensor.co2"
 ```
 
-### Windows and doors
+![CO₂: actual card in test environment](screenshots/feature-co2.png)
 
-Shows open count; tap for list. Active-only hides when all are closed.
+![CO₂: dialog sensor group.png](screenshots/dialog-sensor-group.png)
+
+**Average multiple CO₂ sensors**
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+co2_entities:
+  - "sensor.co2_desk"
+  - "sensor.co2_sofa"
+co2_display: "icon_text"
+```
+
+
+### Windows and doors {#windows-and-doors}
+
+Combines binary sensors with door, window, opening or garage-door device classes into one indicator. Shows the open count; tap opens the details list, open entries first by default. Active visibility hides the element when all are closed.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+openings_source: "manual"
 openings_entities:
-  - binary_sensor.window_living
-  - binary_sensor.terrace_door
-openings_visibility: active
-openings_text_mode: count_of
-openings_sort: state
+  - "binary_sensor.window_terrace"
+  - "binary_sensor.window_street"
+  - "binary_sensor.door_terrace"
+openings_display: "icon_text"
+openings_text_mode: "count_of"
+openings_visibility: "active"
+openings_sort: "state"
 ```
 
-### Locks
+![Windows and doors: actual card in test environment](screenshots/feature-windows-and-doors.png)
 
-Tap lists locks and allows locking/unlocking.
+![Windows and doors: dialog openings.png](screenshots/dialog-openings.png)
+
+
+### Locks {#locks}
+
+Summarizes locked, unlocked and mixed states. The list dialog allows individual lock and unlock commands. Active-only visibility shows unlocked locks. State sorting prioritizes active entries.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+locks_source: "manual"
 locks_entities:
-  - lock.front_door
-locks_display: icon_text
-locks_sort: state
+  - "lock.front_door"
+  - "lock.side_door"
+locks_display: "icon_text"
+locks_text_mode: "count_of"
+locks_sort: "state"
 ```
 
-### Switches
+![Locks: actual card in test environment](screenshots/feature-locks.png)
 
-Tap for individual toggle controls.
+![Locks: dialog locks.png](screenshots/dialog-locks.png)
+
+
+### Switches {#switches}
+
+Shows how many switches are on. Tap opens the built-in list with individual controls. Use the count modes or choose icon-only display. Recent sorting is available.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+switches_source: "manual"
 switches_entities:
-  - switch.tv_socket
-  - switch.fan
-switches_display: icon_text
-switches_text_mode: count_of
-switches_sort: manual
+  - "switch.tv_socket"
+  - "switch.floor_lamp"
+  - "switch.router"
+switches_display: "icon_text"
+switches_text_mode: "count_of"
+switches_sort: "recent"
 ```
 
-### Covers and shutters
+![Switches: actual card in test environment](screenshots/feature-switches.png)
 
-Tap for open, stop and close; current position is shown when supplied.
+![Switches: dialog switches.png](screenshots/dialog-switches.png)
+
+
+### Covers and shutters {#covers-and-shutters}
+
+Summarizes open and closed covers. Tap opens individual open, stop and close buttons; position is shown if the integration provides it. Select active visibility to show open covers only.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+covers_source: "manual"
 covers_entities:
-  - cover.living_room
-  - cover.terrace
-covers_sort: alpha
+  - "cover.blind_left"
+  - "cover.blind_right"
+covers_display: "icon_text"
+covers_text_mode: "count_of"
+covers_sort: "alpha"
 ```
 
-### Low batteries
+![Covers and shutters: actual card in test environment](screenshots/feature-covers-and-shutters.png)
 
-Shows batteries strictly below the threshold and unavailable batteries. Tap lists their readings.
+![Covers and shutters: dialog covers.png](screenshots/dialog-covers.png)
+
+
+### Low batteries {#low-batteries}
+
+Monitors percentage sensors and binary low-battery sensors. Percentage readings strictly below the threshold, unavailable or unknown readings, and active binary low-battery sensors count as warnings. Default threshold is 10%; active-only visibility is the default. The dialog sorts unavailable first, then ascending battery level.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+batteries_source: "manual"
 batteries_entities:
-  - sensor.window_battery
-  - sensor.remote_battery
+  - "sensor.batt_remote"
+  - "sensor.batt_thermostat"
+  - "sensor.batt_door"
 batteries_limit: 20
-batteries_visibility: active
+batteries_display: "icon_text"
+batteries_text_mode: "count_on"
+batteries_visibility: "active"
 ```
 
-### Offline devices
+![Low batteries: actual card in test environment](screenshots/feature-low-batteries.png)
 
-Automatic groups area devices whose entities are unavailable. Manual uses the chosen entity list; unknown is not the same as unavailable here.
+![Low batteries: dialog batteries.png](screenshots/dialog-batteries.png)
+
+
+### Offline devices {#offline-devices}
+
+Automatic mode counts area devices whose known entities are all unavailable. Manual mode counts selected unavailable entities individually; unknown is not the same as unavailable. The dialog shows the last state-change time, not a network heartbeat. It is hidden when no issue is found by default.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-offline_source: manual
+type: "custom:roompilot-card"
+area: "living"
+offline_source: "manual"
 offline_entities:
-  - sensor.motion
-  - switch.socket
-offline_visibility: active
+  - "sensor.hall_temp"
+  - "sensor.hall_batt"
+offline_display: "icon_text"
+offline_text_mode: "count_on"
+offline_visibility: "active"
 ```
 
-### Presence
+![Offline devices: actual card in test environment](screenshots/feature-offline-devices.png)
 
-Counts active presence sensors and people at home.
+![Offline devices: dialog offline.png](screenshots/dialog-offline.png)
+
+
+### Presence and people {#presence}
+
+Counts selected presence/occupancy sensors in state on and people or trackers in state home. Automatic selection discovers area presence sensors; add people explicitly via Include or manual selection. The count is a count of active entities, not a deduplicated person count.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+presence_source: "manual"
 presence_entities:
-  - binary_sensor.room_presence
-  - person.alex
-presence_display: icon_text
-presence_text_mode: count_of
+  - "binary_sensor.presence"
+  - "person.anna"
+presence_display: "icon_text"
+presence_text_mode: "count_of"
 ```
 
-### Media player
+![Presence and people: actual card in test environment](screenshots/feature-presence.png)
 
-Single media entity; shows its state. Tap for native controls.
+
+
+
+### Robot vacuums {#robot-vacuums}
+
+New in 1.0.0. One summary for one or more vacuums, showing error, cleaning, returning, paused, docked or idle states. Tap opens individual controls, including start, pause, stop, return, locate and fan speed when supported. Active visibility includes cleaning, returning and error. The optional battery/fan text requires corresponding attributes.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-media_entity: media_player.apple_tv
-media_display: icon_text
-media_visibility: always
+type: "custom:roompilot-card"
+area: "living"
+vacuum_source: "manual"
+vacuum_entities:
+  - "vacuum.roborock"
+vacuum_display: "icon_text"
+vacuum_text_mode: "battery"
+vacuum_visibility: "always"
 ```
 
-### Now Playing
+![Robot vacuums: actual card in test environment](screenshots/feature-robot-vacuums.png)
 
-Optional scrolling row with app, artist and title; hidden when nothing is playing.
+![Robot vacuums: dialog vacuum.png](screenshots/dialog-vacuum.png)
+
+![Robot vacuums: editor vacuum.png](screenshots/editor-vacuum.png)
+
+**Direct action instead of opening controls**
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-media_entity: media_player.apple_tv
+type: "custom:roompilot-card"
+area: "living"
+vacuum_entities:
+  - "vacuum.roborock"
+vacuum_tap_action:
+  action: "perform-action"
+  perform_action: "vacuum.start"
+  target:
+    entity_id: "vacuum.roborock"
+vacuum_hold_action:
+  action: "perform-action"
+  perform_action: "vacuum.return_to_base"
+  target:
+    entity_id: "vacuum.roborock"
+```
+
+
+### Media player {#media-player}
+
+Shows a selected media player's playing, paused or idle state. Playing uses the information color; tap opens the native player controls. Manual selection is a single media_player entity.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+media_source: "manual"
+media_entity: "media_player.apple_tv"
+media_display: "icon_text"
+media_visibility: "always"
+```
+
+![Media player: actual card in test environment](screenshots/feature-media-player.png)
+
+
+
+
+### Now playing {#now-playing}
+
+Enable the optional scrolling row with app, artist and title. Paused playback uses the paused label; app-only metadata is also supported. When nothing plays the row disappears. Position it using layout_rows and customize its normal label.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+media_source: "manual"
+media_entity: "media_player.apple_tv"
 media_nowplaying: true
-media_nowplaying_label: Now playing
+media_nowplaying_label: "Now playing"
 layout_rows:
   nowplaying: 2
 ```
 
-### Vacuum summary and controls
+![Now playing: actual card in test environment](screenshots/feature-now-playing.png)
 
-Automatic by default; manual list can include several vacuums. Battery or fan text modes are optional, not mandatory. Default tap opens controls.
+![Now playing: card now playing.png](screenshots/card-now-playing.png)
 
-```yaml
-type: custom:roompilot-card
-area: living_room
-vacuum_entities:
-  - vacuum.roborock
-  - vacuum.upstairs
-vacuum_display: icon_text
-vacuum_text_mode: battery
-vacuum_visibility: always
-# vacuum_text_mode: fan
-# vacuum_visibility: active
-```
 
-### Vacuum direct action
+### On/Off button {#onoff-button}
 
-Override the default tap with a native service call. Double tap and hold remain configurable.
+The round button turns all chosen entities off if any is on, otherwise all on. The default group is the area's light. Tap the text next to the button to inspect and individually switch the entities without triggering the group command. Confirmation can protect the round button from accidental taps.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-vacuum_tap_action:
-  action: perform-action
-  perform_action: vacuum.start
-  target:
-    entity_id: vacuum.roborock
-vacuum_hold_action:
-  action: perform-action
-  perform_action: vacuum.return_to_base
-  target:
-    entity_id: vacuum.roborock
-```
-
-### On/Off group
-
-The round button switches all chosen entities; text opens the individual list.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+power_source: "manual"
 power_entities:
-  - light.ceiling
-  - switch.tv_socket
-power_display: icon_text
-power_text_mode: count_of
-power_confirm_mode: none
+  - "light.living_room"
+  - "switch.tv_socket"
+  - "switch.router"
+power_display: "icon_text"
+power_text_mode: "count_of"
 ```
 
-### Power confirmation — dialog
+![On/Off button: actual card in test environment](screenshots/feature-onoff-button.png)
 
-Standard confirmation dialog; legacy power_confirm: true is equivalent.
+![On/Off button: dialog power.png](screenshots/dialog-power.png)
+
+
+### Power confirmation — dialog {#power-confirmation-dialog}
+
+A confirmation question appears before switching the group. The adjacent status text still opens the individual list. Legacy power_confirm: true remains supported.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 power_entities:
-  - light.ceiling
-power_confirm_mode: dialog
+  - "light.living_room"
+power_confirm_mode: "dialog"
 ```
 
-### Power confirmation — slide
+![Power confirmation — dialog: actual card in test environment](screenshots/feature-power-confirmation-dialog.png)
 
-Drag the grip to confirm.
+![Power confirmation — dialog: dialog confirm.png](screenshots/dialog-confirm.png)
+
+
+### Power confirmation — slide {#power-confirmation-slide}
+
+New in 0.9.0. Drag the slider almost all the way across to confirm the group operation. Releasing early cancels.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 power_entities:
-  - light.ceiling
-power_confirm_mode: slide
+  - "light.living_room"
+power_confirm_mode: "slide"
 ```
 
-### Power confirmation — code
+![Power confirmation — slide: actual card in test environment](screenshots/feature-power-confirmation-slide.png)
 
-Numeric PIN stored in plain text, not authentication. Quote leading zeroes.
+![Power confirmation — slide: dialog slide confirm.png](screenshots/dialog-slide-confirm.png)
+
+
+### Power confirmation — PIN {#power-confirmation-code}
+
+New in 0.9.0. Enter a numeric code to confirm the group operation. A wrong code does not execute the command. Quote leading zeros. The code is stored in the card config and is not authentication or access control.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 power_entities:
-  - light.ceiling
-power_confirm_mode: code
-power_confirm_code: '0123'
+  - "light.living_room"
+power_confirm_mode: "code"
+power_confirm_code: "0123"
 ```
 
-### Power confirmation — hold
+![Power confirmation — PIN: actual card in test environment](screenshots/feature-power-confirmation-code.png)
 
-Hold the button until the progress ring fills; release early cancels.
+![Power confirmation — PIN: dialog pin confirm.png](screenshots/dialog-pin-confirm.png)
+
+
+### Power confirmation — hold {#power-confirmation-hold}
+
+New in 0.9.0. Press the round button until the progress ring fills; release early to cancel. Choose 1–30 seconds.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 power_entities:
-  - light.ceiling
-power_confirm_mode: hold
+  - "light.living_room"
+power_confirm_mode: "hold"
 power_confirm_seconds: 3
 ```
 
-### Custom buttons
+![Power confirmation — hold: actual card in test environment](screenshots/feature-power-confirmation-hold.png)
 
-Up to five. Entity drives display and default more-info. Any configured HA action may override tap, double tap or hold.
+![Power confirmation — hold: card hold confirm.png](screenshots/card-hold-confirm.png)
+
+
+### Custom buttons {#custom-buttons}
+
+Add up to five buttons with your own icon, optional entity, color, visibility, display mode and action. The linked entity supplies the state and active color. Tap, double tap and hold can each run different actions. An action-only button works without an entity.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 buttons:
-  - icon: mdi:lightbulb
-    entity: light.desk
-    display: icon_text
+  - icon: "mdi:robot-vacuum"
+    entity: "vacuum.roborock"
+    display: "icon_text"
     tap_action:
-      action: toggle
-    hold_action:
-      action: more-info
-  - icon: mdi:movie
-    tap_action:
-      action: perform-action
-      perform_action: scene.turn_on
+      action: "perform-action"
+      perform_action: "vacuum.start"
       target:
-        entity_id: scene.movie
+        entity_id: "vacuum.roborock"
 ```
 
-### Submenu with live sensor readings
+![Custom buttons: actual card in test environment](screenshots/feature-custom-buttons.png)
 
-Up to five entries per element; optional entity displays its state or value. Normal tap is unchanged.
+![Custom buttons: editor buttons.png](screenshots/editor-buttons.png)
+
+
+### Submenus {#submenus}
+
+New in 1.0.0. Add up to five entries to an element; the separate arrow opens the menu while the normal tap remains unchanged. Entries show optional live entity values and active color; active_state matches an exact entity state. No nested menus. For custom buttons and alarms place submenu inside the item object.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 humidity_submenu:
-  - icon: mdi:water-percent
-    label: Desk
-    entity: sensor.desk_humidity
-  - icon: mdi:water-percent
-    label: Sofa
-    entity: sensor.sofa_humidity
+  - label: "Humidity"
+    icon: "mdi:water-percent"
+    entity: "sensor.hum"
     action:
-      action: more-info
+      action: "more-info"
+  - label: "Temperature"
+    icon: "mdi:thermometer"
+    entity: "sensor.temp"
+    action:
+      action: "more-info"
 ```
 
-### Submenu with scenes and active state
+![Submenus: actual card in test environment](screenshots/feature-submenus.png)
 
-Exact matching highlights the entry; otherwise standard active states are used. Entries close the menu after actions.
+![Submenus: card submenus.png](screenshots/card-submenus.png)
 
-```yaml
-type: custom:roompilot-card
-area: living_room
-light_submenu:
-  - label: Movie
-    icon: mdi:movie
-    entity: input_select.room_scene
-    active_state: Movie
-    color: blue
-    action:
-      action: perform-action
-      perform_action: scene.turn_on
-      target:
-        entity_id: scene.movie
-  - label: Desk light
-    entity: light.desk
-    active_state: 'on'
-    action:
-      action: toggle
-```
+![Submenus: dialog submenu.png](screenshots/dialog-submenu.png)
 
-### Custom button submenu and climate presets
+![Submenus: editor submenus.png](screenshots/editor-submenus.png)
 
-Place submenu inside the button object. Same syntax applies inside each alarm.
+**Custom button with submenu**
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 buttons:
-  - icon: mdi:thermostat
-    entity: climate.heating
+  - icon: "mdi:thermostat"
+    entity: "climate.heating"
     submenu:
-      - label: Boost
+      - label: "Boost"
         action:
-          action: perform-action
-          perform_action: climate.set_preset_mode
+          action: "perform-action"
+          perform_action: "climate.set_preset_mode"
           target:
-            entity_id: climate.heating
+            entity_id: "climate.heating"
           data:
-            preset_mode: boost
+            preset_mode: "boost"
 ```
 
-### Alarm below threshold
+## How the card is laid out
 
-Triggers below a value; other triggers are above, outside, true and false. Up to five alarms.
+Configure element order, header alignment and responsive sizing.
 
-```yaml
-type: custom:roompilot-card
-area: living_room
-alarms:
-  - entity: sensor.humidity
-    trigger: below
-    value: 35
-    show: icon
-    icon: mdi:water-alert
-    color: red
-    effect: pulse
-```
+### Order, rows and header alignment {#row-1-and-the-other-rows}
 
-### Alarm above threshold and text
+The first row contains the room icon, name and power button; other elements normally start in row 2. Drag or use arrows in Order and rows. layout_order uses internal IDs including temp, humidity, co2, openings, btn1–btn5 and alarm1–alarm5. layout_rows places elements in rows 1–8, subject to available space. Header alignment controls left/center/right.
 
-Use placeholders for live values, name, limit and other entities. Static or pulsing effects are supported.
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-alarms:
-  - entity: sensor.temperature
-    trigger: above
-    value: 28
-    show: card_text_icon
-    text: 'Temperature {value}; limit {limit}'
-    effect: static
-```
-
-### Alarm outside range
-
-Triggers below from or above to; configure both bounds.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
-alarms:
-  - entity: sensor.humidity
-    trigger: outside
-    from: 40
-    to: 65
-    show: card
-```
-
-### Boolean alarms and attributes
-
-True/false use recognized HA states; select an attribute if needed. Other display modes: icon_big, card_icon, card_text, text, text_icon.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
-alarms:
-  - entity: binary_sensor.water_leak
-    trigger: 'true'
-    show: icon_big
-  - entity: binary_sensor.system_ready
-    trigger: 'false'
-    show: text_icon
-    text: 'System not ready'
-  - entity: climate.heating
-    attribute: current_temperature
-    trigger: below
-    value: 15
-    show: card_icon
-```
-
-### Display and text modes
-
-Display: icon, icon_text, text, text_plain, icon_text_plain. Text: value, title, entity, manual, count_of/count_on/count_off for groups; battery/fan for vacuum.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
-temp_display: text_plain
-humidity_display: icon_text_plain
-humidity_text_mode: entity
-humidity_text_entity: sensor.desk_humidity
-light_display: icon_text
-light_text_mode: manual
-light_text: Lighting
-co2_display: icon
-locks_display: text
-```
-
-### Visibility and width
-
-Visibility always/active/hidden. `span` sets element columns.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
-light_visibility: always
-openings_visibility: active
-media_visibility: hidden
-temp_span: 2
-```
-
-### Order, rows and responsive layout
-
-Use element IDs, btn1–btn5 and alarm1–alarm5. Row 1 is the header; rows 2–8 are optional fixed starting rows.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
 layout_order:
-  - temp
-  - humidity
-  - light
-  - vacuum
-  - nowplaying
+  - "temp"
+  - "humidity"
+  - "co2"
+  - "light"
+  - "openings"
 layout_rows:
   temp: 1
   humidity: 1
-  nowplaying: 3
-header_align: center
+  co2: 2
+header_align: "right"
+name_span: 3
+name_width: "fixed"
+```
+
+![Order, rows and header alignment: editor order.png](screenshots/editor-order.png)
+
+![Order, rows and header alignment: card header icons.png](screenshots/card-header-icons.png)
+
+
+### Responsive layout {#fixed-spacing-more-icons-when-wider}
+
+Fixed column width and gaps keep icon spacing consistent. A wider card fits more icons; narrower cards wrap to further rows. Empty rows disappear. columns is the maximum; 0 means automatic. column_width: 0 uses the older equal-width layout.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
 column_width: 44
 gap: 6
 columns: 0
-grid_align: start
+grid_align: "start"
 ```
 
-### Appearance and sizing
+![Responsive layout: card responsive.png](screenshots/card-responsive.png)
 
-All dimensions are in pixels except bar_opacity. Theme colors are used where possible.
+## The light bar
+
+### Brightness and color {#light-bar-configuration}
+
+The background fills left to right with brightness and uses RGB, HS or color temperature, otherwise the configured fallback color. Light off leaves the bar empty. Adjust bar_opacity or accent_fallback. The card background and room icon can have separate actions.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
+type: "custom:roompilot-card"
+area: "living"
+bar_opacity: 0.35
+accent_fallback: "255,183,77"
+bar_tap_action:
+  action: "more-info"
+light_entities:
+  - "light.living_room"
+```
+
+![The light bar: card light bar.png](screenshots/card-light-bar.png)
+
+![The light bar: card light off.png](screenshots/card-light-off.png)
+
+## Choosing the entities
+
+### Automatic and manual entity selection {#automatic-entity-selection}
+
+Every supported entity group offers automatic area discovery with optional Include and Exclude, or manual selection. Include may add entities outside the area. Exclude removes candidates. Existing configurations with explicit entity IDs and no source are interpreted as manual. Hidden and diagnostic entities are generally skipped except relevant battery/offline diagnostics.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+openings_source: "auto"
+openings_include:
+  - "binary_sensor.door_terrace"
+openings_exclude:
+  - "binary_sensor.window_street"
+temp_source: "manual"
+temp_entities:
+  - "sensor.temp"
+```
+
+![Automatic and manual entity selection: editor entities.png](screenshots/editor-entities.png)
+
+## Display, text and visibility
+
+These options apply to each supported element.
+
+### Display modes {#display}
+
+Five modes: icon, icon_text, text, text_plain and icon_text_plain. Plain modes omit the chip background. These apply to supported elements and custom buttons.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+temp_display: "text_plain"
+humidity_display: "icon_text_plain"
+co2_display: "icon"
+locks_display: "text"
+light_display: "icon_text"
+```
+
+![Display modes: card display styles.png](screenshots/card-display-styles.png)
+
+![Display modes: card text plain.png](screenshots/card-text-plain.png)
+
+
+### Text modes {#what-the-text-shows}
+
+Choose value, title (entity name), entity (another entity's state), manual (your own text), or count_of, count_on and count_off for supported groups. The text modes for counts use translated state words. Text entity and custom text apply only with their corresponding mode.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+temp_display: "icon_text"
+temp_text_mode: "entity"
+temp_text_entity: "sensor.outside"
+humidity_display: "icon_text"
+humidity_text_mode: "manual"
+humidity_text: "Humidity"
+switches_display: "icon_text"
+switches_text_mode: "count_of"
+```
+
+![Text modes: card text modes.png](screenshots/card-text-modes.png)
+
+
+### Visibility and element width {#visibility}
+
+Visibility is always, active or hidden where offered by the editor. Active means open, on, unlocked, present, low battery or offline as appropriate. Temperature and humidity normally use always or hidden. An element without a matching entity may still be hidden. Set span to reserve columns.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+openings_visibility: "active"
+media_visibility: "hidden"
+temp_span: 2
+humidity_visibility: "always"
+```
+
+![Visibility and element width: card visibility active.png](screenshots/card-visibility-active.png)
+
+## Alarms
+
+Create up to five conditional warnings; choose thresholds, text, colors, effects and display mode.
+
+### Alarm below threshold {#alarm-below-threshold}
+
+Up to five alarms. Triggers strictly below a numeric limit; for example humidity below 50%. Choose icon, large icon, card color, text or combined display; pulse or static effect.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+alarms:
+  - entity: "sensor.hum"
+    trigger: "below"
+    value: 50
+    show: "card_text_icon"
+    icon: "mdi:water-alert"
+    effect: "static"
+    text: "Humidity {value}, limit {limit}%"
+```
+
+![Alarm below threshold: actual card in test environment](screenshots/feature-alarm-below-threshold.png)
+
+![Alarm below threshold: card alarms.png](screenshots/card-alarms.png)
+
+![Alarm below threshold: editor alarms.png](screenshots/editor-alarms.png)
+
+
+### Alarm above threshold {#alarm-above-threshold}
+
+Triggers strictly above a numerical limit. This example uses CO₂, with an explicit limit of 800 ppm to show the warning using the demo data. Adapt thresholds for your use.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+alarms:
+  - entity: "sensor.co2"
+    trigger: "above"
+    value: 800
+    show: "card_icon"
+    effect: "static"
+    icon: "mdi:molecule-co2"
+```
+
+![Alarm above threshold: actual card in test environment](screenshots/feature-alarm-above-threshold.png)
+
+![Alarm above threshold: card alarm modes.png](screenshots/card-alarm-modes.png)
+
+
+### Alarm outside range {#alarm-outside-range}
+
+Triggers below from or above to; the boundary values themselves do not trigger. Set both limits.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+alarms:
+  - entity: "sensor.hum"
+    trigger: "outside"
+    from: 50
+    to: 65
+    show: "icon_big"
+    effect: "static"
+    icon: "mdi:water-alert"
+```
+
+![Alarm outside range: actual card in test environment](screenshots/feature-alarm-outside-range.png)
+
+![Alarm outside range: card alarm modes.png](screenshots/card-alarm-modes.png)
+
+
+### Boolean alarms and attributes {#boolean-alarms-and-attributes}
+
+Use quoted 'true' or 'false' for supported state strings such as on/off, open/closed and locked/unlocked. Unknown is not treated as false. Watch an attribute instead of the state by selecting attribute. Alarm messages support {value}, {limit}, {name}, {sensor.xyz}, and {sensor.xyz|attribute}.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+alarms:
+  - entity: "binary_sensor.window_terrace"
+    trigger: "true"
+    show: "icon"
+    effect: "static"
+    icon: "mdi:window-open-variant"
+  - entity: "climate.heating"
+    attribute: "current_temperature"
+    trigger: "below"
+    value: 22
+    show: "text_icon"
+    text: "Heating: {value}"
+    effect: "static"
+```
+
+![Boolean alarms and attributes: editor alarms.png](screenshots/editor-alarms.png)
+
+
+### Alarm display and effects {#alarm-display-modes}
+
+Display modes: icon, icon_big, card, card_icon, card_text, card_text_icon, text and text_icon. Pulse is the default; static is steady. Choose a color. If several alarms request a card background or text row, the first matching alarm of each kind wins.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+alarms:
+  - entity: "sensor.hum"
+    trigger: "below"
+    value: 50
+    show: "card_text_icon"
+    color: "red"
+    effect: "static"
+    text: "Humidity {value}"
+```
+
+![Alarm display and effects: card alarm modes.png](screenshots/card-alarm-modes.png)
+
+## Dialogs
+
+Built-in detail lists and controls.
+
+### Dialog timeout and sorting {#dialog-timeout-and-sorting}
+
+Built-in lists let you inspect devices and operate supported controls. dialog_timeout closes after inactivity; 0 disables automatic closing. Sorting modes are manual, alpha, state and recent for windows, locks, switches and covers. Batteries and offline lists have fixed sorting.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+dialog_timeout: 20
+openings_sort: "state"
+locks_sort: "alpha"
+switches_sort: "recent"
+covers_sort: "manual"
+```
+
+![Dialog timeout and sorting: dialog openings.png](screenshots/dialog-openings.png)
+
+![Dialog timeout and sorting: dialog switches.png](screenshots/dialog-switches.png)
+
+## Actions and popups
+
+Customize tap, double tap and hold.
+
+### Gestures and navigation {#gestures-and-navigation}
+
+Tap, double tap and hold can use more-info, toggle, navigate, perform-action, url, fire-dom-event or none. Default light double tap toggles; default summary tap opens its dialog. Use the bar and icon prefixes for the card background and room icon.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+light_tap_action:
+  action: "more-info"
+light_double_tap_action:
+  action: "none"
+icon_tap_action:
+  action: "navigate"
+  navigation_path: "/lovelace/living-room"
+bar_hold_action:
+  action: "url"
+  url_path: "https://www.home-assistant.io/"
+```
+
+![Gestures and navigation: editor element.png](screenshots/editor-element.png)
+
+![Gestures and navigation: editor general.png](screenshots/editor-general.png)
+
+
+### Browser Mod popup {#browser-mod-popup}
+
+Requires Browser Mod installed in Home Assistant. Replace the default summary tap action with a Browser Mod fire-dom-event to show a custom card. This is an integration example, not a built-in RoomPilot dialog.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+openings_tap_action:
+  action: "fire-dom-event"
+  browser_mod:
+    service: "browser_mod.popup"
+    data:
+      title: "Windows"
+      content:
+        type: "entities"
+        entities:
+          - "binary_sensor.window_terrace"
+```
+
+![Browser Mod popup: editor element.png](screenshots/editor-element.png)
+
+## Appearance
+
+Adjust styling and dimensions.
+
+### Appearance and sizing {#appearance-and-sizing}
+
+Set cell width, maximum columns, row height, icon and name size, padding, corner radius, gaps, grid alignment, light-bar opacity and fallback color. Pixel sizes are numerical; bar opacity ranges from 0 to 1. The Home Assistant theme supplies default colors and corner radius.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+column_width: 44
+columns: 0
 padding: 10
 radius: 16
 row_height: 40
@@ -902,66 +1027,54 @@ icon_size: 22
 name_size: 15
 gap_x: 6
 gap_y: 4
+grid_align: "start"
 bar_opacity: 0.35
-accent_fallback: '255,183,77'
+accent_fallback: "255,183,77"
 ```
 
-### Gestures and navigation
+![Appearance and sizing: editor design.png](screenshots/editor-design.png)
 
-Tap, double tap and hold support more-info, toggle, navigate, URL, perform-action, fire-dom-event and none. Explicit none disables double-tap delay.
+![Appearance and sizing: card hero light.png](screenshots/card-hero-light.png)
+
+## Languages
+
+Language selection and migration.
+
+### Languages and migration {#languages-and-migration}
+
+RoomPilot follows Home Assistant's language: English, German, Spanish and Italian, with English fallback. No language YAML option is needed. The legacy type custom:room-strip-card continues to work; use custom:roompilot-card for new cards.
+
+**Example YAML** — replace the example entity and area IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-light_tap_action:
-  action: more-info
-light_double_tap_action:
-  action: none
-icon_tap_action:
-  action: navigate
-  navigation_path: /lovelace/living-room
-bar_hold_action:
-  action: url
-  url_path: https://www.home-assistant.io/
+type: "custom:roompilot-card"
+area: "living"
 ```
 
-### Browser Mod popup
+![Languages and migration: dialog locks en.png](screenshots/dialog-locks-en.png)
 
-Requires Browser Mod installed in HA. Uses a custom event, not the built-in popup.
+![Languages and migration: dialog locks de.png](screenshots/dialog-locks-de.png)
+
+![Languages and migration: dialog locks es.png](screenshots/dialog-locks-es.png)
+
+![Languages and migration: dialog locks it.png](screenshots/dialog-locks-it.png)
+
+## Examples
+
+Combine these settings in a single card. Replace entity IDs with your own.
 
 ```yaml
-type: custom:roompilot-card
-area: living_room
-openings_tap_action:
-  action: fire-dom-event
-  browser_mod:
-    service: browser_mod.popup
-    data:
-      title: Windows
-      content:
-        type: entities
-        entities:
-          - binary_sensor.window_living
+type: "custom:roompilot-card"
+area: "living"
+media_nowplaying: true
+layout_rows:
+  temp: 1
+  humidity: 1
+openings_visibility: "active"
+batteries_limit: 20
 ```
 
-### Dialog timeout and sorting
-
-0 disables automatic closing; positive seconds close after inactivity. Sort options depend on element; batteries and offline have fixed sorting.
-
-```yaml
-type: custom:roompilot-card
-area: living_room
-dialog_timeout: 20
-openings_sort: state
-locks_sort: alpha
-switches_sort: recent
-covers_sort: manual
-```
-
-### Languages and migration
-
-English, German, Spanish and Italian are selected automatically from Home Assistant's language; no YAML language setting is required. Legacy singular light/sensor keys, `name_span`, `power_confirm` and `custom:room-strip-card` remain supported. Use the plural keys, `name_width` and `power_confirm_mode` in new configurations.
-
+![Combined room card](screenshots/card-hero-dark.png)
 
 ## Troubleshooting
 
@@ -984,3 +1097,4 @@ RoomPilot is free. If it makes your dashboard better, a small donation is very w
 ## Credits
 
 Inspired by [navroom-card](https://github.com/smarthomebutbetter/navroom-card) (smarthomebutbetter), [status-card](https://github.com/xBourner/status-card) (xBourner) and [button-card](https://github.com/custom-cards/button-card) (RomRider). MIT license.
+
