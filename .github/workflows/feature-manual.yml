@@ -7,6 +7,7 @@ on:
       - docs/feature-examples.json
       - tools/manual_features.py
       - tools/build_docs.py
+      - tools/test_docs.py
       - .github/workflows/feature-manual.yml
   workflow_dispatch:
 permissions:

@@ -34,7 +34,7 @@ with sync_playwright() as p:
     page.locator(".search-results a").filter(has_text="Temperature").first.click()
     assert not page.locator("#manual-nav").is_visible()
     assert page.url.endswith("#temperature")
-    assert page.locator("#temperature").is_visible()
+    page.locator("#temperature").wait_for(state="visible")
     assert not errors,errors
     browser.close()
 print(f"Manual: {len(examples)} documented feature pages, valid YAML, screenshots, links and mobile navigation passed")
