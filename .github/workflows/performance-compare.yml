@@ -1,0 +1,43 @@
+name: RoomPilot comparative performance
+on:
+  push:
+    branches: ['perf/1.0.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - name: Same-runner version comparison using existing scripts
+        run: |
+          set -euo pipefail
+          mkdir -p perf-results
+          git show V0.8.0:roompilot-card.js > /tmp/roompilot-08.js
+          git show 5a72b43266a95977c3c8829e8c9c970bc6b48c3d:roompilot-card.js > /tmp/roompilot-09.js
+          git show 74cc4f30becb8cc3515e841d139bb25fa92d5549:roompilot-card.js > /tmp/roompilot-10.js
+          for version in 08 09 10; do
+            cp /tmp/roompilot-$version.js roompilot-card.js
+            echo "=== VERSION $version ==="
+            for repeat in 1 2 3; do
+              python tools/bench.py 20 2000 | tee perf-results/bench-$version-$repeat.txt
+            done
+            python tools/perf_frames.py 6 6 | tee perf-results/frames-$version.txt
+          done
+          cp /tmp/roompilot-10.js roompilot-card.js
+      - name: Open submenu stress, actual card at 320px and 580px, 6x CPU
+        run: |
+          set -o pipefail
+          python tools/perf_submenus.py | tee perf-results/submenus.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparative-performance
+          path: perf-results/
