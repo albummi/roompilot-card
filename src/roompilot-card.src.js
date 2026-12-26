@@ -1,5 +1,5 @@
 /*
- * RoomPilot v1.0.0
+ * RoomPilot v1.0.1
  * Raumkarte für Home Assistant: Licht-Balken, Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos,
  * Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme, Ein/Aus-Button und 5 freie Buttons in einem Raster.
  * Komplett über den GUI-Editor konfigurierbar. Eine Datei, keine Abhängigkeiten.
@@ -7,7 +7,7 @@
  * Inspiriert von navroom-card (smarthomebutbetter), status-card (xBourner) und button-card (RomRider).
  */
 (() => {
-  const VERSION = "1.0.0";
+  const VERSION = "1.0.1";
 
   /* ---------- Elemente ---------- */
   const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "nowplaying", "presence"];
@@ -157,7 +157,8 @@
   const AREA_IDX = new WeakMap();
   function areaIds(h, area) {
     if (!h.entities || typeof h.entities !== "object") return [];
-    let idx = AREA_IDX.get(h.entities);
+    let cached = AREA_IDX.get(h.entities);
+    let idx = cached?.devices === h.devices ? cached?.idx : undefined;
     if (!idx) {
       idx = new Map();
       Object.keys(h.states).forEach((id) => {
@@ -168,7 +169,7 @@
         if (!idx.has(a)) idx.set(a, []);
         idx.get(a).push(id);
       });
-      AREA_IDX.set(h.entities, idx);
+      AREA_IDX.set(h.entities, {devices:h.devices,idx});
     }
     return idx.get(area) || [];
   }
@@ -241,6 +242,14 @@
       .cell.alarmtext{background:rgba(244,67,54,.28)}
     }
     @keyframes rsc-marq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(var(--d) * -1))}}
+    /* Optional low-cost rendering: keep state colors and all functional controls. */
+    :host([data-low-performance]) .fill{transition:none;will-change:auto}
+    :host([data-low-performance]) .alarm-card,:host([data-low-performance]) .pulse,
+    :host([data-low-performance]) .pulse ha-icon,:host([data-low-performance]) .mq,
+    :host([data-low-performance]) .rsc-inline-menu{animation:none!important;transition:none!important}
+    :host([data-low-performance]) .rsc-sub-arrow span{transition:none}
+    :host([data-low-performance]) .rsc-inline-menu{box-shadow:none}
+    :host([data-low-performance]) .mq{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;transform:none}
   `;
 
   const DLG_CSS = `
@@ -270,6 +279,8 @@
     .rsc-dim input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4);touch-action:none}
     .rsc-dim span:last-child{min-width:36px;text-align:right}
     .rsc-p:focus{outline:none}
+    .rsc-ov.rsc-low .rsc-slide-label::after,.rsc-ov.rsc-low .rsc-wrong{animation:none!important}
+    .rsc-ov.rsc-low .rsc-slide-fill,.rsc-ov.rsc-low .rsc-slide-grip,.rsc-ov.rsc-low .rsc-slide-label{transition:none}
     .rsc-slide{height:56px;position:relative;overflow:hidden;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color,#777) 10%,transparent);touch-action:none;--slide-x:0px;--slide-progress:0;--slide-label:1}
     .rsc-slide-fill{position:absolute;inset:0;border-radius:999px;background:var(--primary-color,#03a9f4);opacity:.65;transform:scaleX(var(--slide-progress));transform-origin:left;transition:transform .22s}
     .rsc-slide-label{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:600;opacity:var(--slide-label);transition:opacity .22s;pointer-events:none}
@@ -334,10 +345,15 @@
       this._cancelPowerHold?.();
       this._closeDlg();
       this._cfg = this._normalize(config);
+      this.toggleAttribute("data-low-performance",this._cfg.low_performance_mode === true);
+      this._subCache = {};
+      if(this._marqueeRaf) cancelAnimationFrame(this._marqueeRaf);
+      this._marqueeRaf=null;
       this._build();
       this._force = true;
       this._watch = null;
       this._discKey = null;
+      this._discDevices = null;
       this._cc = {};
       if (this._hass) this.hass = this._hass;
     }
@@ -362,6 +378,8 @@
     disconnectedCallback() {
       this._cancelPowerHold?.();
       this._closeSubmenu();
+      if(this._marqueeRaf) cancelAnimationFrame(this._marqueeRaf);
+      this._marqueeRaf=null;
       if (this._ro) this._ro.disconnect();
       // Dialog nicht sofort schließen: HA baut Ansichten gelegentlich um (z. B. bei kleinen Displays)
       clearTimeout(this._dcTimer);
@@ -413,6 +431,7 @@
       });
       this._bind(this._bar, "bar");
       this._lk = null;
+      this._layoutDirty = true;
       this._nameFont = null;
       this._built = true;
       if (this.isConnected && this._ro) {
@@ -448,7 +467,6 @@
         if (this._calcCols() !== this._cols || (this._nameMode() === "auto" && this._layoutWidth !== this._w)) {
           this._lk = null;
           this._layout();
-          this._marquee();
         }
       });
     }
@@ -518,7 +536,8 @@
     }
 
     _submenu(id) {
-      return arr(this._cfg?.[`${id}_submenu`]).filter(e => e && typeof e === "object").slice(0, 5);
+      const cache=this._subCache || (this._subCache={});
+      return cache[id] || (cache[id]=arr(this._cfg?.[`${id}_submenu`]).filter(e=>e&&typeof e==="object").slice(0,5));
     }
 
     _attachSubmenu(el, id) {
@@ -572,6 +591,7 @@
     }
 
     _layout() {
+      this._layoutDirty=false;
       this._cols = this._calcCols();
       const cols = this._cols;
       const vis = IDS.filter((id) => !this._els[id].el.classList.contains("hidden"));
@@ -729,14 +749,21 @@
         g.style.gridTemplateColumns = `repeat(${usedC}, minmax(0, 1fr))`;
       }
       g.style.gridTemplateRows = subRow ? [...Array(subRow-1).fill("var(--rowh)"),"auto",...Array(Math.max(0,rowsSorted.length-subRow+1)).fill("var(--rowh)")].join(" ") : `repeat(${Math.max(1, rowsSorted.length)}, var(--rowh))`;
+      this._queueMarquee();
     }
 
     // Laufschrift für zu lange Texte (Now Playing, Alarmtext)
+    _queueMarquee() {
+      if(this._cfg.low_performance_mode===true || this._marqueeRaf || !this.isConnected) return;
+      if(!["nowplaying","alarmtext"].some(id=>!this._els[id].el.classList.contains("hidden")))return;
+      this._marqueeRaf=requestAnimationFrame(()=>{this._marqueeRaf=null;this._marquee();});
+    }
     _marquee() {
+      if(this._cfg.low_performance_mode===true)return;
       ["nowplaying", "alarmtext"].forEach((id) => {
         const e = this._els[id];
         if (!e.mq || e.el.classList.contains("hidden")) return;
-        const key = `${e.mq.textContent}|${this._cols}|${this._w}`;
+        const key = `${e.mq.textContent}|${this._lk}|${this._w}`;
         if (e._mk === key) return;
         e._mk = key;
         const over = e.mq.scrollWidth - e.t.clientWidth;
@@ -757,8 +784,9 @@
         this._disc = {};
         return had;
       }
-      if (this._discKey === h.entities && this._discArea === area) return false;
+      if (this._discKey === h.entities && this._discDevices === h.devices && this._discArea === area) return false;
       this._discKey = h.entities;
+      this._discDevices = h.devices;
       this._discArea = area;
       const S = h.states;
       const regOf = (id) => h.entities?.[id];
@@ -838,24 +866,33 @@
     }
 
     _buildWatch() {
-      const c = this._cfg;
-      const set = new Set();
-      [...GROUPABLE, "media"].forEach(id => this._list(id).forEach(e => set.add(e)));
-      this._powerIds().forEach((i) => set.add(i));
-      [...LISTS, "presence"].forEach((k) => this._list(k).forEach((i) => set.add(i)));
-      Object.values(this._disc.devices || {}).forEach((l) => l.forEach((i) => set.add(i)));
-      IDS.forEach((id) => {
-        this._submenu(id).forEach(entry => { if (entry.entity) set.add(entry.entity); });
-        ["entity", "text_entity"].forEach((s) => {
-          const e = c[`${id}_${s}`];
-          if (e) set.add(e);
-        });
-      });
-      // Entitäten, die im Alarmtext als {sensor.xyz} vorkommen
-      for (let i = 1; i <= 5; i++) {
-        String(c[`alarm${i}_text`] || "").replace(/\{([a-z_]+\.[a-z0-9_]+)(?:\|[a-z0-9_]+)?\}/gi, (m, e) => set.add(e));
+      const c=this._cfg, deps=new Map();
+      const add=(entity,group)=>{
+        if(!entity)return;
+        if(!deps.has(entity))deps.set(entity,new Set());
+        deps.get(entity).add(group);
+      };
+      for(const group of [...GROUPABLE,"media",...LISTS,"presence"])
+        for(const entity of this._list(group))add(entity,group);
+      for(const entity of this._powerIds())add(entity,"power");
+      for(const ids of Object.values(this._disc.devices||{}))
+        for(const entity of ids)add(entity,"offline");
+      for(const id of IDS){
+        const group=id==="icon"||id==="name"?"light":id==="nowplaying"?"media":id.startsWith("alarm")?"alarms":id;
+        for(const suffix of ["entity","text_entity"])add(c[id+"_"+suffix],group);
+        for(const item of this._submenu(id))add(item.entity,"sub:"+id);
       }
-      return [...set];
+      for(let i=1;i<=5;i++)
+        String(c["alarm"+i+"_text"]||"").replace(/\{([a-z_]+\.[a-z0-9_]+)(?:\|[a-z0-9_]+)?\}/gi,(m,e)=>{add(e,"alarms");return m;});
+      this._deps=deps;
+      return [...deps.keys()];
+    }
+
+    // Only explicit hidden groups are skipped. "active" must still react to state changes.
+    _groupNeeded(group) {
+      if(group==="light"||group==="alarms")return true;
+      if(group==="media")return this._vis("media")!=="hidden"||this._cfg.media_nowplaying;
+      return this._vis(group)!=="hidden";
     }
 
     /* ---------- Aktionen ---------- */
@@ -1073,33 +1110,45 @@
 
     /* ---------- Update ---------- */
     set hass(h) {
-      this._hass = h;
-      const oldLang = LANG;
-      setLang(h && h.language);
-      if (!this._built) return;
-      if (oldLang !== LANG || this._force) this.shadowRoot.querySelectorAll(".rsc-sub-arrow").forEach(el => el.setAttribute("aria-label",t("rt.submenu")));
-      const discChanged = this._discover();
-      if (discChanged) this._cc = {};
-      if (discChanged || !this._watch) this._watch = this._buildWatch();
-      let changed = this._force || discChanged;
-      if (!changed) {
-        for (const id of this._watch) {
-          if (h.states[id] !== this._prev[id]) {
-            changed = true;
-            break;
-          }
+      this._hass=h;
+      setLang(h&&h.language);
+      if(!this._built||!h)return;
+      const area=h.areas?.[this._cfg.area];
+      const unit=h.config?.unit_system?.temperature;
+      const fullMeta=this._renderLang!==LANG||this._renderAreaName!==area?.name||this._renderAreaIcon!==area?.icon||this._renderUnit!==unit;
+      this._renderLang=LANG;this._renderAreaName=area?.name;this._renderAreaIcon=area?.icon;this._renderUnit=unit;
+      if(fullMeta||this._force)this.shadowRoot.querySelectorAll(".rsc-sub-arrow").forEach(el=>el.setAttribute("aria-label",t("rt.submenu")));
+      const discChanged=this._discover();
+      if(discChanged)this._cc={};
+      if(discChanged||!this._watch)this._watch=this._buildWatch();
+      const full=this._force||discChanged||fullMeta;
+      const dirty=new Set();
+      const S=h.states;
+      if(full)this._prev=Object.create(null);
+      for(const id of this._watch){
+        const prev=this._prev[id],next=S[id];
+        if(!full&&prev===next)continue;
+        this._prev[id]=next;
+        if(full)continue;
+        for(const group of this._deps.get(id)){
+          if(group.startsWith("sub:")){
+            if(group==="sub:"+this._subOwner)dirty.add(group);
+          }else if(group==="offline"){
+            // Offline summaries depend on existence/unavailability, not ordinary value changes.
+            if((!prev)!==(!next) || (prev?.state==="unavailable")!==(next?.state==="unavailable") ||
+              (this._dlg?.kind==="offline"&&next?.state==="unavailable"))dirty.add(group);
+          }else dirty.add(group);
         }
       }
-      if (!changed) return;
-      this._prev = {};
-      this._watch.forEach((id) => (this._prev[id] = h.states[id]));
-      this._force = false;
-      this._update();
-      if (this._subOwner && this._els[this._subOwner]?.el.classList.contains("hidden")) this._closeSubmenu();
-      if (this._subOwner) this._renderSubmenu();
-      this._layout();
-      requestAnimationFrame(() => this._marquee());
-      if (this._dlg) this._renderDlg();
+      if(!full&&!dirty.size)return;
+      this._force=false;
+      const render=full||[...dirty].some(g=>!g.startsWith("sub:")&&this._groupNeeded(g));
+      if(render)this._update(full?null:dirty);
+      if(this._subOwner&&this._els[this._subOwner]?.el.classList.contains("hidden"))this._closeSubmenu();
+      if(this._subOwner&&(full||dirty.has("sub:"+this._subOwner)))this._renderSubmenu();
+      if(this._layoutDirty)this._layout();
+      const dlg=this._dlg?.kind;
+      if(dlg&&dlg!=="confirm"&&(full||dirty.has(dlg)||(dirty.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
     }
 
     // Sichtbarkeit: immer / nur wenn aktiv / ausblenden
@@ -1110,7 +1159,8 @@
     _show(id, present, active = true) {
       const v = this._vis(id);
       const on = !!present && v !== "hidden" && (v !== "active" || !!active);
-      this._els[id].el.classList.toggle("hidden", !on);
+      const el=this._els[id].el;
+      if(el.classList.contains("hidden")===on){el.classList.toggle("hidden",!on);this._layoutDirty=true;}
       return on;
     }
 
@@ -1129,7 +1179,11 @@
 
     _setText(id, txt) {
       const n = this._els[id].mq || this._els[id].t;
-      if (n.textContent !== txt) n.textContent = txt;
+      if(n.textContent!==txt){
+        if(id==="name"||!!n.textContent!==!!txt)this._layoutDirty=true;
+        n.textContent=txt;
+        if(id==="nowplaying"||id==="alarmtext")this._queueMarquee();
+      }
     }
 
     // Text neben dem Icon
@@ -1258,16 +1312,19 @@
       return t.replace(/\{value\}/g, value).replace(/\{limit\}/g, String(limit)).replace(/\{name\}/g, name);
     }
 
-    _update() {
+    _update(dirty=null) {
       const h = this._hass;
       const S = h.states;
       const c = this._cfg;
+      const needed=id=>!dirty||(dirty.has(id)&&this._groupNeeded(id));
+      if(needed("light")){
       /* Licht / Balken */
       const lights = this._lightInfo();
       const lon = lights.active > 0;
       const bri = lights.brightness;
       const rgb = lights.rgb;
       const accent = `rgb(${rgb.join(",")})`;
+      if(dirty&&this._accent!==accent){dirty.add("power");dirty.add("switches");for(let i=1;i<=5;i++)dirty.add("btn"+i);}
       this._accent = accent;
       const fw = bri / 100;
       const fc = `rgba(${rgb.join(",")},${clamp(num(c.bar_opacity, 0.35), 0, 1)})`;
@@ -1285,13 +1342,18 @@
       /* Licht-Chip */
       if (this._show("light", lights.total > 0, lon)) this._set("light", lon ? "mdi:lightbulb" : "mdi:lightbulb-outline", lon ? `${bri}%` : t("rt.off"), lon ? accent : DIM, lon ? bri : NaN, lights);
 
+      }
+      const accent=this._accent;
       /* Power */
+      if(needed("power")){
       const pids = this._powerIds().filter((i) => S[i]);
       const pcnt = pids.filter((i) => S[i].state === "on").length;
       if (this._show("power", pids.length > 0, pcnt > 0)) this._set("power", "mdi:power", String(pcnt), pcnt > 0 ? accent : DIM, pcnt, { active: pcnt, total: pids.length });
 
+      }
       /* Sensoren (sensor oder climate) */
       const sensor = (id, icon) => {
+        if(!needed(id))return;
         const states = this._list(id).map(e => S[e]).filter(Boolean);
         if (!this._show(id, states.length > 0)) return;
         const values = states.map(st => this._sensorValue(id, st)).filter(v => Number.isFinite(v.n));
@@ -1306,7 +1368,7 @@
       sensor("co2", "mdi:molecule-co2");
 
       /* Fenster / Türen */
-      {
+      if(needed("openings")){
         const col = this._collect("openings");
         const open = col.items.filter((i) => i.active);
         if (this._show("openings", col.total > 0, open.length > 0)) {
@@ -1318,7 +1380,7 @@
       }
 
       /* Schlösser */
-      {
+      if(needed("locks")){
         const col = this._collect("locks");
         if (this._show("locks", col.total > 0, col.active > 0)) {
           const unl = col.active;
@@ -1332,7 +1394,7 @@
       }
 
       /* Schalter */
-      {
+      if(needed("switches")){
         const col = this._collect("switches");
         if (this._show("switches", col.total > 0, col.active > 0)) {
           this._set("switches", col.active > 0 ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline", String(col.active), col.active > 0 ? accent : DIM, col.active, col);
@@ -1340,7 +1402,7 @@
       }
 
       /* Rollos */
-      {
+      if(needed("covers")){
         const col = this._collect("covers");
         if (this._show("covers", col.total > 0, col.active > 0)) {
           this._set("covers", col.active > 0 ? "mdi:window-shutter-open" : "mdi:window-shutter", String(col.active), col.active > 0 ? INFO : DIM, col.active, col);
@@ -1348,7 +1410,7 @@
       }
 
       /* Batterien: Standard "nur wenn aktiv" (unter dem Limit oder nicht verfügbar) */
-      {
+      if(needed("batteries")){
         const col = this._collect("batteries");
         if (this._show("batteries", col.total > 0, col.active > 0)) {
           if (col.active > 0) {
@@ -1359,7 +1421,7 @@
       }
 
       /* Offline-Geräte: Standard "nur wenn aktiv" (mindestens eines offline) */
-      {
+      if(needed("offline")){
         const col = this._collect("offline");
         const manualOff = (c.offline_source || (arr(c.offline_entities).length ? "manual" : "auto")) === "manual";
         const known = manualOff ? arr(c.offline_entities).length > 0 : Object.keys(this._disc.devices || {}).length > 0 || arr(c.offline_include).length > 0;
@@ -1370,7 +1432,7 @@
       }
 
       /* Saugroboter: Fehler > Reinigung > Rückkehr > Pause > Station > Leerlauf. */
-      {
+      if(needed("vacuum")){
         const col = this._collect("vacuum");
         const priority = ["error","cleaning","returning","paused","docked","idle"];
         const best = priority.map(st => col.items.find(i => i.state === st)).find(Boolean) || col.items[0];
@@ -1382,6 +1444,7 @@
       }
 
       /* Mediaplayer */
+      if(needed("media")){
       const me = this._ent("media");
       const ms = me ? S[me] : undefined;
       const mActive = !!ms && !["off", "standby", "idle", "unavailable", "unknown"].includes(ms.state);
@@ -1407,14 +1470,18 @@
         this._setText("nowplaying", np);
       }
 
+      }
       /* Personen */
+      if(needed("presence")){
       const pr = this._list("presence").filter((i) => S[i]);
       const pn = pr.filter((i) => ["on", "home"].includes(S[i].state)).length;
       if (this._show("presence", pr.length > 0, pn > 0)) this._set("presence", pn > 1 ? "mdi:account-multiple" : "mdi:account", String(pn), pn > 0 ? OK : DIM, pn, { active: pn, total: pr.length });
 
+      }
       /* Zusatz-Buttons */
       for (let i = 1; i <= 5; i++) {
         const id = `btn${i}`;
+        if(!needed(id))continue;
         const e = c[`${id}_entity`];
         const st = e ? S[e] : undefined;
         const icon = c[`${id}_icon`] || st?.attributes?.icon;
@@ -1423,7 +1490,8 @@
         this._set(id, icon || "mdi:gesture-tap", st ? this._fmt(st) : "", act ? cssColor(c[`${id}_color`]) || accent : DIM, st ? parseFloat(st.state) : NaN);
       }
 
-      /* Alarme */
+      /* Alarme (priority shared by all five alarms) */
+      if(needed("alarms")){
       let cardAlarm = null;
       let textAlarm = null;
       for (let i = 1; i <= 5; i++) {
@@ -1454,6 +1522,7 @@
       if (cardAlarm && this._ac !== cardAlarm.color) {
         this._ac = cardAlarm.color;
         this._alarmCard.style.setProperty("--alarm-c", cardAlarm.color);
+      }
       }
     }
 
@@ -1504,18 +1573,37 @@
       this._renderSubmenu();
       this._lk=null;
       this._layout();
-      requestAnimationFrame(()=>this._marquee());
     }
     _renderSubmenu() {
-      if(!this._subPanel||!this._subOwner)return;
-      const title=this._submenuTitle(this._subOwner);
-      const html='<div class="rsc-sub-heading">'+esc(title)+'</div>'+this._submenuBody(this._subOwner);
-      if(this._subHtml===html)return;
-      const focused=this.shadowRoot.activeElement?.dataset?.subEntry;
-      this._subPanel.setAttribute("aria-label",title);
-      this._subPanel.innerHTML=html;
-      this._subHtml=html;
-      if(focused!=null)this._subPanel.querySelector('[data-sub-entry="'+focused+'"]')?.focus({preventScroll:true});
+      const panel=this._subPanel,id=this._subOwner;
+      if(!panel||!id)return;
+      const title=this._submenuTitle(id),entries=this._submenu(id);
+      if(!this._subRows){
+        const heading=document.createElement("div");
+        heading.className="rsc-sub-heading";panel.append(heading);this._subHeading=heading;
+        this._subRows=entries.map((entry,i)=>{
+          const button=document.createElement("button"),icon=document.createElement("ha-icon"),label=document.createElement("span");
+          button.type="button";button.className="rsc-sub-item";button.dataset.subEntry=String(i);
+          label.className="rsc-sub-label";button.append(icon,label);panel.append(button);
+          return {button,icon,label,value:null,color:null};
+        });
+      }
+      if(this._subHeading.textContent!==title){this._subHeading.textContent=title;panel.setAttribute("aria-label",title);}
+      for(let i=0;i<entries.length;i++){
+        const entry=entries[i],row=this._subRows[i],st=this._hass.states[entry.entity];
+        const active=!!st&&!BAD.includes(st.state)&&(entry.active_state!=null&&entry.active_state!==""?String(st.state)===String(entry.active_state):ACTIVE.includes(st.state));
+        const label=entry.label||st?.attributes?.friendly_name||entry.entity||t("ed.submenu_n",{n:i+1});
+        const icon=entry.icon||st?.attributes?.icon||"mdi:gesture-tap",color=active?cssColor(entry.color)||INFO:DIM;
+        if(row.button.classList.contains("active")!==active)row.button.classList.toggle("active",active);
+        if(row.color!==color){row.color=color;row.button.style.setProperty("--sub-c",color);}
+        if(row.icon.icon!==icon)row.icon.icon=icon;
+        if(row.label.textContent!==label)row.label.textContent=label;
+        if(st){
+          if(!row.value){row.value=document.createElement("span");row.value.className="rsc-sub-value";row.button.append(row.value);}
+          const value=this._fmt(st);
+          if(row.value.textContent!==value)row.value.textContent=value;
+        }else if(row.value){row.value.remove();row.value=null;}
+      }
     }
     _closeSubmenu() {
       clearTimeout(this._subTimer);
@@ -1525,9 +1613,9 @@
       if(!this._subOwner)return;
       this._els[this._subOwner]?.el.querySelector(".rsc-sub-arrow")?.setAttribute("aria-expanded","false");
       this._subPanel?.remove();
-      this._subOwner=this._subPanel=this._subHtml=null;
+      this._subOwner=this._subPanel=this._subRows=this._subHeading=null;
       this._lk=null;
-      if(this._built && this._grid){this._layout();requestAnimationFrame(()=>this._marquee());}
+      if(this._built && this._grid)this._layout();
     }
     _submenuTitle(id) {
       if (/^btn\d$/.test(id)) return t("ed.button_n",{n:id.slice(3)});
@@ -1537,15 +1625,6 @@
       if (id === "alarmtext") return t("sec.alarms");
       if (id === "nowplaying") return t("order.nowplaying");
       return t(`el.${id}`);
-    }
-    _submenuBody(id) {
-      return this._submenu(id).map((entry,i) => {
-        const st = this._hass.states[entry.entity];
-        const active = !!st && !BAD.includes(st.state) && (entry.active_state != null && entry.active_state !== "" ? String(st.state) === String(entry.active_state) : ACTIVE.includes(st.state));
-        const label = entry.label || st?.attributes?.friendly_name || entry.entity || t("ed.submenu_n",{n:i+1});
-        const color = active ? cssColor(entry.color) || INFO : DIM;
-        return `<button class="rsc-sub-item${active ? " active" : ""}" data-sub-entry="${i}" style="--sub-c:${esc(color)}"><ha-icon icon="${esc(entry.icon || st?.attributes?.icon || "mdi:gesture-tap")}"></ha-icon><span class="rsc-sub-label">${esc(label)}</span>${st ? `<span class="rsc-sub-value">${esc(this._fmt(st))}</span>` : ""}</button>`;
-      }).join("");
     }
     _openDlg(kind) {
       this._closeSubmenu();
@@ -1694,7 +1773,7 @@
       }
       if (!this._dlgEl) {
         const ov = document.createElement("div");
-        ov.className = "rsc-ov";
+        ov.className = this._cfg.low_performance_mode===true?"rsc-ov rsc-low":"rsc-ov";
         ov.addEventListener("click", (e) => {
           // Der Klick, der den Dialog geöffnet hat, darf ihn nicht sofort wieder schließen
           if (e.target === ov && Date.now() - this._openedAt < 450) return;
@@ -1865,7 +1944,7 @@
     d.power_confirm_seconds = 3;
     return d;
   }
-  const designDefaults = () => ({ grid_align: "start" });
+  const designDefaults = () => ({ grid_align: "start", low_performance_mode:false });
 
   const actionsSec = (p) =>
     sec(t("sec.actions"), "mdi:gesture-tap", [
@@ -2006,6 +2085,7 @@
   function designSchema() {
     return [
       sec(t("sec.design"), "mdi:palette", [
+        { name: "low_performance_mode", selector: { boolean: {} } },
         {
           name: "",
           type: "grid",

@@ -127,7 +127,7 @@ DIALOG_JS = """async()=>{const c=window.__cards[0],h=window.__hass,o={};
 
 PERF_JS = """()=>{const c=window.__cards[0],h=window.__hass,S=h.states,o={};
  c.setConfig({type:'custom:roompilot-card',area:'living'}); c.hass={...h};
- let calls=0; const orig=c._update.bind(c); c._update=()=>{calls++;orig();};
+ let calls=0; const orig=c._update.bind(c); c._update=(...args)=>{calls++;orig(...args);};
  S['sensor.outside']={...S['sensor.outside'],state:'9'}; // andere Entität, nicht Teil der Karte
  S['switch.not_in_area']={entity_id:'switch.not_in_area',state:'on',attributes:{}};
  c.hass={...h}; o.callsIrrelevant=calls;
