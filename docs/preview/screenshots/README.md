@@ -58,7 +58,7 @@ Regenerate with `python tools/run.py && python tools/marketing.py`; the latter a
 ## 1.0.0
 
 - `dialog-vacuum.png`, `editor-vacuum.png`: vacuum controls and setup.
-- `dialog-submenu.png`, `card-submenus.png`, `editor-submenus.png`: live submenus and editor.
+- `dialog-submenu.png`, `card-submenus.png`, `editor-submenus.png`: live submenus (expanded within the card, despite the historical filename) and editor. `card-submenu-wide.png` and `card-submenu-narrow.png` show responsive wide and narrow/light theme layouts.
 - `marketing-facebook-10.png`, `marketing-facebook-11.png`: new feature images.
 
 

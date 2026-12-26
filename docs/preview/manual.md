@@ -470,7 +470,7 @@ layout_rows:
 ![Now playing: card now playing.png](screenshots/card-now-playing.png)
 
 
-### On/Off button {#onoff-button}
+### Power Button (On/Off) {#onoff-button}
 
 The round button turns all chosen entities off if any is on, otherwise all on. The default group is the area's light. Tap the text next to the button to inspect and individually switch the entities without triggering the group command. Confirmation can protect the round button from accidental taps. See [none](#power-confirmation-none), [dialog](#power-confirmation-dialog), [slide](#power-confirmation-slide), [PIN](#power-confirmation-code), [hold](#power-confirmation-hold).
 
@@ -493,7 +493,29 @@ power_text_mode: "count_of"
 ![On/Off button: dialog power.png](screenshots/dialog-power.png)
 
 
-### Power confirmation — dialog {#power-confirmation-dialog}
+#### Power confirmation — none {#power-confirmation-none}
+
+The round power button runs the default group toggle immediately: if any selected entity is on, all switch off, otherwise all switch on. The status text opens the individual control list instead. None is the default confirmation mode.
+
+**Example YAML** — replace the example entity and area IDs with your own.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+power_entities:
+  - "light.living_room"
+  - "switch.tv_socket"
+power_display: "icon_text"
+power_text_mode: "count_of"
+power_confirm_mode: "none"
+```
+
+![Power confirmation — none: actual card in test environment](screenshots/feature-power-confirmation-none.png)
+
+![Power confirmation — none: dialog power](screenshots/dialog-power.png)
+
+
+#### Power confirmation — dialog {#power-confirmation-dialog}
 
 A confirmation question appears before switching the group. The adjacent status text still opens the individual list. Legacy power_confirm: true remains supported.
 
@@ -512,7 +534,7 @@ power_confirm_mode: "dialog"
 ![Power confirmation — dialog: dialog confirm.png](screenshots/dialog-confirm.png)
 
 
-### Power confirmation — slide {#power-confirmation-slide}
+#### Power confirmation — slide {#power-confirmation-slide}
 
 New in 0.9.0. Drag the slider almost all the way across to confirm the group operation. Releasing early cancels. Applies to both turning off and turning on with the default group action. The slider must reach at least 90% of its travel. Cancel or release early does not switch the group.
 
@@ -531,7 +553,7 @@ power_confirm_mode: "slide"
 ![Power confirmation — slide: dialog slide confirm.png](screenshots/dialog-slide-confirm.png)
 
 
-### Power confirmation — PIN {#power-confirmation-code}
+#### Power confirmation — PIN {#power-confirmation-code}
 
 New in 0.9.0. Enter a numeric code to confirm the group operation. A wrong code does not execute the command. Quote leading zeros. The code is stored in the card config and is not authentication or access control. Applies to both turning on and off with the default group action. The keypad accepts digits and backspace; invalid or missing configuration falls back to the normal dialog.
 
@@ -551,7 +573,7 @@ power_confirm_code: "0123"
 ![Power confirmation — PIN: dialog pin confirm.png](screenshots/dialog-pin-confirm.png)
 
 
-### Power confirmation — hold {#power-confirmation-hold}
+#### Power confirmation — hold {#power-confirmation-hold}
 
 New in 0.9.0. Press the round button until the progress ring fills; release early to cancel. Choose 1–30 seconds. Applies to both turning off and turning on. The circular progress ring fills while held; releasing early or cancelling resets progress. Other ordinary power gestures are not bound in hold mode.
 
@@ -598,7 +620,7 @@ buttons:
 
 ### Submenus {#submenus}
 
-New in 1.0.0. Add up to five entries to an element; the separate arrow opens the menu while the normal tap remains unchanged. Entries show optional live entity values and active color; active_state matches an exact entity state. No nested menus. For custom buttons and alarms place submenu inside the item object. See [live values](#submenu-live-values), [active colors](#submenu-active-states), [custom buttons](#submenu-custom-button) and [alarm and header submenus](#submenu-alarm-and-header).
+New in 1.0.0. Add up to five entries to an element; the separate arrow opens the menu while the normal tap remains unchanged. Entries show optional live entity values and active color; active_state matches an exact entity state. No nested menus. For custom buttons and alarms place submenu inside the item object. See [live values](#submenu-live-values), [active colors](#submenu-active-states), [custom buttons](#submenu-custom-button) and [alarm and header submenus](#submenu-alarm-and-header). The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action.
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -622,7 +644,11 @@ humidity_submenu:
 
 ![Submenus: card submenus.png](screenshots/card-submenus.png)
 
-![Submenus: dialog submenu.png](screenshots/dialog-submenu.png)
+![Expanded submenu on a narrow card](screenshots/dialog-submenu.png)
+
+![Expanded submenu on a wide card](screenshots/card-submenu-wide.png)
+
+![Expanded submenu in light theme](screenshots/card-submenu-narrow.png)
 
 ![Submenus: editor submenus.png](screenshots/editor-submenus.png)
 
@@ -645,28 +671,7 @@ buttons:
             preset_mode: "boost"
 ```
 
-## Power, vacuum and submenu controls
-
-### Power confirmation — none {#power-confirmation-none}
-
-The round power button runs the default group toggle immediately: if any selected entity is on, all switch off, otherwise all switch on. The status text opens the individual control list instead. None is the default confirmation mode.
-
-**Example YAML** — replace the example entity and area IDs with your own.
-
-```yaml
-type: "custom:roompilot-card"
-area: "living"
-power_entities:
-  - "light.living_room"
-  - "switch.tv_socket"
-power_display: "icon_text"
-power_text_mode: "count_of"
-power_confirm_mode: "none"
-```
-
-![Power confirmation — none: actual card in test environment](screenshots/feature-power-confirmation-none.png)
-
-![Power confirmation — none: dialog power](screenshots/dialog-power.png)
+## Vacuum and submenu controls
 
 
 ### Vacuum state, active visibility and counts {#vacuum-state-and-counts}
@@ -764,7 +769,7 @@ vacuum_hold_action:
 
 ### Submenus — live readings and separate actions {#submenu-live-values}
 
-Since 1.0.0. Open the editor Submenus panel, choose an element, then Add entry. Up to five entries support icon, label, entity, active_state, color and action. The arrow opens a popup while normal tap remains unchanged. Linked entity supplies live value and default more-info when no action is configured. Labels fall back to the entity name. An explicit action target can open a different entity. The menu closes after action, outside click, Escape or inactivity timeout. No nested menus.
+Since 1.0.0. Open the editor Submenus panel, choose an element, then Add entry. Up to five entries support icon, label, entity, active_state, color and action. The arrow expands an inline menu while normal tap remains unchanged. Linked entity supplies live value and default more-info when no action is configured. Labels fall back to the entity name. An explicit action target can open a different entity. The menu closes after action, outside click, Escape or inactivity timeout. No nested menus. The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action.
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
