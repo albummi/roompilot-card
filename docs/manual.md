@@ -1,6 +1,6 @@
-# RoomPilot manual — 1.0.0 (development)
+# RoomPilot manual — 1.0.1 (development)
 
-**Development documentation for RoomPilot 1.0.0.** This is not the current HACS stable release. [Open stable 0.8.0 documentation](../?version=stable). Features introduced in 0.9.0 or 1.0.0 require a corresponding version.
+**Development documentation for RoomPilot 1.0.1.** This is not the current HACS stable release. [Open stable 0.8.0 documentation](../?version=stable). Features introduced in 0.9.0 or 1.0.0 require a corresponding version.
 
 RoomPilot is a room card for Home Assistant. Each function has its own chapter with a description, complete YAML example and screenshots. Use the menu or search to jump directly to a feature. The visual editor is an alternative to YAML; choose the corresponding element panel. Screenshots are from the actual card running with fictional Home Assistant entities in the browser test harness. Editor screenshots reproduce Home Assistant form controls approximately; they are not live Home Assistant captures.
 
@@ -1658,6 +1658,22 @@ accent_fallback: "255,183,77"
 
 ![Appearance and sizing: card hero light.png](screenshots/card-hero-light.png)
 
+### Low Performance Mode {#low-performance-mode}
+
+Since 1.0.1. In the visual editor open **Appearance → Low performance mode** (default off). This is a per-card setting for slower wall displays. It disables decorative light-bar transitions, marquee scrolling (long text is truncated with an ellipsis), pulsing alarms (the alarm stays visible with its configured color), submenu opening animation and decorative slide/PIN animation. The hold progress ring, slide gesture, PIN validation, live values, all actions and responsive layouts remain functional. No polling interval or state-update delay is introduced. Selective state updates and incremental submenu rendering are enabled in both modes. Disable the switch to restore normal animation.
+
+**Example YAML**
+
+```yaml
+type: custom:roompilot-card
+area: living
+low_performance_mode: true
+```
+
+![Low performance mode in Appearance editor](screenshots/editor-low-performance.png)
+
+![Static alarm and clipped Now playing text in low mode](screenshots/card-low-performance.png)
+
 ## Languages
 
 Language selection and migration.
@@ -1787,6 +1803,7 @@ Every user-facing editor field is indexed below; links lead to pages with YAML a
 
 | YAML field(s) | Description and example |
 |---|---|
+| `low_performance_mode` | Optional low-cost rendering, no functional limitations. [Documentation](#low-performance-mode) |
 | `area`, `name`, `name_hide`, `icon`, `icon_hide` | Area supplies defaults and discovery; override/hide name or icon. [Documentation](#room-name-and-icon) |
 | `name_width`, `name_span` | Automatic or fixed name width. [Documentation](#room-name-auto-width) |
 | `header_align`, `layout_order`, `layout_rows` | Header alignment, sequence and row positioning. [Documentation](#row-1-and-the-other-rows) |

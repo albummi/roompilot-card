@@ -424,6 +424,86 @@ def run_browser():
         check("Config change removes inline menu",touch.locator(".rsc-inline-menu").count()==0)
         touch.close()
 
+        section("1.0.1 selective rendering and Low Performance Mode")
+        q = page("en")
+        result = q.evaluate("""async()=>{
+          const c=window.__cards[0],h=window.__hass,S={...h.states},calls=[];
+          S['sensor.sub_only']={entity_id:'sensor.sub_only',state:'1',attributes:{friendly_name:'Sub only'}};
+          const config={type:'custom:roompilot-card',area:'living',media_nowplaying:true,
+            temp_entities:['sensor.temp','climate.heating'],humidity_visibility:'hidden',
+            co2_display:'icon_text',openings_visibility:'active',switches_display:'icon_text',
+            buttons:[{entity:'switch.tv_socket',icon:'mdi:gesture-tap',text_mode:'entity',text_entity:'sensor.hum',display:'icon_text'}],
+            alarms:[{entity:'sensor.co2',trigger:'above',value:1000,show:'card_text_icon',text:'CO2 {value}, humidity {sensor.hum}'}],
+            temp_submenu:[{entity:'sensor.sub_only',label:'Live value'},{entity:'sensor.temp'}]};
+          const hh={...h,states:S,callService:(...a)=>calls.push(a)};
+          c.setConfig(config);c.hass=hh;
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          await frame();
+          const setCalls=[],collectCalls=[];let layouts=0,updates=0;
+          const set=c._set.bind(c),collect=c._collect.bind(c),layout=c._layout.bind(c),update=c._update.bind(c);
+          c._set=(id,...args)=>{setCalls.push(id);return set(id,...args);};
+          c._collect=(id,...args)=>{collectCalls.push(id);return collect(id,...args);};
+          c._layout=(...args)=>{layouts++;return layout(...args);};
+          c._update=(...args)=>{updates++;return update(...args);};
+          const push=(id,state,attributes={})=>{S[id]={...S[id],state,attributes:{...S[id].attributes,...attributes}};c.hass={...hh};};
+          push('sensor.temp','23.5');
+          const selective=setCalls.join(',')==='temp'&&!collectCalls.length&&layouts===0;
+          const closedBefore=updates;push('sensor.sub_only','2');const closedNoUpdate=updates===closedBefore;
+          const arrow=c._els.temp.el.querySelector('.rsc-sub-arrow');arrow.click();
+          const row=c.shadowRoot.querySelector('[data-sub-entry="0"]');row.focus();
+          const openBefore=updates;push('sensor.sub_only','3');
+          const stableNode=row===c.shadowRoot.querySelector('[data-sub-entry="0"]')&&row.textContent.includes('3')&&c.shadowRoot.activeElement===row&&updates===openBefore;
+          arrow.click();
+          push('sensor.hum','63');const cross=c._els.btn1.t.textContent.includes('63');
+          push('sensor.co2','1500');const alarm=c._els.alarmtext.mq.textContent.includes('63')&&!c._els.alarmtext.el.classList.contains('hidden');
+          push('sensor.hum','71');const placeholder=c._els.alarmtext.mq.textContent.includes('71');
+          push('light.living_room','on',{rgb_color:[0,100,200]});
+          const accent=c._els.switches.el.style.getPropertyValue('--c').replaceAll(' ','')==='rgb(0,100,200)';
+          const snap=()=>Object.fromEntries(Object.entries(c._els).filter(([id,e])=>!e.el.classList.contains('hidden')).map(([id,e])=>[id,[e.ic?.icon,e.t.textContent,e.el.style.getPropertyValue('--c'),e.el.style.gridRow,e.el.style.gridColumn]]));
+          let equal=true;
+          for(const [id,state,attrs] of [
+            ['binary_sensor.window_terrace','off',{}],['lock.side_door','unlocked',{}],
+            ['switch.tv_socket','off',{}],['cover.blind_left','closed',{current_position:0}],
+            ['sensor.batt_remote','80',{}],['sensor.hall_temp','22',{}],
+            ['vacuum.roborock','docked',{battery_level:91}],['media_player.apple_tv','paused',{media_title:'New title'}],
+            ['binary_sensor.presence','off',{}],['climate.heating','heat',{current_temperature:25}],
+            ['sensor.co2','700',{}],['light.living_room','off',{}]]){
+            push(id,state,attrs);const partial=JSON.stringify(snap());
+            update();if(c._layoutDirty)layout();if(partial!==JSON.stringify(snap()))equal=false;
+          }
+          c.setConfig({...config,low_performance_mode:true});c.hass=hh;
+          push('sensor.co2','1500');await frame();
+          const css=e=>getComputedStyle(e);
+          const staticAlarm=c._alarmCard.classList.contains('on')&&css(c._alarmCard).animationName==='none'&&Number(css(c._alarmCard).opacity)>0;
+          const noMarquee=css(c._els.alarmtext.mq).animationName==='none'&&css(c._els.alarmtext.mq).textOverflow==='ellipsis';
+          const noLight=css(c._fill).transitionDuration==='0s';
+          c._els.temp.el.querySelector('.rsc-sub-arrow').click();
+          const noMenu=css(c._subPanel).animationName==='none';c._closeSubmenu();
+          c.setConfig({...config,low_performance_mode:true,power_confirm_mode:'code',power_confirm_code:'0123'});
+          c.hass=hh;c._run(c._actionFor('power','tap'),'power');
+          const pinMode=c._dlgEl.classList.contains('rsc-low');
+          for(const key of '9999')c._pinKey(key);const noWrong=calls.length===0;
+          for(const key of '0123')c._pinKey(key);const correct=calls.length===1;
+          const ed=document.createElement('roompilot-card-editor');document.body.append(ed);ed.hass=hh;ed.setConfig(config);
+          const form=Array.from(ed.querySelectorAll('ha-form')).find(f=>JSON.stringify(f.schema).includes('"low_performance_mode"'));
+          const before=form.data.low_performance_mode===false;
+          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,low_performance_mode:true}}}));
+          const enabled=ed._cfg.low_performance_mode===true;
+          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,low_performance_mode:false}}}));
+          const disabled=!ed._cfg.low_performance_mode;ed.remove();
+          return {selective,closedNoUpdate,stableNode,cross,alarm,placeholder,accent,equal,staticAlarm,noMarquee,noLight,noMenu,pinMode,noWrong,correct,before,enabled,disabled};
+        }""")
+        for name, keys in [
+            ("Temperature update touches only its element, no layout or collection",["selective"]),
+            ("Closed submenu does no rendering; open submenu preserves DOM and focus",["closedNoUpdate","stableNode"]),
+            ("Cross-entity text, alarm placeholders and accent dependencies",["cross","alarm","placeholder","accent"]),
+            ("Selective DOM matches full render for mixed state updates",["equal"]),
+            ("Low mode disables decoration but preserves visible alarms",["staticAlarm","noMarquee","noLight","noMenu"]),
+            ("Low mode preserves PIN confirmation",["pinMode","noWrong","correct"]),
+            ("Editor enables and disables low mode, default off",["before","enabled","disabled"])]:
+            check(name,all(result[k] for k in keys),str(result))
+        q.close()
+
         section("Performance-Schutz")
         pf = pg.evaluate(PERF_JS)
         check("Fremde Entität löst kein Update aus", pf["callsIrrelevant"] == 0, str(pf))

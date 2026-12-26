@@ -59,6 +59,8 @@ SHOTS = {
     "editor-entities.png": ("editor-entities", "dark", "panel:Windows / doors"),
     "editor-buttons.png": ("editor-buttons", "dark", "panel:Custom buttons"),
     "editor-alarms.png": ("editor-alarms", "dark", "panel:Alarms"),
+    "editor-low-performance.png": ("editor-low-performance", "dark", "panel:Appearance:last"),
+    "card-low-performance.png": ("card-low-performance", "dark", "stage"),
     "editor-design.png": ("editor-design", "dark", "panel:Appearance:last"),
     "editor-order.png": ("editor-order", "dark", "panel:Order and rows"),
 }

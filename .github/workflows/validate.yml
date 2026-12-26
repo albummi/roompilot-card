@@ -39,18 +39,18 @@ jobs:
       - run: python tools/test.py
 
       - name: Performance benchmarks
-        if: github.event_name == 'push' && github.ref == 'refs/heads/1.0.0'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/1.0.0' || github.ref == 'refs/heads/1.0.1')
         run: |
           set -o pipefail
           python tools/bench.py | tee benchmark.txt
           python tools/perf_frames.py 6 6 | tee frames.txt
       - name: Package verified release branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/1.0.0'
-        run: git archive --format=zip --prefix=roompilot-card/ HEAD > roompilot-card-1.0.0.zip
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/1.0.0' || github.ref == 'refs/heads/1.0.1')
+        run: git archive --format=zip --prefix=roompilot-card/ HEAD > roompilot-card-${{ github.ref_name }}.zip
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/1.0.0'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/1.0.0' || github.ref == 'refs/heads/1.0.1')
         with:
-          name: roompilot-1.0.0
+          name: roompilot-${{ github.ref_name }}
           path: |
             roompilot-card.js
             roompilot-card-1.0.0.zip

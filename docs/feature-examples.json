@@ -1712,5 +1712,21 @@
       "card-header-icons.png"
     ],
     "extra": []
+  },
+  {
+    "id": "low-performance-mode",
+    "title": "Low Performance Mode",
+    "desc": "Since 1.0.1. In the visual editor open **Appearance → Low performance mode** (default off). This is a per-card setting for slower wall displays. It disables decorative light-bar transitions, marquee scrolling (long text is truncated with an ellipsis), pulsing alarms (the alarm stays visible with its configured color), submenu opening animation and decorative slide/PIN animation. The hold progress ring, slide gesture, PIN validation, live values, all actions and responsive layouts remain functional. No polling interval or state-update delay is introduced. Selective state updates and incremental submenu rendering are enabled in both modes. Disable the switch to restore normal animation.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "low_performance_mode": true
+    },
+    "focus": null,
+    "shots": [
+      "editor-low-performance.png",
+      "card-low-performance.png"
+    ],
+    "extra": []
   }
 ]

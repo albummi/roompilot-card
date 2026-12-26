@@ -31,7 +31,7 @@ PAGE = """<!doctype html>
 <body>
 <header><button class="menu-toggle" type="button" aria-label="Toggle manual navigation" aria-expanded="true" aria-controls="manual-nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><a class="brand" href="#">RoomPilot<small>Documentation</small></a><span class="sp"></span><a class="btn" href="__REPO__">GitHub</a>
 <a class="btn donate" href="__DONATE__" target="_blank" rel="noopener">♥ Donate</a></header>
-<div class="version-banner" style="padding:10px 24px;background:var(--tint);color:var(--fg);border-bottom:1px solid var(--line);font-size:14px"><strong>1.0.0 development preview</strong> · Not the stable HACS release · <a href="../?version=stable">Stable 0.8.0 manual</a></div>
+<div class="version-banner" style="padding:10px 24px;background:var(--tint);color:var(--fg);border-bottom:1px solid var(--line);font-size:14px"><strong>1.0.1 development preview</strong> · Not the stable HACS release · <a href="../?version=stable">Stable 0.8.0 manual</a></div>
 <div class="wrap">
 <button class="menu-backdrop" type="button" aria-label="Close navigation" tabindex="-1"></button><nav id="manual-nav" aria-label="Manual contents"><div class="nav-top"><button class="nav-close" type="button" aria-label="Close menu">×</button><div class="nav-title">Documentation</div><label for="nav-search" hidden>Search documentation</label><input id="nav-search" class="nav-search" type="search" placeholder="Search documentation…"></div><div>__TOC__</div></nav>
 <main>

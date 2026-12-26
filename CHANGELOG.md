@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1
+
+- Targeted steady-state state updates instead of recomputing all card elements.
+- Skip ordinary updates for offline device summaries; only availability changes affect the summary.
+- Avoid grid recalculation for ordinary numeric changes; coalesce marquee measurements.
+- Update open submenu rows in place, preserving focus and input targets.
+- Optional `low_performance_mode` (Appearance, default off), disabling decorative animation and marquee while retaining controls, live values and power confirmation.
+- Runtime regression coverage and same-runner performance comparison.
+
 ## 1.0.0
 
 - Native Vacuum element with automatic/manual selection, status, battery/fan text, active-only visibility and individual supported controls (#5).

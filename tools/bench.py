@@ -8,6 +8,7 @@ Versionen, keine Absolutwerte für ein Wandtablet (das ist je nach Gerät 3-10x 
 """
 import json
 import sys
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -17,7 +18,7 @@ N = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 FILL = int(sys.argv[2]) if len(sys.argv) > 2 else 2000
 
 JS = """
-async ({N, FILL}) => {
+async ({N, FILL, LOW}) => {
   const stage = document.getElementById('stage');
   stage.innerHTML = '';
   stage.style.setProperty('--stage-w', '460px');
@@ -53,7 +54,7 @@ async ({N, FILL}) => {
   const cards = [];
   for (let i = 0; i < N; i++) {
     const el = document.createElement('room-strip-card');
-    el.setConfig({ type: 'custom:room-strip-card', area: 'living', name: 'Raum ' + i, media_nowplaying: true,
+    el.setConfig({ type: 'custom:room-strip-card', area: 'living', name: 'Raum ' + i, media_nowplaying: true, low_performance_mode: LOW,
       alarms: [{ entity: 'sensor.co2', trigger: 'above', value: 1200, show: 'card_text', text: 'CO2 {value}' }] });
     stage.appendChild(el);
     el.hass = hass;
@@ -98,7 +99,7 @@ def main():
         pg.on("pageerror", lambda e: print("Seitenfehler:", e))
         pg.goto(f"{URL}?scene=flow&theme=dark")
         pg.wait_for_function("window.__ready === true")
-        r = pg.evaluate(JS, {"N": N, "FILL": FILL})
+        r = pg.evaluate(JS, {"N": N, "FILL": FILL, "LOW": os.environ.get("ROOMPILOT_LOW")=="1"})
         b.close()
     print(f"\nKarten: {N}, Entitäten im System: {FILL + 25}")
     print(f"Erstaufbau aller Karten:           {r['first_ms']:.0f} ms  (Layout-Lesezugriffe: {sum(r['first_reads'].values())})")

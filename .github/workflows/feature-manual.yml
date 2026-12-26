@@ -1,7 +1,7 @@
 name: Build feature manual
 on:
   push:
-    branches: [main, '1.0.0']
+    branches: [main, '1.0.0', '1.0.1']
     paths:
       - 'src/**'
       - 'translations/**'
@@ -33,7 +33,7 @@ jobs:
       - run: pip install markdown playwright pyyaml
       - run: playwright install --with-deps chromium
       - name: Validate code and regenerate all visual assets for development
-        if: github.ref == 'refs/heads/1.0.0'
+        if: github.ref == 'refs/heads/1.0.0' || github.ref == 'refs/heads/1.0.1'
         run: |
           python tools/build.py
           git diff --exit-code roompilot-card.js

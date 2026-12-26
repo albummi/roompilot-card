@@ -28,6 +28,21 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ![RoomPilot dark theme](docs/screenshots/card-hero-dark.png)
 
+## What’s new in 1.0.1
+
+- Faster steady-state updates: entity-to-element dependency tracking, layout recalculation only when required, and persistent submenu DOM nodes.
+- Optional **Low Performance Mode** under Appearance. Disables decorative transitions, marquee, pulsing and menu animation; alarm visibility, live values and all control/confirmation functions stay intact.
+
+```yaml
+type: custom:roompilot-card
+area: living
+low_performance_mode: true
+```
+
+![Low performance mode editor](docs/screenshots/editor-low-performance.png)
+
+[Complete low performance documentation](docs/manual.md#low-performance-mode).
+
 ## What’s new in 1.0.0
 
 - **Robot vacuums:** automatic or manual selection, state, battery and fan speed; tap for individual start, pause, stop, dock, locate and supported fan controls.

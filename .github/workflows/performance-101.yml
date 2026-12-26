@@ -1,0 +1,47 @@
+name: Runtime performance 1.0.1
+on:
+  push:
+    branches: ['1.0.1']
+    paths:
+      - 'src/**'
+      - 'translations/**'
+      - 'tools/perf*.py'
+      - tools/bench.py
+      - .github/workflows/performance-101.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - name: Compare baseline and both modes on the same runner
+        run: |
+          set -euo pipefail
+          mkdir -p perf-results
+          git show 74cc4f30becb8cc3515e841d139bb25fa92d5549:roompilot-card.js > /tmp/roompilot-100.js
+          cp roompilot-card.js /tmp/roompilot-101.js
+          for mode in baseline normal low; do
+            if [ "$mode" = baseline ]; then cp /tmp/roompilot-100.js roompilot-card.js; else cp /tmp/roompilot-101.js roompilot-card.js; fi
+            export ROOMPILOT_LOW=0
+            if [ "$mode" = low ]; then export ROOMPILOT_LOW=1; fi
+            echo "=== MODE $mode ==="
+            for repeat in 1 2 3; do
+              python tools/bench.py 20 2000 | tee perf-results/bench-$mode-$repeat.txt
+            done
+            python tools/perf_frames.py 6 6 | tee perf-results/frames-$mode.txt
+            python tools/perf_submenus.py | tee perf-results/submenus-$mode.txt
+          done
+          cp /tmp/roompilot-101.js roompilot-card.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: performance-1.0.1
+          path: perf-results/

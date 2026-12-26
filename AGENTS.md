@@ -1,4 +1,4 @@
-# AGENTS.md – RoomPilot (Stand: Version 1.0.0, inkl. Saugroboter und Untermenüs)
+# AGENTS.md – RoomPilot (Stand: Version 1.0.1, inkl. Saugroboter und Untermenüs)
 
 Diese Datei beschreibt **alles**, was ein Entwickler oder KI-Agent wissen muss, um RoomPilot ohne Vorkenntnisse weiterzuentwickeln oder exakt neu zu bauen: Ziel, Anforderungen, getroffene Entscheidungen, Aufbau, Verhalten, Tests und offene Punkte. Sie ist die maßgebliche Quelle. Bei Widersprüchen zwischen Code und dieser Datei gilt: erst klären, dann beides angleichen.
 
@@ -296,3 +296,7 @@ Standard-Tippen: Ein/Aus → `__power`; Listen-Elemente sowie Gruppen mit mehr a
 ## Documentation completeness requirement
 
 Every user-facing feature must have a dedicated illustrated manual page or a directly linked configuration page, with behavior, complete YAML and a screenshot. Maintain docs/feature-examples.json, generate focused screenshots using tools/manual_features.py, and run tools/test_docs.py. Explicitly document independent display source/text entity/action target, auto light groups vs first-sensor-plus-include averaging, all power confirmation modes, vacuum states and supported controls, and all submenu entry fields. Publish development documentation as a clearly versioned preview, not as the stable release.
+
+## 1.0.1 Performance
+
+Laufende Bedienung und Zustandsupdates sind wichtiger als Erstaufbau. Dependency-Map pro Karte, nur betroffene Gruppen rendern, Layout nur bei Sichtbarkeit/Textbreite/Größenänderung, geöffnete Submenüs zeilenweise aktualisieren. Verdeckte oder geschlossene Menüs dürfen keine unnötigen Updates auslösen. `low_performance_mode: true` im Editor unter Appearance: Animationen/Laufschrift reduzieren; Alarme statisch sichtbar halten, Hold-Fortschritt und sämtliche Bestätigungen/Services unverändert. Tests mit bestehendem 1.0.0-Stand vergleichen; keine Aussage über echte NSPanel-Hardware ohne Messung.
