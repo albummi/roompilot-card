@@ -41,7 +41,7 @@ low_performance_mode: true
 
 ![Low performance mode editor](docs/screenshots/editor-low-performance.png)
 
-[Complete low performance documentation](docs/manual.md#low-performance-mode).
+[Complete low performance documentation](docs/manual.md#low-performance-mode) · [Benchmark results](docs/performance-1.0.1.md).
 
 ## What’s new in 1.0.0
 
@@ -52,7 +52,7 @@ low_performance_mode: true
 |---|---|---|
 | ![Vacuum](docs/screenshots/dialog-vacuum.png) | ![Live submenu](docs/screenshots/dialog-submenu.png) | ![Arrows](docs/screenshots/card-submenus.png) |
 
-**[Open the complete manual website](https://albummi.github.io/roompilot-card/)** — responsive navigation, mobile menu and YAML examples for every function. The published website follows the main branch; the 1.0.0 manual is in this branch until release.
+**[Open the complete manual website](https://albummi.github.io/roompilot-card/)** — responsive navigation, mobile menu and YAML examples for every function. The published website follows the main branch; the updated 1.0.1 manual is available in this branch.
 
 ### Included from 0.9.0
 
@@ -214,7 +214,7 @@ Every option is listed in the [configuration reference](#configuration-reference
 
 ## Complete illustrated manual
 
-[Development manual (1.0.0)](https://albummi.github.io/roompilot-card/preview/) · [Stable 0.8.0](https://albummi.github.io/roompilot-card/?version=stable). Every feature has a page with YAML, focused card screenshots and, where applicable, an interaction or editor screenshot. Key pages: [automatic grouping and averages](https://albummi.github.io/roompilot-card/preview/#auto-grouping-and-averages), [display a value and open a different entity](https://albummi.github.io/roompilot-card/preview/#display-value-open-other-entity), [power confirmations](https://albummi.github.io/roompilot-card/preview/#onoff-button), [vacuum](https://albummi.github.io/roompilot-card/preview/#robot-vacuums), [submenus](https://albummi.github.io/roompilot-card/preview/#submenus), [field index](https://albummi.github.io/roompilot-card/preview/#configuration-field-index).
+[Development manual (1.0.1)](docs/manual.md) · [Online 1.0.0 preview](https://albummi.github.io/roompilot-card/preview/) · [Stable 0.8.0](https://albummi.github.io/roompilot-card/?version=stable). Every feature has a page with YAML, focused card screenshots and, where applicable, an interaction or editor screenshot. Key pages: [automatic grouping and averages](https://albummi.github.io/roompilot-card/preview/#auto-grouping-and-averages), [display a value and open a different entity](https://albummi.github.io/roompilot-card/preview/#display-value-open-other-entity), [power confirmations](https://albummi.github.io/roompilot-card/preview/#onoff-button), [vacuum](https://albummi.github.io/roompilot-card/preview/#robot-vacuums), [submenus](https://albummi.github.io/roompilot-card/preview/#submenus), [field index](https://albummi.github.io/roompilot-card/preview/#configuration-field-index).
 
 ## Configuration reference
 

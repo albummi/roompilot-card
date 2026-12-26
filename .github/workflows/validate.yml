@@ -53,6 +53,6 @@ jobs:
           name: roompilot-${{ github.ref_name }}
           path: |
             roompilot-card.js
-            roompilot-card-1.0.0.zip
+            roompilot-card-${{ github.ref_name }}.zip
             benchmark.txt
             frames.txt
