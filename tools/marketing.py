@@ -2,7 +2,7 @@
 """Erzeugt zusätzliche Marketing-Bilder (1200x630) aus den vorhandenen Screenshots in docs/screenshots/.
 
 Aufruf:  python tools/run.py && python tools/marketing.py
-Erzeugt: marketing-facebook-4..9.png und dialog-locks-<sprache>.png
+Erzeugt: marketing-facebook-4..11.png und dialog-locks-<sprache>.png
 """
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -40,6 +40,14 @@ def main():
         pg.close()
 
         slides = {
+            "marketing-facebook-10.png": page(
+                "Robot vacuum control · 1.0.0",
+                ["Cleaning, returning, docked or error", "Start, pause, stop, dock and locate", "Battery and selectable fan speed", "One summary for all room vacuums"],
+                f'<img src="{img("dialog-vacuum.png")}" style="width:480px;max-height:550px;object-fit:contain;{shadow}">'),
+            "marketing-facebook-11.png": page(
+                "Live submenus · 1.0.0",
+                ["Up to five shortcuts per element", "Live sensor readings and active colors", "Any Home Assistant action", "One tap on the arrow, no extra card rows"],
+                f'<div style="display:flex;flex-direction:column;align-items:center;gap:14px"><img src="{img("card-submenus.png")}" style="width:340px;{shadow}"><img src="{img("dialog-submenu.png")}" style="width:380px;{shadow}"></div>'),
             "marketing-facebook-8.png": page(
                 "Lights as a group · 0.9.0",
                 ["One bar for the entire light group", "One tap for all lights and individual dimming", "Double tap switches the group", "Temperature, humidity and CO2 averages"],

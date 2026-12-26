@@ -130,7 +130,7 @@ function states(over = {}) {
     "media_player.apple_tv": ST("media_player.apple_tv", "playing", { friendly_name: "Apple TV", app_name: "Spotify", media_artist: "Daft Punk", media_title: "Something About Us", volume_level: 0.4 }),
     "binary_sensor.presence": ST("binary_sensor.presence", "on", { friendly_name: "Presence living room", device_class: "occupancy" }),
     "person.anna": ST("person.anna", "home", { friendly_name: "Anna" }),
-    "vacuum.roborock": ST("vacuum.roborock", "cleaning", { friendly_name: "Roborock" }),
+    "vacuum.roborock": ST("vacuum.roborock", "cleaning", { friendly_name: "Roborock", battery_level: 78, fan_speed:"Normal", fan_speed_list:["Quiet","Normal","Strong","Max"], supported_features:8192+4+8+16+32+512 }),
     "switch.tv_socket": ST("switch.tv_socket", "on", { friendly_name: "TV socket" }),
     "switch.floor_lamp": ST("switch.floor_lamp", "off", { friendly_name: "Floor lamp" }),
     "switch.router": ST("switch.router", "on", { friendly_name: "Router" }),
@@ -177,7 +177,17 @@ const groupStates = {
   "light.desk": ST("light.desk", "off", { friendly_name: "Desk lamp", supported_color_modes: ["onoff"] }),
   "sensor.second_temp": ST("sensor.second_temp", "19.5", { friendly_name: "Desk temperature", unit_of_measurement: "°C", device_class: "temperature" })
 };
+const submenuExample = [
+  {icon:"mdi:water-percent",label:"Humidity at desk",entity:"sensor.hum",action:{action:"more-info"}},
+  {icon:"mdi:thermometer",label:"Room temperature",entity:"sensor.temp",action:{action:"more-info"}},
+  {icon:"mdi:window-open-variant",label:"Terrace window",entity:"binary_sensor.window_terrace",active_state:"on",color:"red",action:{action:"more-info"}}
+];
 const SCENES = {
+  "dlg-vacuum": { w:480, open:"vacuum", cards:[{cfg:C({vacuum_text_mode:"battery"})}] },
+  "dlg-submenu": { w:360, submenu:"humidity", cards:[{cfg:C({humidity_submenu:submenuExample})}] },
+  "card-submenus": { w:360, cards:[{cfg:C({humidity_submenu:submenuExample, vacuum_submenu:[{icon:"mdi:robot-vacuum",label:"Strong",entity:"vacuum.roborock",action:{action:"perform-action",perform_action:"vacuum.set_fan_speed",data:{fan_speed:"Strong"},target:{entity_id:"vacuum.roborock"}}]})}] },
+  "editor-submenus": { editor:{cfg:C({humidity_submenu:submenuExample}),open:["Submenus","Humidity","Entry 1"],w:520} },
+  "editor-vacuum": { editor:{cfg:C({vacuum_source:"manual",vacuum_entities:["vacuum.roborock"],vacuum_text_mode:"battery"}),open:["Vacuum","Appearance"],w:520} },
   "dlg-light-group": { w: 480, states: groupStates, open: "light", cards: [{ cfg: C({ light_text_mode: "count_of" }) }] },
   "dlg-sensor-group": { w: 480, states: groupStates, open: "temp", cards: [{ cfg: C({ temp_entities: ["sensor.temp","sensor.second_temp"] }) }] },
   "dlg-slide": { w: 480, open: "confirm", cards: [{ cfg: C({ power_confirm_mode: "slide" }) }] },
@@ -312,6 +322,7 @@ if (sc.editor) {
     el.hass = hass;
     window.__cards.push(el);
   });
+  if (sc.submenu) window.__cards[0]._openSubmenu(sc.submenu);
   if (sc.open) {
     const card = window.__cards[0];
     const t = (sc.open === "power" || sc.open === "confirm") ? card._els.power.el : card._els[sc.open].el;

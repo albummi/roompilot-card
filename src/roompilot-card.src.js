@@ -200,7 +200,7 @@
     .cell.name .t{font-size:var(--nsize);font-weight:600;overflow:hidden;text-overflow:ellipsis}
     .cell.hidden{display:none}
     .cell.has-submenu{padding-right:2px;gap:2px}
-    .rsc-sub-arrow{flex:0 0 36px;min-width:0;height:100%;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);font-size:23px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0}
+    .rsc-sub-arrow{flex:0 0 40px;min-width:0;height:100%;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);font-size:23px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0}
     .cell.has-submenu .t{flex:1;min-width:0}
     .cell.has-submenu.name{justify-self:stretch}
     .cell.has-submenu.power{gap:2px}
@@ -250,6 +250,7 @@
     .rsc-cv ha-icon{--mdc-icon-size:18px;display:flex}
     .rsc-bar{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
     .rsc-e{padding:12px 2px;color:var(--secondary-text-color,#777)}
+    .rsc-sub-overlay{background:rgba(0,0,0,.32)}
     .rsc-sub-item{display:flex;align-items:center;width:100%;min-height:48px;gap:10px;padding:8px 10px;margin:6px 0;border-radius:12px;border:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);text-align:left;cursor:pointer;font:inherit}
     .rsc-sub-item ha-icon{color:var(--sub-c);flex:none}.rsc-sub-item.active{border-color:var(--sub-c);background:color-mix(in srgb,var(--sub-c) 15%,transparent)}
     .rsc-sub-label{flex:1;overflow-wrap:anywhere;min-width:0}.rsc-sub-value{color:var(--secondary-text-color);font-size:13px;text-align:right;max-width:45%;overflow-wrap:anywhere}
@@ -598,7 +599,7 @@
       let powerCol = cols + 1;
       if (isV("power")) {
         const ps = Math.min(this._spec("power", !!txtOf("power")).s, Math.max(1, cols - (pos.icon?.s || 0)));
-        if (fits(1, cols - ps + 1, ps, 1)) {
+        if ((!this._submenu("power").length || ps >= Math.min(2,cols)) && fits(1, cols - ps + 1, ps, 1)) {
           put("power", 1, cols - ps + 1, ps, 1);
           powerCol = cols - ps + 1;
         } else {
@@ -615,7 +616,7 @@
       const npIn = hdr.includes("nowplaying");
       const fitted = [];
       let k = 0;
-      const nameNeed = nameV ? this._nameColumns(txtOf("name"), M, powerCol <= cols) : 0;
+      const nameNeed = nameV && (!this._submenu("name").length || M >= Math.min(2,cols)) ? this._nameColumns(txtOf("name"), M, powerCol <= cols) : 0;
       const avail = M - nameNeed - (npIn && M > nameNeed ? 1 : 0);
       hdr
         .filter((id) => id !== "nowplaying")
@@ -627,10 +628,10 @@
             specs[id].s = s;
           }
         });
-      const npFit = npIn && M - nameNeed - k >= 1;
+      const npFit = npIn && M - nameNeed - k >= (this._submenu("nowplaying").length ? Math.min(2,cols) : 1);
       let n = 0;
       if (nameV) {
-        if (M >= 1) {
+        if (nameNeed >= 1) {
           n = nameNeed;
           put("name", 1, midStart, n, 1);
         } else {
@@ -940,7 +941,7 @@
       const features = st.attributes?.supported_features;
       return { icon,color,active:["cleaning","returning","error"].includes(state),battery:Number.isFinite(battery) ? clamp(battery,0,100) : null,
         fan:st.attributes?.fan_speed, fans:arr(st.attributes?.fan_speed_list), features, unavailable:BAD.includes(state),
-        value:styles[state] ? t("vac."+state) : BAD.includes(state) ? t("rt.unavailable") : this._fmt(st) };
+        value:styles[state] ? t(`vac.${state}`) : BAD.includes(state) ? t("rt.unavailable") : this._fmt(st) };
     }
 
     _collect(kind) {
@@ -1042,8 +1043,10 @@
     /* ---------- Update ---------- */
     set hass(h) {
       this._hass = h;
+      const oldLang = LANG;
       setLang(h && h.language);
       if (!this._built) return;
+      if (oldLang !== LANG || this._force) this.shadowRoot.querySelectorAll(".rsc-sub-arrow").forEach(el => el.setAttribute("aria-label",t("rt.submenu")));
       const discChanged = this._discover();
       if (discChanged) this._cc = {};
       if (discChanged || !this._watch) this._watch = this._buildWatch();
@@ -1438,8 +1441,8 @@
       this._renderDlg();
     }
     _submenuTitle(id) {
-      if (/^btn\\d$/.test(id)) return t("ed.button_n",{n:id.slice(3)});
-      if (/^alarm\\d$/.test(id)) return t("ed.alarm_n",{n:id.slice(5)});
+      if (/^btn\d$/.test(id)) return t("ed.button_n",{n:id.slice(3)});
+      if (/^alarm\d$/.test(id)) return t("ed.alarm_n",{n:id.slice(5)});
       if (id === "icon") return t("sec.roomicon");
       if (id === "name") return t("f.name");
       if (id === "alarmtext") return t("sec.alarms");
@@ -1456,12 +1459,14 @@
       }).join("");
     }
     _openDlg(kind) {
+      if (this._dlg?.kind === "submenu") this._closeDlg();
       this._dlg = { kind };
       this._openedAt = Date.now();
       this._armTimer();
       this._renderDlg();
     }
     _openConfirm(text, fn, mode = "dialog") {
+      if (this._dlg?.kind === "submenu") this._closeDlg();
       this._dlg = { kind: "confirm", text, fn, mode, pin: "" };
       this._openedAt = Date.now();
       this._armTimer();
@@ -1554,7 +1559,7 @@
       let sub = "";
       if (kind === "vacuum") {
         const actions = [["start",8192,"mdi:play"],["pause",4,"mdi:pause"],["stop",8,"mdi:stop"],["return_to_base",16,"mdi:home"],["locate",512,"mdi:map-marker"]];
-        const buttons = actions.filter(([,flag]) => it.features == null || (Number(it.features) & flag)).map(([act,,icon]) => `<button class="rsc-b" data-vacuum="${id}" data-act="${act}" ${it.unavailable ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${esc(t("vac."+act))}</button>`).join("");
+        const buttons = actions.filter(([,flag]) => it.features == null || (Number(it.features) & flag)).map(([act,,icon]) => `<button class="rsc-b" data-vacuum="${id}" data-act="${act}" ${it.unavailable ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${esc(t(`vac.${act}`))}</button>`).join("");
         const fan = it.fans.length && !it.unavailable && (it.features == null || (Number(it.features)&32)) ? `<label class="rsc-vac-fan">${esc(t("vac.fan"))}<select data-vac-fan="${id}">${it.fans.map(v => `<option value="${esc(v)}"${v===it.fan?" selected":""}>${esc(v)}</option>`).join("")}</select></label>` : "";
         return `<div class="rsc-vac-row"><div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}<div class="rsc-s">${esc(it.value)}${it.battery == null ? "" : " · "+esc(t("vac.battery"))+" "+Math.round(it.battery)+"%"}</div></div></div><div class="rsc-vac-controls">${buttons}</div>${fan}</div>`;
       } else if (kind === "light") {
@@ -1606,7 +1611,7 @@
         ov.className = "rsc-ov";
         ov.addEventListener("click", (e) => {
           // Der Klick, der den Dialog geöffnet hat, darf ihn nicht sofort wieder schließen
-          if (e.target === ov && Date.now() - this._openedAt < 450) return;
+          if (e.target === ov && this._dlg?.kind !== "submenu" && Date.now() - this._openedAt < 450) return;
           const h = this._hass;
           if (e.target === ov || e.target.closest(".rsc-x") || e.target.closest("[data-cancel]")) return this._closeDlg();
           const ok = e.target.closest("[data-ok]");
@@ -1694,7 +1699,7 @@
         }
       }
       if (d.mode === "slide") this._bindSlide(np);
-      if (d.mode === "code") np?.focus({preventScroll:true});
+      if (d.mode === "code" || d.kind === "submenu") np?.focus({preventScroll:true});
     }
   }
 

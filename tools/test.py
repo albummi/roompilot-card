@@ -367,6 +367,43 @@ def run_browser():
         check("Submenu state highlight, live values, actions and toggle", v["active"] and v["live"] == "52 %" and v["updated"] == "61 %" and v["closed"] and v["toggled"] and v["events"] == ["sensor.sub_live"],str(v))
         check("Vacuum manual selection, active visibility, include/exclude", v["manual"] == ["vacuum.roborock"] and v["hidden"] and v["included"] == ["vacuum.second"],str(v))
 
+        section("Submenu editor and pointer isolation")
+        sub = pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const el=document.createElement('roompilot-card-editor');document.body.appendChild(el);el.hass=h;el.setConfig({type:'custom:roompilot-card',area:'living',buttons:[{icon:'mdi:gesture-tap'}]});
+          const panels=el._pSub.body.children, index=Array.from(panels).findIndex(p=>p.textContent.includes('Vacuum'));
+          const panel=panels[index],body=panel.querySelector('.rsc-ed-b');
+          for(let i=0;i<5;i++)body.lastElementChild.click();
+          const cap=body.lastElementChild.disabled, count=el._cfg.vacuum_submenu.length;
+          const form=body.querySelector('ha-form');form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,label:'Clean',entity:'vacuum.roborock',active_state:'cleaning',action:{action:'more-info'}}}}));
+          const edited=el._cfg.vacuum_submenu[0].label==='Clean';
+          body.querySelector('.rsc-ed-btn.del').click();
+          const deleted=el._cfg.vacuum_submenu.length===4;
+          const add=Array.from(el._pBtn.body.querySelectorAll('button')).find(b=>b.textContent==='Add entry');add.click();
+          const nestedOk=el._cfg.buttons[0].submenu.length===1;
+          el.remove();
+          let calls=0;c.setConfig({type:'custom:roompilot-card',area:'living',dialog_timeout:1,light_submenu:[{label:'Scene',action:{action:'perform-action',perform_action:'scene.turn_on',target:{entity_id:'scene.test'}}}],light_tap_action:{action:'toggle'},buttons:[{icon:'mdi:gesture-tap'}]});c.hass={...h,callService:()=>calls++};
+          const arrow=c._els.light.el.querySelector('.rsc-sub-arrow');
+          const pointer=(target,type)=>target.dispatchEvent(new Event(type,{bubbles:true}));
+          pointer(arrow,'pointerdown');pointer(arrow,'pointerup');arrow.click();
+          await new Promise(r=>setTimeout(r,300));
+          const isolated=calls===0&&c._dlg?.kind==='submenu'&&!c._els.btn1.el.querySelector('.rsc-sub-arrow');
+          document.querySelector('.rsc-ov').click();const outside=!c._dlg;
+          arrow.click();await new Promise(r=>setTimeout(r,1150));const timeout=!c._dlg;
+          pointer(c._els.light.el,'pointerdown');pointer(c._els.light.el,'pointerup');await new Promise(r=>setTimeout(r,300));
+          return {cap,count,edited,deleted,nestedOk,isolated,outside,timeout,parent:calls===1};}""")
+        check("Submenu editor adds five, edits, deletes and supports custom buttons", sub["cap"] and sub["count"]==5 and sub["edited"] and sub["deleted"] and sub["nestedOk"],str(sub))
+        check("Arrow preserves parent gesture; outside tap and timeout close", sub["isolated"] and sub["outside"] and sub["timeout"] and sub["parent"],str(sub))
+        touch = b.new_page(viewport={"width":320,"height":480},has_touch=True,is_mobile=True)
+        touch.goto(f"{URL}?scene=flow&theme=dark&lang=en")
+        touch.wait_for_function("window.__ready === true")
+        touch.evaluate("""()=>{const c=window.__cards[0];document.getElementById('stage').style.setProperty('--stage-w','320px');c.setConfig({type:'custom:roompilot-card',area:'living',humidity_submenu:[{entity:'sensor.hum',label:'Humidity'}]});c.hass=window.__hass;}""")
+        a=touch.locator("roompilot-card").first.locator('[data-submenu="humidity"]')
+        a.tap()
+        check("Touch submenu opens on 320px viewport",touch.locator(".rsc-sub-item").count()==1)
+        touch.locator(".rsc-sub-item").tap()
+        check("Touch submenu action closes",touch.locator(".rsc-sub-item").count()==0)
+        touch.close()
+
         section("Performance-Schutz")
         pf = pg.evaluate(PERF_JS)
         check("Fremde Entität löst kein Update aus", pf["callsIrrelevant"] == 0, str(pf))
