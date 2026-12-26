@@ -120,6 +120,9 @@
 </li>
 <li><a href="#appearance">Appearance</a><ul>
 <li><a href="#appearance-and-sizing">Appearance and sizing</a></li>
+</ul>
+</li>
+<li><a href="#performance">Performance</a><ul>
 <li><a href="#low-performance-mode">Low Performance Mode</a></li>
 </ul>
 </li>
@@ -1217,6 +1220,7 @@ icon_hold_action:
 <p><img alt="General editor with card gesture settings" src="screenshots/editor-general.png" /></p>
 <p><img alt="Room icon in card header" src="screenshots/card-header-icons.png" /></p>
 <h2 id="appearance">Appearance</h2>
+<p>For animation settings on slower devices, see <a href="#low-performance-mode">Low Performance Mode</a> and <a href="#performance">measured performance</a>.</p>
 <p>Adjust styling and dimensions.</p>
 <h3 id="appearance-and-sizing">Appearance and sizing</h3>
 <p>Set cell width, maximum columns, row height, icon and name size, padding, corner radius, gaps, grid alignment, light-bar opacity and fallback color. Pixel sizes are numerical; bar opacity ranges from 0 to 1. The Home Assistant theme supplies default colors and corner radius.</p>
@@ -1238,6 +1242,113 @@ accent_fallback: &quot;255,183,77&quot;
 </code></pre>
 <p><img alt="Appearance and sizing: editor design.png" src="screenshots/editor-design.png" /></p>
 <p><img alt="Appearance and sizing: card hero light.png" src="screenshots/card-hero-light.png" /></p>
+<h2 id="performance">Performance</h2>
+<p>The focus is on responsiveness during everyday use: state updates, dimming, alarms, and opening or updating submenus. Both 1.0.1 modes use the same targeted state-update engine; Low Performance Mode additionally reduces decorative animations. All controls, confirmations and live updates remain available.</p>
+<p>Measured on 26 December 2026 in headless Chromium on the same GitHub Actions runner, using the existing mocked Home Assistant harness. <code>bench.py</code>: 20 cards, 2,000 filler entities, three repetitions per mode (median). <code>perf_frames.py</code>: six cards, 6× CPU slowdown, 30 updates at 100 ms intervals; one run per mode. <code>perf_submenus.py</code>: six cards, 6× CPU slowdown, 40 toggles at each width (320/580 px), followed by 30 live updates; one run per mode. P95 is the 95th percentile of the measured sample. Lower values are better. The two-frame timing is not the duration of a completed animation or physical touch-to-photon latency.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th style="text-align: right;">1.0.0 baseline</th>
+<th style="text-align: right;">1.0.1 Standard</th>
+<th style="text-align: right;">1.0.1 Low Performance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Light update (µs/card/update)</td>
+<td style="text-align: right;">47.54</td>
+<td style="text-align: right;">7.87</td>
+<td style="text-align: right;">7.69</td>
+</tr>
+<tr>
+<td>Layout-changing update (µs/card/update)</td>
+<td style="text-align: right;">111.85</td>
+<td style="text-align: right;">70.78</td>
+<td style="text-align: right;">71.82</td>
+</tr>
+<tr>
+<td>Unrelated state update (µs/card/update)</td>
+<td style="text-align: right;">0.695</td>
+<td style="text-align: right;">0.730</td>
+<td style="text-align: right;">0.843</td>
+</tr>
+<tr>
+<td>Total browser task time (ms)</td>
+<td style="text-align: right;">724</td>
+<td style="text-align: right;">543</td>
+<td style="text-align: right;">399</td>
+</tr>
+<tr>
+<td>Browser layout time (ms)</td>
+<td style="text-align: right;">95</td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">80</td>
+</tr>
+<tr>
+<td>Browser style calculation time (ms)</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">99</td>
+<td style="text-align: right;">30</td>
+</tr>
+<tr>
+<td>Style recalculations (count)</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">81</td>
+<td style="text-align: right;">30</td>
+</tr>
+<tr>
+<td>Submenu toggle synchronous processing P95, 320px (ms)</td>
+<td style="text-align: right;">6.0</td>
+<td style="text-align: right;">4.7</td>
+<td style="text-align: right;">5.5</td>
+</tr>
+<tr>
+<td>Submenu toggle synchronous processing P95, 580px (ms)</td>
+<td style="text-align: right;">5.5</td>
+<td style="text-align: right;">5.6</td>
+<td style="text-align: right;">4.7</td>
+</tr>
+<tr>
+<td>Submenu toggle + two animation frames P95, 320px (ms)</td>
+<td style="text-align: right;">49.5</td>
+<td style="text-align: right;">44.9</td>
+<td style="text-align: right;">34.5</td>
+</tr>
+<tr>
+<td>Submenu toggle + two animation frames P95, 580px (ms)</td>
+<td style="text-align: right;">47.3</td>
+<td style="text-align: right;">35.9</td>
+<td style="text-align: right;">34.4</td>
+</tr>
+<tr>
+<td>Live submenu updates P95, 320px (ms)</td>
+<td style="text-align: right;">11.6</td>
+<td style="text-align: right;">1.8</td>
+<td style="text-align: right;">1.8</td>
+</tr>
+<tr>
+<td>Live submenu updates P95, 580px (ms)</td>
+<td style="text-align: right;">9.9</td>
+<td style="text-align: right;">2.4</td>
+<td style="text-align: right;">2.1</td>
+</tr>
+<tr>
+<td>Frame intervals &gt;33.4ms during submenu live updates (count)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Initial setup, secondary metric (ms)</td>
+<td style="text-align: right;">73.7</td>
+<td style="text-align: right;">78.4</td>
+<td style="text-align: right;">77.2</td>
+</tr>
+</tbody>
+</table>
+<p>Compared with 1.0.0, the 1.0.1 Standard mode reduces light-update processing by 83.4%, layout-changing update processing by 36.7%, and browser task time by 25.0%. Low Performance Mode reduces browser task time by a further 26.5% and style recalculations by 63.0% relative to Standard. The normal and low modes have almost identical synchronous state-update costs; low mode is not uniformly faster on every metric. The largest gains are reduced rendering/animation work and targeted updates, not faster first loading. Initial setup and unrelated update times are slightly higher in this sample. These are synthetic browser results, not measured CPU utilization, battery drain or real Home Assistant/NSPanel latency. Test on actual hardware before drawing device-specific conclusions.</p>
+<p><a href="https://github.com/albummi/roompilot-card/actions/runs/51982036613">Raw GitHub Actions logs and downloadable results</a> · <a href="https://github.com/albummi/roompilot-card/blob/1.0.1/docs/performance-1.0.1.md">Full benchmark report</a>. Tested 1.0.1 JavaScript blob: <code>73396eff35b5c11b79073a8d290aa392b1582147</code>.</p>
 <h3 id="low-performance-mode">Low Performance Mode</h3>
 <p>Since 1.0.1. In the visual editor open <strong>Appearance → Low performance mode</strong> (default off). This is a per-card setting for slower wall displays. It disables decorative light-bar transitions, marquee scrolling (long text is truncated with an ellipsis), pulsing alarms (the alarm stays visible with its configured color), submenu opening animation and decorative slide/PIN animation. The hold progress ring, slide gesture, PIN validation, live values, all actions and responsive layouts remain functional. No polling interval or state-update delay is introduced. Selective state updates and incremental submenu rendering are enabled in both modes. Disable the switch to restore normal animation.</p>
 <p><strong>Example YAML</strong></p>

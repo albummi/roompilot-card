@@ -41,7 +41,21 @@ low_performance_mode: true
 
 ![Low performance mode editor](docs/screenshots/editor-low-performance.png)
 
-[Complete low performance documentation](docs/manual.md#low-performance-mode) · [Benchmark results](docs/performance-1.0.1.md).
+[Complete low performance documentation](docs/manual.md#low-performance-mode) · [Performance chapter](docs/manual.md#performance) · [Full benchmark report](docs/performance-1.0.1.md).
+
+### Runtime performance (measured)
+
+Same-runner Chromium benchmark; 20 cards and 2,000 filler entities for state updates, six cards with 6× CPU slowdown for browser task and submenu tests.
+
+| Metric | 1.0.0 | 1.0.1 Standard | 1.0.1 Low |
+|---|---:|---:|---:|
+| Light update (µs/card/update) | 47.54 | 7.87 | 7.69 |
+| Layout-changing update (µs/card/update) | 111.85 | 70.78 | 71.82 |
+| Total browser task time (ms) | 724 | 543 | 399 |
+| Style recalculations | 92 | 81 | 30 |
+| Live submenu updates P95 at 320px (ms) | 11.6 | 1.8 | 1.8 |
+
+Standard mode reduces light-update processing by 83.4%; Low Performance Mode reduces total browser task time by another 26.5% vs. Standard. These are synthetic measurements, not real NSPanel hardware results. See the [complete methodology and all measured values](docs/manual.md#performance).
 
 ## What’s new in 1.0.0
 

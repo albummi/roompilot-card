@@ -35,6 +35,12 @@ with sync_playwright() as p:
         assert section.locator("img").count()>0,e["id"]
         assert section.locator("img").evaluate_all("els=>els.every(e=>e.complete && e.naturalWidth>0)"),e["id"]
         assert page.locator(".chapter:visible").count()==1,e["id"]
+    page.evaluate("location.hash='performance'")
+    perf=page.locator(".chapter[data-chapter='performance']")
+    perf.wait_for(state="visible")
+    assert perf.locator("table tbody tr").count()==15
+    assert "1.0.1 Low Performance" in perf.inner_text()
+    assert page.locator("#manual-nav a[href='#performance']").count()>0
     assert page.locator('details[data-parent="onoff-button"] a[href^="#power-confirmation-"]').count()==5
     page.set_viewport_size({"width":390,"height":844})
     page.locator("#manual-nav").wait_for(state="hidden")
