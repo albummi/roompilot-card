@@ -121,9 +121,11 @@ Tap a summary icon to see the details. Everything switchable can be switched rig
 
 ## Feature manual
 
-The [RoomPilot documentation website](https://albummi.github.io/roompilot-card/) contains a dedicated chapter for every element, complete YAML examples, and screenshots generated from the card running with demo Home Assistant entities. Use the menu or full-text search to find the required setting.
+[Latest development documentation (1.0.0 preview)](https://albummi.github.io/roompilot-card/preview/) — includes upcoming light/sensor grouping, averages, new power confirmations, vacuum and submenus. Preview features are not in the stable release.
 
-Quick links: [Temperature](https://albummi.github.io/roompilot-card/#temperature) · [Humidity](https://albummi.github.io/roompilot-card/#humidity) · [CO₂](https://albummi.github.io/roompilot-card/#co2) · [Windows and doors](https://albummi.github.io/roompilot-card/#windows-and-doors) · [Alarms](https://albummi.github.io/roompilot-card/#alarms).
+The [stable RoomPilot documentation (0.8.0)](https://albummi.github.io/roompilot-card/?version=stable) contains a dedicated chapter for every element, complete YAML examples, and screenshots generated from the card running with demo Home Assistant entities. Use the menu or full-text search to find the required setting.
+
+Quick links: [Temperature](https://albummi.github.io/roompilot-card/?version=stable#temperature) · [Humidity](https://albummi.github.io/roompilot-card/?version=stable#humidity) · [CO₂](https://albummi.github.io/roompilot-card/?version=stable#co2) · [Windows and doors](https://albummi.github.io/roompilot-card/?version=stable#windows-and-doors) · [Alarms](https://albummi.github.io/roompilot-card/?version=stable#alarms).
 
 ## Quick start
 
