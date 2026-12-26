@@ -199,5 +199,18 @@
  "rt.all_lights": "Todas las luces",
  "rt.brightness": "Brillo",
  "word.light.on": "encendidas",
- "word.light.off": "apagadas"
+ "word.light.off": "apagadas",
+ "f.power_confirm_mode": "Confirmación",
+ "confirm.none": "Ninguna",
+ "confirm.dialog": "Diálogo",
+ "confirm.slide": "Deslizar",
+ "confirm.code": "Código PIN",
+ "confirm.hold": "Mantener pulsado",
+ "f.power_confirm_code": "Código PIN",
+ "f.power_confirm_seconds": "Duración de pulsación (segundos)",
+ "h.power_confirm_code": "Solo evita pulsaciones accidentales. El código se guarda en texto plano en la configuración.",
+ "rt.slide": "Desliza para confirmar",
+ "rt.enter_code": "Introduce el código",
+ "rt.code_wrong": "Código incorrecto",
+ "rt.delete": "Borrar"
 }

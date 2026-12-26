@@ -199,5 +199,18 @@
  "rt.all_lights": "All lights",
  "rt.brightness": "Brightness",
  "word.light.on": "on",
- "word.light.off": "off"
+ "word.light.off": "off",
+ "f.power_confirm_mode": "Confirmation",
+ "confirm.none": "None",
+ "confirm.dialog": "Dialog",
+ "confirm.slide": "Slide",
+ "confirm.code": "PIN code",
+ "confirm.hold": "Hold",
+ "f.power_confirm_code": "PIN code",
+ "f.power_confirm_seconds": "Hold time (seconds)",
+ "h.power_confirm_code": "Only prevents accidental taps. The code is stored in plain text in the configuration.",
+ "rt.slide": "Slide to confirm",
+ "rt.enter_code": "Enter code",
+ "rt.code_wrong": "Incorrect code",
+ "rt.delete": "Delete"
 }

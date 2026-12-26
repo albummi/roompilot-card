@@ -206,6 +206,8 @@
     .cell.power .t{flex:0 1 auto;min-width:0;text-align:right}
     .cell.power .pbtn{flex:none;display:flex;align-items:center;justify-content:center;height:100%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
     .cell.power.textonly .pbtn{display:none}
+    .cell.power .pbtn{position:relative;touch-action:none}
+    .pbtn.rsc-holding::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--primary-color,#03a9f4) var(--hold-progress,0%),transparent 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);pointer-events:none}
     .cell.wide{justify-content:flex-start;padding:0 12px}
     .cell.wide .t{flex:1;min-width:0;overflow:hidden;font-size:13px}
     .cell.big{height:auto}
@@ -248,6 +250,25 @@
     .rsc-dim{display:flex;align-items:center;gap:8px;font-size:12px;padding:2px 6px 10px 24px;color:var(--secondary-text-color,#777)}
     .rsc-dim input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4);touch-action:none}
     .rsc-dim span:last-child{min-width:36px;text-align:right}
+    .rsc-p:focus{outline:none}
+    .rsc-slide{height:56px;position:relative;overflow:hidden;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color,#777) 10%,transparent);touch-action:none;--slide-x:0px;--slide-progress:0;--slide-label:1}
+    .rsc-slide-fill{position:absolute;inset:0;border-radius:999px;background:var(--primary-color,#03a9f4);opacity:.65;transform:scaleX(var(--slide-progress));transform-origin:left;transition:transform .22s}
+    .rsc-slide-label{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:600;opacity:var(--slide-label);transition:opacity .22s;pointer-events:none}
+    .rsc-slide-label::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff3 50%,transparent 65%);animation:rsc-slide-glow 3s ease-in-out infinite;pointer-events:none}
+    @keyframes rsc-slide-glow{0%,30%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+    .rsc-slide-grip{position:absolute;left:4px;top:4px;display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff);transform:translateX(var(--slide-x));transition:transform .22s;touch-action:none;cursor:grab}
+    .rsc-slide.dragging .rsc-slide-grip,.rsc-slide.dragging .rsc-slide-fill,.rsc-slide.dragging .rsc-slide-label{transition:none}
+    .rsc-pin-label{text-align:center;font-size:15px;font-weight:600}
+    .rsc-pin-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+    .rsc-pin-dots span{width:12px;height:12px;border:2px solid currentColor;border-radius:50%;box-sizing:border-box}
+    .rsc-pin-dots .filled{background:currentColor}
+    .rsc-pin-error{height:22px;text-align:center;color:var(--error-color,#f44336);font-size:13px}
+    .rsc-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:290px;margin:auto}
+    .rsc-keypad button{display:grid;place-items:center;height:50px;border:1px solid var(--divider-color,#8886);border-radius:16px;background:color-mix(in srgb,var(--primary-text-color,#888) 6%,transparent);color:inherit;font-size:22px;cursor:pointer}
+    .rsc-keypad button:active{transform:scale(.96)}
+    .rsc-wrong{animation:rsc-shake .35s ease}
+    @keyframes rsc-shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+    @media(prefers-reduced-motion:reduce){.rsc-slide-label::after,.rsc-wrong{animation:none}}
   `;
 
   /* ====================================================================== */
@@ -290,6 +311,7 @@
 
     setConfig(config) {
       if (!config) throw new Error(t("rt.invalid"));
+      this._cancelPowerHold?.();
       this._cfg = this._normalize(config);
       this._build();
       this._force = true;
@@ -317,6 +339,7 @@
       }
     }
     disconnectedCallback() {
+      this._cancelPowerHold?.();
       if (this._ro) this._ro.disconnect();
       // Dialog nicht sofort schließen: HA baut Ansichten gelegentlich um (z. B. bei kleinen Displays)
       clearTimeout(this._dcTimer);
@@ -407,8 +430,54 @@
       });
     }
 
+    _confirmMode() {
+      const mode = this._cfg.power_confirm_mode || (this._cfg.power_confirm ? "dialog" : "none");
+      return mode === "code" && !/^\d+$/.test(String(this._cfg.power_confirm_code ?? "")) ? "dialog" : mode;
+    }
+
+    _bindPowerHold(el) {
+      let pointer = null, frame = 0, start = 0;
+      const duration = clamp(num(this._cfg.power_confirm_seconds, 3), 1, 30) * 1000;
+      const reset = () => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        pointer = null;
+        el.style.setProperty("--hold-progress", "0%");
+        el.classList.remove("rsc-holding");
+      };
+      this._cancelPowerHold = reset;
+      const tick = now => {
+        if (pointer === null) return;
+        const progress = clamp((now - start) / duration, 0, 1);
+        el.style.setProperty("--hold-progress", progress * 100 + "%");
+        if (progress === 1) {
+          reset();
+          const action = this._actionFor("power", "tap");
+          if (action) this._run({ ...action, confirmed: true }, "power");
+        } else frame = requestAnimationFrame(tick);
+      };
+      el.addEventListener("pointerdown", e => {
+        e.stopPropagation();
+        if (pointer !== null || e.button !== 0) return;
+        pointer = e.pointerId;
+        try { el.setPointerCapture(pointer); } catch {}
+        start = performance.now();
+        el.classList.add("rsc-holding");
+        frame = requestAnimationFrame(tick);
+      });
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(event, e => {
+        e.stopPropagation();
+        if (pointer === e.pointerId) reset();
+      });
+      el.addEventListener("contextmenu", e => e.preventDefault());
+    }
+
     _bind(el, id) {
       const c = this._cfg;
+      if (id === "power" && this._confirmMode() === "hold") {
+        this._bindPowerHold(el);
+        return;
+      }
       bindGestures(el, {
         tap: () => this._run(this._actionFor(id, "tap"), id),
         dbl: c[`${id}_double_tap_action`]?.action || id === "light" ? () => this._run(this._actionFor(id, "double_tap"), id) : undefined,
@@ -743,14 +812,11 @@
         case "__power": {
           const ids = this._powerIds();
           if (!ids.length) return;
-          const doIt = () => {
-            const any = ids.some((i) => h.states[i]?.state === "on");
-            h.callService("homeassistant", any ? "turn_off" : "turn_on", { entity_id: ids });
-          };
-          if (this._cfg.power_confirm) {
-            const any = ids.some((i) => h.states[i]?.state === "on");
-            this._openConfirm(any ? t("rt.confirm_off") : t("rt.confirm_on"), doIt);
-          } else doIt();
+          const any = ids.some(i => h.states[i]?.state === "on");
+          const doIt = () => this._hass.callService("homeassistant", any ? "turn_off" : "turn_on", { entity_id: ids });
+          const mode = this._confirmMode();
+          if (a.confirmed || mode === "none") doIt();
+          else if (mode !== "hold") this._openConfirm(any ? t("rt.confirm_off") : t("rt.confirm_on"), doIt, mode);
           break;
         }
         case "__light_toggle":
@@ -1301,8 +1367,8 @@
       this._armTimer();
       this._renderDlg();
     }
-    _openConfirm(text, fn) {
-      this._dlg = { kind: "confirm", text, fn };
+    _openConfirm(text, fn, mode = "dialog") {
+      this._dlg = { kind: "confirm", text, fn, mode, pin: "" };
       this._openedAt = Date.now();
       this._armTimer();
       this._renderDlg();
@@ -1315,6 +1381,75 @@
       this._dlgStyle = null;
       this._dlgHtml = null;
       this._dlg = null;
+    }
+
+    _confirmNow() {
+      const fn = this._dlg?.fn;
+      this._closeDlg();
+      if (fn) fn();
+    }
+
+    _pinKey(key) {
+      const d = this._dlg;
+      if (!d || d.kind !== "confirm" || d.mode !== "code") return;
+      if (key === "Escape") return this._closeDlg();
+      const code = String(this._cfg.power_confirm_code);
+      const dots = this._dlgEl.querySelector(".rsc-pin-dots");
+      const error = this._dlgEl.querySelector(".rsc-pin-error");
+      if (key === "Backspace") d.pin = d.pin.slice(0, -1);
+      else if (/^\d$/.test(key) && d.pin.length < code.length) d.pin += key;
+      else return;
+      error.textContent = "";
+      dots.classList.remove("rsc-wrong");
+      if (d.pin.length === code.length) {
+        if (d.pin === code) return this._confirmNow();
+        d.pin = "";
+        error.textContent = t("rt.code_wrong");
+        // Neustart der Schüttelanimation ohne erzwungenes Layout.
+        requestAnimationFrame(() => { if (dots.isConnected) dots.classList.add("rsc-wrong"); });
+      }
+      [...dots.children].forEach((el, i) => el.classList.toggle("filled", i < d.pin.length));
+      this._armTimer();
+    }
+
+    _bindSlide(panel) {
+      const track = panel.querySelector(".rsc-slide");
+      if (!track) return;
+      const grip = track.querySelector(".rsc-slide-grip");
+      let pointer = null, origin = 0, travel = 1, progress = 0;
+      const draw = () => {
+        track.style.setProperty("--slide-x", progress * travel + "px");
+        track.style.setProperty("--slide-progress", String(progress));
+        track.style.setProperty("--slide-label", String(1 - progress));
+      };
+      grip.addEventListener("pointerdown", e => {
+        if (pointer !== null || e.button !== 0) return;
+        e.preventDefault();
+        pointer = e.pointerId;
+        origin = e.clientX;
+        travel = Math.max(1, track.clientWidth - grip.offsetWidth - 8);
+        progress = 0;
+        track.classList.add("dragging");
+        try { grip.setPointerCapture(pointer); } catch {}
+        clearTimeout(this._dlgTimer);
+      });
+      grip.addEventListener("pointermove", e => {
+        if (e.pointerId !== pointer) return;
+        progress = clamp((e.clientX - origin) / travel, 0, 1);
+        draw();
+      });
+      const finish = (e, confirm) => {
+        if (pointer === null || e.pointerId !== pointer) return;
+        pointer = null;
+        if (confirm && progress >= .9) return this._confirmNow();
+        track.classList.remove("dragging");
+        progress = 0;
+        draw();
+        this._armTimer();
+      };
+      grip.addEventListener("pointerup", e => finish(e, true));
+      for (const event of ["pointercancel", "lostpointercapture"]) grip.addEventListener(event, e => finish(e, false));
+      grip.addEventListener("contextmenu", e => e.preventDefault());
     }
 
     _row(kind, it) {
@@ -1346,7 +1481,13 @@
       let body;
       if (d.kind === "confirm") {
         title = t("rt.confirm_title");
-        body = `<div class="rsc-e">${esc(d.text)}</div><div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button><button class="rsc-b rsc-ok" data-ok>${esc(t("rt.confirm"))}</button></div>`;
+        body = `<div class="rsc-e">${esc(d.text)}</div>`;
+        if (d.mode === "slide") {
+          body += `<div class="rsc-slide"><div class="rsc-slide-fill"></div><span class="rsc-slide-label">${esc(t("rt.slide"))}</span><button class="rsc-slide-grip" aria-label="${esc(t("rt.slide"))}"><ha-icon icon="mdi:arrow-right"></ha-icon></button></div><div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button></div>`;
+        } else if (d.mode === "code") {
+          const code = String(this._cfg.power_confirm_code);
+          body += `<div class="rsc-pin-label">${esc(t("rt.enter_code"))}</div><div class="rsc-pin-dots" aria-hidden="true">${[...code].map(() => "<span></span>").join("")}</div><div class="rsc-pin-error" role="status" aria-live="polite"></div><div class="rsc-keypad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-pin="${n}">${n}</button>`).join("")}<button data-cancel aria-label="${esc(t("rt.cancel"))}"><ha-icon icon="mdi:close"></ha-icon></button><button data-pin="0">0</button><button data-pin="Backspace" aria-label="${esc(t("rt.delete"))}"><ha-icon icon="mdi:backspace-outline"></ha-icon></button></div>`;
+        } else body += `<div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button><button class="rsc-b rsc-ok" data-ok>${esc(t("rt.confirm"))}</button></div>`;
       } else {
         title = t(`dlg.${d.kind}`);
         const items = this._sortItems(d.kind, this._collect(d.kind).items);
@@ -1362,16 +1503,13 @@
         ov.className = "rsc-ov";
         ov.addEventListener("click", (e) => {
           // Der Klick, der den Dialog geöffnet hat, darf ihn nicht sofort wieder schließen
-          if (Date.now() - this._openedAt < 450) return;
+          if (e.target === ov && Date.now() - this._openedAt < 450) return;
           const h = this._hass;
           if (e.target === ov || e.target.closest(".rsc-x") || e.target.closest("[data-cancel]")) return this._closeDlg();
           const ok = e.target.closest("[data-ok]");
-          if (ok) {
-            const fn = this._dlg?.fn;
-            this._closeDlg();
-            if (fn) fn();
-            return;
-          }
+          if (ok) return this._confirmNow();
+          const pin = e.target.closest("[data-pin]");
+          if (pin) return this._pinKey(pin.dataset.pin);
           const more = e.target.closest("[data-more]");
           if (more) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: more.dataset.more }, bubbles: true, composed: true }));
           const lt = e.target.closest("[data-light-toggle]");
@@ -1382,6 +1520,10 @@
           if (tg) h.callService("homeassistant", "toggle", { entity_id: tg.dataset.toggle });
           const cv = e.target.closest("[data-cover]");
           if (cv) h.callService("cover", cv.dataset.act, { entity_id: cv.dataset.cover });
+        });
+        ov.addEventListener("keydown", e => {
+          if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this._closeDlg(); }
+          else if (this._dlg?.mode === "code" && (/^\d$/.test(e.key) || e.key === "Backspace")) { e.preventDefault(); e.stopPropagation(); this._pinKey(e.key); }
         });
         // Jede Bedienung im Dialog startet den Timer für das automatische Schließen neu
         ["pointerdown", "wheel", "touchmove"].forEach((t) => ov.addEventListener(t, () => this._armTimer(), { passive: true }));
@@ -1409,7 +1551,7 @@
         document.body.appendChild(ov);
         this._dlgEl = ov;
       }
-      const html = `<div class="rsc-p"><div class="rsc-h"><span>${esc(title)}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div>${body}</div>`;
+      const html = `<div class="rsc-p" tabindex="-1"><div class="rsc-h"><span>${esc(title)}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div>${body}</div>`;
       if (this._dlgHtml === html) return; // nichts geändert: kein Neuaufbau
       if (!this._dlgStyle) {
         this._dlgStyle = document.createElement("style");
@@ -1423,6 +1565,8 @@
       this._dlgHtml = html;
       const np = this._dlgEl.querySelector(".rsc-p");
       if (np && keep) np.scrollTop = keep;
+      if (d.mode === "slide") this._bindSlide(np);
+      if (d.mode === "code") np?.focus({preventScroll:true});
     }
   }
 
@@ -1481,6 +1625,7 @@
   function legacyOverlay(cfg) {
     const o = {};
     if (!cfg.name_width && cfg.name_span != null) o.name_width = "fixed";
+    if (!cfg.power_confirm_mode && cfg.power_confirm) o.power_confirm_mode = "dialog";
     MAIN_IDS.forEach((id) => {
       const own = ownEntities(cfg, id);
       if (GROUPABLE.includes(id) && cfg[`${id}_entities`] == null && own.length) o[`${id}_entities`] = own;
@@ -1512,6 +1657,8 @@
     d.header_align = "right";
     d.name_width = "auto";
     d.name_span = 3;
+    d.power_confirm_mode = "none";
+    d.power_confirm_seconds = 3;
     return d;
   }
   const designDefaults = () => ({ grid_align: "start" });
@@ -1581,7 +1728,12 @@
         true
       )
     );
-    s.push(elementSec("power", "mdi:power", [...entityFields("power", d, { multi: true }), { name: "power_confirm", selector: { boolean: {} } }], d, true));
+    s.push(elementSec("power", "mdi:power", [
+      ...entityFields("power", d, { multi: true }),
+      { name: "power_confirm_mode", selector: dd(opt("confirm", ["none", "dialog", "slide", "code", "hold"])) },
+      ...(d.power_confirm_mode === "code" ? [{ name: "power_confirm_code", selector: { text: {} } }] : []),
+      ...(d.power_confirm_mode === "hold" ? [{ name: "power_confirm_seconds", selector: num0(1, 30) }] : []),
+    ], d, true));
     s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { multi: true, doms: "light" }), d));
     s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { multi: true, doms: ["sensor", "climate"] }), d, true));
     s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { multi: true, doms: ["sensor", "climate"] }), d, true));
@@ -1609,7 +1761,7 @@
   }
   const mainSig = (d) => {
     const o = legacyOverlay(d);
-    return MAIN_IDS.map((id) => `${d[`${id}_display`] || ""}.${d[`${id}_text_mode`] || ""}.${d[`${id}_source`] || o[`${id}_source`] || ""}`).join("|") + `|${d.media_nowplaying ? 1 : 0}|${d.name_width || o.name_width || "auto"}`;
+    return MAIN_IDS.map((id) => `${d[`${id}_display`] || ""}.${d[`${id}_text_mode`] || ""}.${d[`${id}_source`] || o[`${id}_source`] || ""}`).join("|") + `|${d.media_nowplaying ? 1 : 0}|${d.name_width || o.name_width || "auto"}|${d.power_confirm_mode || o.power_confirm_mode || "none"}`;
   };
 
   function buttonSchema(d) {
@@ -1702,6 +1854,11 @@
       if (out[old] != null && out[next] == null && !schemaKeys(schema).has(next)) out[next] = arr(out[old]);
       delete out[old];
     });
+    if (schemaKeys(schema).has("power_confirm_mode")) {
+      delete out.power_confirm;
+      if (value.power_confirm_mode !== "code") delete out.power_confirm_code;
+      if (value.power_confirm_mode !== "hold") delete out.power_confirm_seconds;
+    }
     // "Automatisch" ausdrücklich speichern, wenn noch eine manuelle Liste existiert (sonst gälte sie als ältere Konfiguration = manuell)
     schemaKeys(schema).forEach((k) => {
       if (!k.endsWith("_source") || out[k]) return;

@@ -251,6 +251,43 @@ def run_browser():
         check("Darstellung: Text ohne Hintergrund", s["text_plain"]["plain"] and s["text_plain"]["textonly"])
         check("Darstellung: Icon und Text ohne Hintergrund", s["icon_text_plain"]["plain"] and not s["icon_text_plain"]["textonly"] and s["icon_text_plain"]["text"] != "")
 
+        section("Power confirmation modes")
+        pg.evaluate("""()=>{const c=window.__cards[0];window.__calls=[];window.__setConfirm=(mode,extra={})=>{
+          c._closeDlg();c.setConfig({type:'custom:roompilot-card',area:'living',power_confirm_mode:mode,...extra});
+          c.hass={...window.__hass,callService:(...a)=>window.__calls.push(a)};
+        };window.__setConfirm('slide');c._run(c._actionFor('power','tap'),'power');}""")
+        grip = pg.locator(".rsc-slide-grip")
+        box = grip.bounding_box()
+        track = pg.locator(".rsc-slide").bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 30, y, steps=4); pg.mouse.up()
+        check("Short slide cancels", pg.evaluate("window.__calls.length") == 0 and grip.count() == 1)
+        pg.wait_for_timeout(300)
+        pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(track["x"] + track["width"] - 10, y, steps=10); pg.mouse.up()
+        check("Full slide confirms once", pg.evaluate("window.__calls.length") == 1 and grip.count() == 0)
+        pg.evaluate("""()=>{window.__setConfirm('code',{power_confirm_code:'0123'});const c=window.__cards[0];c._run(c._actionFor('power','tap'),'power');}""")
+        for key in "9999":
+            pg.locator('[data-pin="'+key+'"]').click()
+        check("Wrong PIN does not switch and shows error", pg.evaluate("window.__calls.length") == 1 and pg.locator(".rsc-pin-error").inner_text() != "")
+        pg.keyboard.type("0123")
+        check("Keyboard PIN confirms automatically", pg.evaluate("window.__calls.length") == 2 and pg.locator(".rsc-keypad").count() == 0)
+        pg.evaluate("window.__setConfirm('hold',{power_confirm_seconds:1})")
+        power = pg.locator("roompilot-card").first.locator(".pbtn")
+        power.click()
+        check("Hold ignores ordinary tap", pg.evaluate("window.__calls.length") == 2)
+        box = power.bounding_box()
+        pg.mouse.move(box["x"] + box["width"]/2, box["y"] + box["height"]/2)
+        pg.mouse.down(); pg.wait_for_timeout(350)
+        check("Hold ring appears", power.evaluate("e=>e.classList.contains('rsc-holding')"))
+        pg.mouse.up()
+        check("Early release cancels", pg.evaluate("window.__calls.length") == 2 and not power.evaluate("e=>e.classList.contains('rsc-holding')"))
+        pg.mouse.down(); pg.wait_for_timeout(1200); pg.mouse.up()
+        check("Completed hold switches once", pg.evaluate("window.__calls.length") == 3)
+        pg.evaluate("""()=>{window.__setConfirm('code');const c=window.__cards[0];c._run(c._actionFor('power','tap'),'power');}""")
+        check("Missing PIN falls back to confirmation dialog", pg.locator("[data-ok]").count() == 1)
+        pg.evaluate("""()=>{window.__setConfirm('none');const c=window.__cards[0];c._run(c._actionFor('power','tap'),'power');}""")
+        check("No confirmation switches immediately", pg.evaluate("window.__calls.length") == 4)
+
         section("Performance-Schutz")
         pf = pg.evaluate(PERF_JS)
         check("Fremde Entität löst kein Update aus", pf["callsIrrelevant"] == 0, str(pf))

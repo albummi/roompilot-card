@@ -199,5 +199,18 @@
  "rt.all_lights": "Alle Lampen",
  "rt.brightness": "Helligkeit",
  "word.light.on": "an",
- "word.light.off": "aus"
+ "word.light.off": "aus",
+ "f.power_confirm_mode": "Bestätigung",
+ "confirm.none": "Keine",
+ "confirm.dialog": "Dialog",
+ "confirm.slide": "Schieben",
+ "confirm.code": "PIN-Code",
+ "confirm.hold": "Halten",
+ "f.power_confirm_code": "PIN-Code",
+ "f.power_confirm_seconds": "Haltedauer (Sekunden)",
+ "h.power_confirm_code": "Schützt nur vor versehentlichem Tippen. Der Code steht im Klartext in der Konfiguration.",
+ "rt.slide": "Zum Bestätigen schieben",
+ "rt.enter_code": "Code eingeben",
+ "rt.code_wrong": "Falscher Code",
+ "rt.delete": "Löschen"
 }
