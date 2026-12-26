@@ -1,0 +1,28 @@
+# Release and repository setup
+
+RoomPilot is a HACS custom Dashboard repository. The built file at the root is the only file Home Assistant loads. Prepare changes in a version branch and review the diff before merging to `main`.
+
+## Prepare
+
+```sh
+python -m pip install playwright markdown
+playwright install chromium
+python tools/build.py
+node --check roompilot-card.js
+python tools/test.py
+python tools/run.py
+python tools/marketing.py
+python tools/build_docs.py
+```
+
+Commit the source, translations, generated JS, documentation and screenshots. Ensure the Validate workflow is green for the exact final commit. Prepare a repository ZIP (for example `git archive --format=zip --prefix=roompilot-card/ HEAD > roompilot-card-1.0.0.zip`) and the standalone built JS.
+
+## Publish only after maintainer approval
+
+1. Merge the reviewed version branch into main; confirm the main CI succeeds.
+2. On GitHub, create a **stable**, non-prerelease release with the lowercase tag `v1.0.0` pointing to the approved commit. Use the reviewed text in [v1.0.0 release notes](releases/v1.0.0.md).
+3. The **Attach release asset** workflow builds the JS from the release tag and verifies the committed build matches before attaching `roompilot-card.js`. Check the release asset actually exists.
+4. Install or update via HACS (custom repository, Dashboard), hard-refresh the browser, and test in a real Home Assistant instance before publishing the Facebook posts.
+5. Post the approved issue replies only after release publication. Do not close issues until the reporter confirms the fix.
+
+The prior published tag is uppercase `V0.8.0`; use that exact ref when comparing with it. Do not rename or delete historical tags.
