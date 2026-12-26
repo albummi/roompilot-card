@@ -57,6 +57,8 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
 </li>
 <li><a href="#the-light-bar">The light bar</a></li>
 <li><a href="#elements">Elements</a><ul>
+<li><a href="#light-groups">Light groups</a></li>
+<li><a href="#sensor-averages">Sensor averages</a></li>
 <li><a href="#media-player-and-now-playing">Media player and Now playing</a></li>
 <li><a href="#onoff-button">On/Off button</a></li>
 <li><a href="#custom-buttons">Custom buttons</a></li>
@@ -76,13 +78,14 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
 <li><a href="#languages">Languages</a></li>
 <li><a href="#examples">Examples</a></li>
 <li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#compatibility-and-known-limitations">Compatibility and known limitations</a></li>
 <li><a href="#support">Support</a></li>
 <li><a href="#credits">Credits</a></li>
 </ul>
 </div>
 </div></nav>
 <main>
-<h1 id="roompilot-manual">RoomPilot manual</h1>
+<h1 id="roompilot-manual-090">RoomPilot manual — 0.9.0</h1>
 <p>RoomPilot is a room card for Home Assistant. One card shows the light of a room as a colored bar and gathers everything else about the room in one place: temperature, humidity, CO2, open windows and doors, locks, switches, shutters, low batteries, offline devices, what is playing, who is there, alarms and your own buttons. Everything is set up in the visual editor, no YAML needed.</p>
 <p><img alt="RoomPilot card" src="screenshots/card-hero-dark.png" /></p>
 <h2 id="installation">Installation</h2>
@@ -99,7 +102,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 40px;color:var(--muted);fon
 <li>Reload the browser.</li>
 </ol>
 <h3 id="update-and-old-name">Update and old name</h3>
-<p>Update through HACS, or replace the file and reload. Dashboards that still use the old type <code>custom:room-strip-card</code> keep working; new cards use <code>custom:roompilot-card</code>.</p>
+<p>Update through HACS, or replace the file and hard-refresh the browser (Ctrl+Shift+R). If necessary, clear the frontend cache in the companion app. Legacy singular light/sensor entity keys remain valid; the editor migrates them to plural entity lists. <code>name_span</code> without <code>name_width</code> means fixed width; <code>power_confirm: true</code> means dialog confirmation. Dashboards that still use the old type <code>custom:room-strip-card</code> keep working; new cards use <code>custom:roompilot-card</code>.</p>
 <h2 id="quick-start">Quick start</h2>
 <ol>
 <li>Edit a dashboard, <strong>Add card</strong>, search for <strong>RoomPilot</strong>.</li>
@@ -115,15 +118,16 @@ area: living_room
 <h3 id="row-1-and-the-other-rows">Row 1 and the other rows</h3>
 <p>Row 1 is fixed: <strong>room icon and name on the left, the On/Off button on the right</strong>. Everything else starts in row 2 and follows the order you set in <strong>Order and rows</strong>. In that section you can drag elements (or use the arrows) and give each one a row: <em>Auto</em> means one after the other, <em>Row 1</em> moves it into the first row, <em>Row 2 to 8</em> pins it to that row.</p>
 <p><img alt="Order and rows" src="screenshots/editor-order.png" /></p>
-<p>Icons in row 1 sit between the name and the On/Off button. Their alignment (<strong>left, center, right</strong>) is set under <em>General</em>. The width of the name is <em>Name width</em> (default 3 columns).</p>
+<p>Icons in row 1 sit between the name and the On/Off button. Their alignment (<strong>left, center, right</strong>) is set under <em>General</em>. Under <em>General → Name width</em>, <code>auto</code> (default) measures the full name first and moves icons that do not fit into the flow from row 2. A name longer than the entire available width may still be truncated. <code>fixed</code> reserves <code>name_span</code> columns (default 3), keeping row-1 icon positions independent of the name length. The width field appears only in fixed mode.</p>
+<p><img alt="Automatic name width (top) versus fixed width (bottom)" src="screenshots/card-name-width.png" /></p>
 <p><img alt="Icons in row 1" src="screenshots/card-header-icons.png" /></p>
 <h3 id="fixed-spacing-more-icons-when-wider">Fixed spacing, more icons when wider</h3>
 <p>Icons have a fixed size (<em>column width</em>, default 44 px) and a fixed spacing. The number of columns follows the width of the card: a wide card shows more icons per row, a narrow tall card wraps them into more rows. Rows without anything in them disappear.</p>
 <p><img alt="Responsive layout" src="screenshots/card-responsive.png" /></p>
 <h2 id="the-light-bar">The light bar</h2>
-<p>The card background fills from left to right with the brightness of the light, in the color of the light (RGB, HS or color temperature). With the light off the bar is empty. Opacity and the fallback color are in <em>Appearance</em>.</p>
+<p>The card background fills from left to right with the mean brightness of the lights that are on, tinted with their mean color (RGB, HS or color temperature). Brightness uses the on lights that report a brightness value; if none report one, the bar is 100%. With every light off the bar is empty. Opacity and the fallback color are in <em>Appearance</em>.</p>
 <p><img alt="Light bar" src="screenshots/card-light-bar.png" /></p>
-<p>A tap on the card runs the <em>Click on the card</em> action (default: more-info of the light). A tap on the room icon runs <em>Click on the room icon</em>.</p>
+<p>A tap on the card runs the <em>Click on the card</em> action (default: group overview for multiple lights, native more-info for one light). A tap on the room icon runs <em>Click on the room icon</em> with the same default.</p>
 <h2 id="elements">Elements</h2>
 <table>
 <thead>
@@ -136,18 +140,18 @@ area: living_room
 <tbody>
 <tr>
 <td>Light</td>
-<td>Brightness, or "Off"</td>
-<td>more-info, double tap toggles</td>
+<td>Group brightness or "Off", optional counts</td>
+<td>Group overview or single-light more-info; double tap toggles the group</td>
 </tr>
 <tr>
 <td>Temperature, humidity</td>
-<td>Value from a sensor or a <code>climate</code> entity</td>
-<td>more-info (for <code>climate</code> the thermostat)</td>
+<td>Mean of valid selected sensor or <code>climate</code> readings</td>
+<td>Sensor list, or more-info for one sensor (for <code>climate</code> the thermostat)</td>
 </tr>
 <tr>
 <td>CO2</td>
-<td>Value, turns amber from 1000 ppm and red from 1500 ppm</td>
-<td>more-info</td>
+<td>Mean of valid readings; turns amber from 1000 ppm and red from 1500 ppm</td>
+<td>Sensor list or more-info</td>
 </tr>
 <tr>
 <td>Windows / doors</td>
@@ -211,15 +215,77 @@ area: living_room
 </tr>
 </tbody>
 </table>
+<h3 id="light-groups">Light groups</h3>
+<p>Under <em>Light → Entity selection</em>, select Automatic or Manual. Automatic prefers an existing light-group entity in the area; otherwise all area lights form the group. Include adds additional lights, Exclude removes selected candidates. Manual uses the <code>light_entities</code> list. When the group contains multiple lights, tapping the chip, light bar or room icon opens the overview. <strong>All lights</strong> is at the top, with a toggle and brightness slider if any lamp is dimmable. Below it, each lamp has a toggle and, when supported, its own brightness slider. Tap a lamp name to open native more-info for color and other controls. Brightness changes are applied on release, not continuously while dragging. Double tap on the light chip turns all off if any are on; otherwise all turn on.</p>
+<p><img alt="Light group overview" src="screenshots/dialog-light-group.png" /></p>
+<p>The light chip can show the counts <code>count_of</code>, <code>count_on</code>, <code>count_off</code>. A single selected light, including a native light group entity, opens its native more-info as before. RoomPilot cannot create a native Home Assistant group helper itself.</p>
+<h3 id="sensor-averages">Sensor averages</h3>
+<p>Select several sensors with <code>temp_entities</code>, <code>humidity_entities</code> or <code>co2_entities</code>, or use Automatic with Include. The first suitable area sensor is the automatic base (a climate reading is a fallback for temperature/humidity); Exclude removes candidates. The displayed value is the mean of valid numeric readings in compatible units. Unknown and unavailable readings do not contribute; temperature values from climate entities use the current-temperature attribute, and humidity uses current humidity. Tapping the chip for several sensors opens a list; tapping a row opens native more-info. A single sensor continues to open more-info directly.</p>
+<p><img alt="Individual sensor readings" src="screenshots/dialog-sensor-group.png" /></p>
+<pre><code class="language-yaml">light_entities:
+  - light.ceiling
+  - light.reading
+temp_entities:
+  - sensor.room_temperature
+  - sensor.desk_temperature
+</code></pre>
 <h3 id="media-player-and-now-playing">Media player and Now playing</h3>
 <p>The media player icon shows playing (blue), paused or idle. Switch on <em>Also show a Now playing row</em> to get an extra row <em>Now playing: App - Artist - Title</em>. A long text scrolls. If the player only reports the app (for example Apple TV with Netflix), the row shows <em>Now playing: Netflix</em>. When paused the icon changes to pause and the text starts with <em>Paused</em>. When nothing plays the row disappears and the icons move up. The row can be moved in <em>Order and rows</em>, for example into row 1.</p>
 <p><img alt="Now playing" src="screenshots/card-now-playing.png" /></p>
 <h3 id="onoff-button">On/Off button</h3>
-<p>The round button switches all chosen entities together (default: the light of the area): if any is on it switches all off, otherwise all on. Optionally it asks for confirmation. A tap on the <strong>text</strong> next to the button (for example "2/3 on") opens a list that shows what is on and off; each entry can be switched there. The question is only asked for the button, not for the text.</p>
+<p>The round button switches all chosen entities together (default: all selected area lights): if any is on it switches all off, otherwise all on. A tap on the <strong>text</strong> next to the button (for example "2/3 on") opens a list that shows what is on and off; each entry can be switched there. Confirmation applies to the round button, not the text or the individual list entries.</p>
+<table>
+<thead>
+<tr>
+<th><code>power_confirm_mode</code></th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>none</code> (default)</td>
+<td>Switch immediately.</td>
+</tr>
+<tr>
+<td><code>dialog</code></td>
+<td>Ask with Cancel and Confirm.</td>
+</tr>
+<tr>
+<td><code>slide</code></td>
+<td>Drag the circular grip across at least 90% of the track. Release early to cancel.</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>Numeric keypad; dots show the PIN length. A correct PIN confirms automatically; a wrong one clears the input and shows an error. Keyboard digits, Backspace and Escape also work.</td>
+</tr>
+<tr>
+<td><code>hold</code></td>
+<td>Hold the round button until the progress ring fills; release early to cancel.</td>
+</tr>
+</tbody>
+</table>
+<p><code>power_confirm_code</code> is a numeric PIN stored as a string (for example <code>"0123"</code>) in the configuration. An absent or invalid code falls back to a dialog. It prevents accidental taps only; it is <strong>not a security feature</strong>. <code>power_confirm_seconds</code> sets the hold duration (1–30 seconds, default 3). The editor shows only the fields applicable to the selected mode. Hold mode uses the power button’s configured tap action at completion rather than ordinary tap/double/hold gestures. Legacy <code>power_confirm: true</code> remains a dialog.</p>
+<table>
+<thead>
+<tr>
+<th>Slide</th>
+<th>PIN</th>
+<th>Hold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img alt="" src="screenshots/dialog-slide-confirm.png" /></td>
+<td><img alt="" src="screenshots/dialog-pin-confirm.png" /></td>
+<td><img alt="" src="screenshots/card-hold-confirm.png" /></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Confirmation settings" src="screenshots/editor-confirmation.png" /></p>
 <p><img alt="On/Off list and confirmation" src="screenshots/dialog-power.png" />
 <img alt="Confirmation" src="screenshots/dialog-confirm.png" /></p>
 <h3 id="custom-buttons">Custom buttons</h3>
-<p>Add up to 5 buttons in the section <strong>Custom buttons</strong>. Each one has an icon, an optional entity (its state sets the color and the text) and any action.</p>
+<p>Add up to 5 buttons in the section <strong>Custom buttons</strong>. Each one has an icon, an optional entity (its state sets the color and the text) and any action. Default tap opens the button’s entity; tap, double tap and hold use that entity for more-info and toggle. If no entity and no action are set, the button does nothing.</p>
 <pre><code class="language-yaml">buttons:
   - icon: mdi:robot-vacuum
     entity: vacuum.roborock
@@ -236,7 +302,7 @@ area: living_room
 <li><strong>Automatic</strong> uses the entities of the area. Two extra fields appear: <strong>Include</strong> (entities that are added) and <strong>Exclude</strong> (entities of the area that are not used).</li>
 <li><strong>Manual</strong> uses only the entities you pick. The include and exclude fields are hidden.</li>
 </ul>
-<p>For single entities (light, temperature, humidity, CO2, media player) automatic picks the first suitable entity of the area that is not excluded; <em>Include</em> entities are preferred. Configurations from older versions that list entities without a mode are treated as manual.</p>
+<p>Light, temperature, humidity and CO₂ support multiple entities in Manual mode. For lights, Automatic prefers a native group or uses all area lamps; for sensors it picks the first suitable area sensor plus Include. Media player still selects one entity, with Include preferred. Configurations with selected entities but no mode are treated as manual. The legacy singular keys <code>light_entity</code>, <code>temp_entity</code>, <code>humidity_entity</code>, <code>co2_entity</code> are converted to plural lists when the editor saves.</p>
 <p><img alt="Entity selection" src="screenshots/editor-entities.png" /></p>
 <pre><code class="language-yaml">openings_exclude:
   - binary_sensor.window_street     # in the area, but not shown
@@ -354,7 +420,7 @@ openings_include:
 <li>Offline devices: a device of the area counts as offline when all its entities are unavailable. "Last seen" is the time of the last state change.</li>
 </ul>
 <h2 id="actions-and-popups">Actions and popups</h2>
-<p>Almost every element has <strong>tap</strong>, <strong>double tap</strong> and <strong>hold</strong> actions. Defaults: tap opens more-info (summary icons open their dialog), the light toggles on double tap. You can choose any Home Assistant action: <code>more-info</code>, <code>navigate</code>, <code>toggle</code>, <code>perform-action</code>, <code>url</code>, <code>fire-dom-event</code> or <code>none</code>.</p>
+<p>Almost every element has <strong>tap</strong>, <strong>double tap</strong> and <strong>hold</strong> actions. Defaults: tap opens more-info (summary icons and groups open their dialog), the light group toggles on double tap. Any element with a double-tap action waits 250 ms before the single-tap action is executed. Disable double tap with <code>none</code> to avoid that wait. You can choose any Home Assistant action: <code>more-info</code>, <code>navigate</code>, <code>toggle</code>, <code>perform-action</code>, <code>url</code>, <code>fire-dom-event</code> or <code>none</code>.</p>
 <p>To open your own popup card with <strong>browser_mod</strong> instead of the built-in dialog, use <code>perform-action</code> with <code>browser_mod.popup</code> or <code>fire-dom-event</code>:</p>
 <pre><code class="language-yaml">openings_tap_action:
   action: fire-dom-event
@@ -468,9 +534,11 @@ dialog_timeout: 20
 <li><strong>The card is not found.</strong> Check that the resource <code>/local/roompilot-card.js</code> is added as <em>JavaScript module</em> and reload the browser (Ctrl+Shift+R).</li>
 <li><strong>An element is missing.</strong> Elements without an entity are hidden, and so are elements set to <em>Only show when active</em> while nothing is active. In <em>Automatic</em> mode check that the entity belongs to the area (entity or its device) and is not excluded.</li>
 <li><strong>The icons are too far apart.</strong> Set <em>column width</em> (default 44) and <em>spacing</em>; with <code>column_width: 0</code> the columns share the whole width.</li>
-<li><strong>A tap on the light feels slow.</strong> Elements with a double tap action wait a moment for a second tap. Set the double tap action to <em>none</em> if you do not need it.</li>
+<li><strong>A tap on the light feels slow.</strong> Elements with a double-tap action wait 250 ms for a second tap. Set the double tap action to <em>none</em> if you do not need it.</li>
 <li><strong>Something looks wrong.</strong> Open an <a href="https://github.com/albummi/roompilot-card/issues">issue</a> with the card YAML, your Home Assistant version and the browser console output.</li>
 </ul>
+<h2 id="compatibility-and-known-limitations">Compatibility and known limitations</h2>
+<p>The card is tested in the Chromium mock harness, not in a real Home Assistant installation or on the Sonoff NSPanel Pro (Gen 2). The editor screenshots imitate <code>ha-form</code>; the card screenshots are from the built card using fictional entities. HACS validation is automated; actual HACS installation should be checked after release. Spanish and Italian have not been checked by native speakers. Group color selection uses individual lamp more-info. PIN is an accidental-tap guard, not access control.</p>
 <h2 id="support">Support</h2>
 <p>RoomPilot is free. If it makes your dashboard better, a small donation is very welcome.</p>
 <p><a href="https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4">Donate with PayPal</a></p>
