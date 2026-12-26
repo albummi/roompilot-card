@@ -8,6 +8,8 @@ on:
       - tools/harness.html
       - tools/run.py
       - tools/marketing.py
+      - tools/marketing_campaign.py
+      - docs/marketing/campaign-1.0.1.json
       - tools/test.py
       - docs/manual-ui.js
       - docs/manual-ui.css
@@ -41,6 +43,17 @@ jobs:
           python tools/run.py
           python tools/marketing.py
       - run: python tools/manual_features.py
+      - name: Generate current marketing campaign
+        if: github.ref == 'refs/heads/1.0.1'
+        run: python tools/marketing_campaign.py
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/1.0.1'
+        with:
+          name: roompilot-1.0.1-facebook-campaign
+          path: |
+            docs/screenshots/facebook-1.0.1-*.png
+            docs/marketing/facebook-post-1.0.1-*.md
+            docs/marketing/README.md
       - run: python tools/build_docs.py
       - run: python tools/test_docs.py
       - name: Commit only generated manual and screenshots

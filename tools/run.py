@@ -32,7 +32,6 @@ SHOTS = {
     "dialog-pin-confirm.png": ("dlg-pin", "dark", "dialog"),
     "card-hold-confirm.png": ("hold-confirm", "dark", "hold"),
     "card-name-width.png": ("name-width", "dark", "stage"),
-    "editor-confirmation.png": ("editor-confirmation", "dark", "panel:On/Off"),
     "card-hero-dark.png": ("hero", "dark", "stage"),
     "card-hero-light.png": ("hero", "light", "stage"),
     "card-light-off.png": ("off", "dark", "stage"),
@@ -105,21 +104,11 @@ def main():
         for name, (scene, theme, target) in SHOTS.items():
             shoot(page, scene, theme, target, OUT / name)
             print("ok", name)
-        # Marketing-Bild fürs Teilen (Facebook, 1200x630)
+        # Current Open Graph link preview only; portrait campaign is generated separately.
         social = browser.new_page(viewport={"width": 1200, "height": 630}, device_scale_factor=1)
         social.on("pageerror", lambda e: None if "marketing-ready" in str(e) else print("Seitenfehler:", e))
-        shoot(social, "marketing", "dark", "market", OUT / "marketing-facebook.png")
-        print("ok marketing-facebook.png")
-        social.goto(f"{URL}?scene=marketing&v=2&theme=dark&lang=en")
-        social.wait_for_function("window.__ready === true")
-        social.wait_for_timeout(700)
-        social.locator("#market").screenshot(path=str(OUT / "marketing-facebook-2.png"))
-        print("ok marketing-facebook-2.png")
-        social.goto(f"{URL}?scene=marketing&v=3&theme=dark&lang=en")
-        social.wait_for_function("window.__ready === true")
-        social.wait_for_timeout(700)
-        social.locator("#market").screenshot(path=str(OUT / "marketing-facebook-3.png"))
-        print("ok marketing-facebook-3.png")
+        shoot(social, "marketing", "dark", "market", OUT / "link-preview.png")
+        print("ok link-preview.png")
         browser.close()
 
 

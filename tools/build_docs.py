@@ -24,7 +24,9 @@ PAGE = """<!doctype html>
 <meta name="description" content="RoomPilot is a room card for Home Assistant with a light bar in the color of your light, sensors, windows, locks, switches, covers, batteries, offline devices, alarms, now playing, robot vacuums, live submenus and custom buttons. Visual editor, 4 languages.">
 <meta property="og:title" content="RoomPilot - the room card for Home Assistant">
 <meta property="og:description" content="Light groups, robot vacuums, live submenus, sensors, alarms and more in one card. Free on HACS.">
-<meta property="og:image" content="screenshots/marketing-facebook.png">
+<meta property="og:image" content="screenshots/link-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff9800' d='M12 3 2 12h3v8h6v-6h2v6h6v-8h3z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="manual-ui.css">
 </head>

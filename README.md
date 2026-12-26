@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/marketing-facebook.png" alt="RoomPilot – the room card for Home Assistant" width="720">
+  <img src="docs/screenshots/link-preview.png" alt="RoomPilot – the room card for Home Assistant" width="720">
 </p>
 
 <h1 align="center">RoomPilot</h1>
@@ -59,7 +59,7 @@ Standard mode reduces light-update processing by 83.4%; Low Performance Mode red
 
 ## Facebook / release artwork
 
-[German and English campaign texts and eight illustrated feature images per language](docs/marketing/README.md). Drafts for the 1.0.1 release; screenshots from the test harness and measured synthetic performance data.
+[German and English campaign texts and eight illustrated 4:5 feature images per language (1440 × 1800)](docs/marketing/README.md). Drafts for the 1.0.1 release; screenshots from the test harness and measured synthetic performance data.
 
 ## What’s new in 1.0.0
 

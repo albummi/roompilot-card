@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generate bilingual 1080x1350 Facebook campaign assets using actual harness screenshots."""
+"""Generate bilingual 1440x1800 Facebook campaign assets using actual harness screenshots."""
 from pathlib import Path
 from html import escape
 import json
+import struct
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -42,7 +43,7 @@ def main():
     try:
         with sync_playwright() as p:
             b=p.chromium.launch()
-            pg=b.new_page(viewport={"width":1080,"height":1350},device_scale_factor=1)
+            pg=b.new_page(viewport={"width":1080,"height":1350},device_scale_factor=4/3)
             for lang in ("de","en"):
                 for i,item in enumerate(CAMPAIGN,1):
                     tmp.write_text(render(item,lang,i),encoding="utf-8")
@@ -55,6 +56,7 @@ def main():
                     assert pg.locator("img").evaluate_all("els=>els.every(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=p.top-1&&r.bottom<=p.bottom+1&&r.left>=p.left-1&&r.right<=p.right+1})"),item["slug"]
                     name=f"facebook-1.0.1-{lang}-{i:02d}-{item['slug']}.png"
                     pg.screenshot(path=str(SHOTS/name))
+                    assert struct.unpack(">II",(SHOTS/name).read_bytes()[16:24])==(1440,1800),name
                     print("ok",name,flush=True)
             b.close()
     finally:

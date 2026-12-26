@@ -98,7 +98,7 @@ Gewünscht (Auftrag des Nutzers) und Stand:
 | `AGENTS.md` (diese Datei) | aktuell |
 | `AGENTS-MiniView.md` (Spezifikation der Mini-Card) | **noch zu erstellen** |
 | Doku-Website `docs/index.html` (ausführlich, mit Screenshots und Spenden-Button, GitHub Pages aus `/docs`) | aus `docs/manual.md` gebaut (`tools/build_docs.py`) |
-| Facebook-Beiträge (Deutsch und Englisch, mit Marketing-Bildern) | Entwürfe in `docs/marketing/`, Bilder mit `tools/marketing.py` |
+| Facebook-Beiträge (Deutsch und Englisch, mit Marketing-Bildern) | Entwürfe in `docs/marketing/`, Bilder mit `tools/marketing_campaign.py` |
 | Repo-Beschreibung (Kurztext für GitHub/HACS) | **noch zu schreiben** |
 
 - PayPal-Spendenlink: `https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4` (README, Doku-Website, `.github/FUNDING.yml`, Editor unten).
@@ -241,7 +241,7 @@ Standard-Tippen: Ein/Aus → `__power`; Listen-Elemente sowie Gruppen mit mehr a
 
 - `tools/harness.html`: Test-Seite mit nachgebautem Home Assistant (`ha-card`, `ha-icon`, `ha-form`, `ha-expansion-panel` stark vereinfacht, Mock-`hass`). Aufruf `?scene=<name>&theme=dark|light&lang=en|de|es|it`. Szenen: `hero`, `off`, `responsive`, `header`, `nowplaying`, `alarms`, `plain`, `dlg-*`, `flow`, `editor-*`, `marketing`.
 - `tools/test.py`: **Sammel-Testskript** (Build aktuell, Sprachdateien, Editor-Beschriftungen in 4 Sprachen, Layout/Zeile 1, Entitäten-Auswahl, Alarme, Now Playing, Dialoge, Darstellungsstile, Performance-Schutz). Beendet mit Fehlercode bei Fehlschlag. **Vor jeder Auslieferung ausführen.**
-- `tools/run.py`: erzeugt alle Screenshots (englisch) nach `docs/screenshots/` (Karte, Dialoge, Editor-Nachbau, 3 Marketing-Bilder 1200×630). `tools/marketing.py` erzeugt weitere Bilder (u. a. Lichtgruppe und Bestätigungsarten); `tools/build_docs.py` baut die Handbuch-Website. Übersicht: `docs/screenshots/README.md`.
+- `tools/run.py`: erzeugt alle Screenshots (englisch) nach `docs/screenshots/` (Karte, Dialoge, Editor-Nachbau, eine Linkvorschau 1200×630). `tools/marketing.py` erzeugt lokalisierte Schlossdialoge; `tools/manual_features.py` erzeugt Einzelfunktionsbilder; `tools/marketing_campaign.py` erzeugt ausschließlich die aktuelle zweisprachige Facebook-Kampagne (1440×1800, 4:5); `tools/build_docs.py` baut die Handbuch-Website. Übersicht: `docs/screenshots/README.md`.
 - `tools/perf_frames.py`: misst Skript-/Layout-/Style-Zeit beim Dimmen, optional mit gedrosselter CPU (`python tools/perf_frames.py 6 6`).
 - `tools/bench.py`: Performance (Erstaufbau, fremde Entität, Licht, Layout-Wechsel, Größenänderung; zählt erzwungene Layout-Lesezugriffe).
 - Funktionstests wurden als Playwright-Skripte gefahren (Layout-Zeilen, Alarm-Trigger, Entitäten-Auswahl inkl. Altkonfiguration, Dialog-Timer, Klick-Schutz, Editor-Ereignisse). Wiederholen nach Änderungen.
@@ -291,7 +291,7 @@ Standard-Tippen: Ein/Aus → `__power`; Listen-Elemente sowie Gruppen mit mehr a
 
 **Neues Element-Feld**: Schema (`elementSec`/`lookSec`), Sprachschlüssel `s.<name>` (und `h.<name>`), Laufzeit lesen, Standardwert in `itemDefaults` falls vorhanden, README und Doku ergänzen.
 
-**Release**: Version in `VERSION` und Kopfkommentar, `CHANGELOG.md`, `python tools/build.py && python tools/test.py`, Screenshots mit `tools/run.py` und `tools/marketing.py`, Handbuch mit `tools/build_docs.py`, JS und Repository-ZIP bereitstellen. Nach Nutzerfreigabe stabilen Release mit Tag `vX.Y.Z` erstellen; Workflow hängt JS an. Entwürfe für Issues, Release und Facebook in `docs/`; keine Posts ohne Freigabe. Siehe `docs/REPO-SETUP.md`.
+**Release**: Version in `VERSION` und Kopfkommentar, `CHANGELOG.md`, `python tools/build.py && python tools/test.py`, Screenshots mit `tools/run.py`, `tools/marketing.py`, `tools/manual_features.py` und `tools/marketing_campaign.py`, Handbuch mit `tools/build_docs.py`, JS und Repository-ZIP bereitstellen. Nach Nutzerfreigabe stabilen Release mit Tag `vX.Y.Z` erstellen; Workflow hängt JS an. Entwürfe für Issues, Release und Facebook in `docs/`; keine Posts ohne Freigabe. Siehe `docs/REPO-SETUP.md`.
 
 ## Documentation completeness requirement
 
@@ -300,3 +300,7 @@ Every user-facing feature must have a dedicated illustrated manual page or a dir
 ## 1.0.1 Performance
 
 Laufende Bedienung und Zustandsupdates sind wichtiger als Erstaufbau. Dependency-Map pro Karte, nur betroffene Gruppen rendern, Layout nur bei Sichtbarkeit/Textbreite/Größenänderung, geöffnete Submenüs zeilenweise aktualisieren. Verdeckte oder geschlossene Menüs dürfen keine unnötigen Updates auslösen. `low_performance_mode: true` im Editor unter Appearance: Animationen/Laufschrift reduzieren; Alarme statisch sichtbar halten, Hold-Fortschritt und sämtliche Bestätigungen/Services unverändert. Tests mit bestehendem 1.0.0-Stand vergleichen; keine Aussage über echte NSPanel-Hardware ohne Messung.
+
+## Aktuelle Release-Medien
+
+In jedem Release-Branch nur die aktuelle Facebook-Kampagne (DE/EN) und die vom aktuellen Handbuch/README benötigten Screenshots pflegen. Frühere Kampagnen bleiben in ihren jeweiligen Branches. Vor dem Löschen von Screenshots Referenzen in Manual, README, Beispieldaten und Generatoren prüfen. Keine Duplikate für unterschiedliche Social-Media-Formate; 4:5 PNG 1440×1800 für den Feed, 1200×630 nur für die Linkvorschau.
