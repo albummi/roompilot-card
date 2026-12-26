@@ -337,6 +337,36 @@ def run_browser():
         pg.evaluate("""()=>{window.__setConfirm('none');const c=window.__cards[0];c._run(c._actionFor('power','tap'),'power');}""")
         check("No confirmation switches immediately", pg.evaluate("window.__calls.length") == 4)
 
+        section("1.0.0 Vacuum and submenus")
+        v = pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass,calls=[],events=[];
+          c.addEventListener('hass-more-info',e=>events.push(e.detail.entityId));
+          const id='vacuum.roborock',second='vacuum.second',sensor='sensor.sub_live';
+          const states={...h.states,[id]:{...h.states[id],state:'cleaning',attributes:{friendly_name:'Roborock',supported_features:8192+4+8+16+32+512,battery_level:78,fan_speed:'Normal',fan_speed_list:['Normal','Strong']}},
+            [second]:{entity_id:second,state:'error',attributes:{friendly_name:'Second',battery_level:25}},
+            [sensor]:{entity_id:sensor,state:'52',attributes:{friendly_name:'Live humidity',unit_of_measurement:'%'}}};
+          let hh={...h,states,entities:{...h.entities,[second]:{area_id:'living'}},callService:(...a)=>calls.push(a)};
+          const set=(opts)=>{c.setConfig({type:'custom:roompilot-card',area:'living',...opts});c.hass=hh;};
+          set({vacuum_text_mode:'battery',vacuum_submenu:[{entity:id,active_state:'cleaning',label:'Clean',action:{action:'more-info'}},{entity:sensor}],buttons:[{icon:'mdi:gesture-tap',submenu:[{entity:sensor,action:{action:'more-info'}}]}]});
+          const auto=c._list('vacuum'),battery=c._els.vacuum.t.textContent,err=c._els.vacuum.ic.icon;
+          c._run(c._actionFor('vacuum','tap'),'vacuum');
+          const ctrl=document.querySelectorAll('[data-vacuum]').length;
+          document.querySelector('[data-vacuum][data-act=start]').click();
+          const fan=document.querySelector('[data-vac-fan]');fan.value='Strong';fan.dispatchEvent(new Event('change',{bubbles:true}));c._closeDlg();
+          const arrow=c._els.vacuum.el.querySelector('.rsc-sub-arrow');arrow.click();
+          const active=!!document.querySelector('.rsc-sub-item.active'),live=document.querySelectorAll('.rsc-sub-value')[1].textContent;
+          hh={...hh,states:{...hh.states,[sensor]:{...states[sensor],state:'61'}}};c.hass=hh;
+          const updated=document.querySelectorAll('.rsc-sub-value')[1].textContent;
+          document.querySelector('[data-sub-entry="1"]').click();
+          const closed=!c._dlg;arrow.click();arrow.click();const toggled=!c._dlg;
+          set({vacuum_source:'manual',vacuum_entities:[id],vacuum_visibility:'active'});const manual=c._list('vacuum');
+          hh={...hh,states:{...hh.states,[id]:{...states[id],state:'docked'}}};c.hass=hh;const hidden=c._els.vacuum.el.classList.contains('hidden');
+          set({vacuum_exclude:[id],vacuum_include:[second]});const included=c._list('vacuum');
+          return {auto,battery,err,ctrl,calls,active,live,updated,closed,toggled,events,manual,hidden,included};}""")
+        check("Vacuum selection, error priority, battery text", len(v["auto"]) == 2 and v["err"] == "mdi:alert-circle" and v["battery"] == "78% / 25%",str(v))
+        check("Vacuum service controls and fan", v["ctrl"] >= 5 and v["calls"][0][0:2] == ["vacuum","start"] and v["calls"][1][0:2] == ["vacuum","set_fan_speed"] and v["calls"][1][2]["fan_speed"] == "Strong",str(v))
+        check("Submenu state highlight, live values, actions and toggle", v["active"] and v["live"] == "52 %" and v["updated"] == "61 %" and v["closed"] and v["toggled"] and v["events"] == ["sensor.sub_live"],str(v))
+        check("Vacuum manual selection, active visibility, include/exclude", v["manual"] == ["vacuum.roborock"] and v["hidden"] and v["included"] == ["vacuum.second"],str(v))
+
         section("Performance-Schutz")
         pf = pg.evaluate(PERF_JS)
         check("Fremde Entität löst kein Update aus", pf["callsIrrelevant"] == 0, str(pf))

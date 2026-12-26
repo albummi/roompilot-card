@@ -1,5 +1,5 @@
 /*
- * RoomPilot v0.9.0
+ * RoomPilot v1.0.0
  * Raumkarte für Home Assistant: Licht-Balken, Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos,
  * Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme, Ein/Aus-Button und 5 freie Buttons in einem Raster.
  * Komplett über den GUI-Editor konfigurierbar. Eine Datei, keine Abhängigkeiten.
@@ -7,27 +7,27 @@
  * Inspiriert von navroom-card (smarthomebutbetter), status-card (xBourner) und button-card (RomRider).
  */
 (() => {
-  const VERSION = "0.9.0";
+  const VERSION = "1.0.0";
 
   /* ---------- Elemente ---------- */
-  const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "nowplaying", "presence"];
+  const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "nowplaying", "presence"];
   for (let i = 1; i <= 5; i++) ELS.push(`btn${i}`);
   for (let i = 1; i <= 5; i++) ELS.push(`alarm${i}`);
   ELS.push("alarmtext");
   const IDS = ELS;
   // Standard-Reihenfolge unter der Kopfzeile (Icon, Name, Ein/Aus sind fest in Zeile 1)
-  const FLOW = ["nowplaying", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "presence", "btn1", "btn2", "btn3", "btn4", "btn5", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5"];
+  const FLOW = ["nowplaying", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "presence", "btn1", "btn2", "btn3", "btn4", "btn5", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5"];
   const GROUPABLE = ["light", "temp", "humidity", "co2"];
   const SINGLE = ["media"];
   const ownEntities = (c, id) => arr(SINGLE.includes(id) ? c[`${id}_entity`] : c[`${id}_entities`] ?? (GROUPABLE.includes(id) ? c[`${id}_entity`] : undefined));
-  const LISTS = ["openings", "locks", "switches", "covers", "batteries", "offline"];
+  const LISTS = ["openings", "locks", "switches", "covers", "batteries", "offline", "vacuum"];
   const ACTIVE = ["on", "playing", "cleaning", "open", "unlocked", "heat", "cool", "home", "active", "returning"];
   const BAD = ["unavailable", "unknown"];
   // Standardwerte (der Editor zeigt sie vorausgefüllt an und speichert sie nicht)
-  const DEFMODE = { light: "value", temp: "value", humidity: "value", co2: "value", openings: "value", locks: "value", presence: "value" };
+  const DEFMODE = { vacuum: "value", light: "value", temp: "value", humidity: "value", co2: "value", openings: "value", locks: "value", presence: "value" };
   const DEFVIS = { batteries: "active", offline: "active" };
   const DEFTHR = { co2: { warn: 1000, alarm: 1500 } };
-  const WORDS = ["light", "power", "switches", "openings", "locks", "covers", "batteries", "offline", "presence"]; // Wörter für Anzahl-Texte stehen in den Sprachdateien (word.<id>.on / .off)
+  const WORDS = ["vacuum", "light", "power", "switches", "openings", "locks", "covers", "batteries", "offline", "presence"]; // Wörter für Anzahl-Texte stehen in den Sprachdateien (word.<id>.on / .off)
   const SORT_DEFAULT = { openings: "state", locks: "state", switches: "manual", covers: "manual" };
   const TRUE_V = ["on", "true", "open", "home", "playing", "unlocked", "detected", "active"];
   const FALSE_V = ["off", "false", "closed", "not_home", "locked", "clear", "idle", "inactive"];
@@ -199,6 +199,12 @@
     .cell.name ha-icon{display:none}
     .cell.name .t{font-size:var(--nsize);font-weight:600;overflow:hidden;text-overflow:ellipsis}
     .cell.hidden{display:none}
+    .cell.has-submenu{padding-right:2px;gap:2px}
+    .rsc-sub-arrow{flex:0 0 36px;min-width:0;height:100%;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);font-size:23px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0}
+    .cell.has-submenu .t{flex:1;min-width:0}
+    .cell.has-submenu.name{justify-self:stretch}
+    .cell.has-submenu.power{gap:2px}
+    .cell.has-submenu .rsc-sub-arrow[aria-expanded=true]{transform:rotate(180deg)}
     .cell.plain{background:none;justify-content:flex-start;padding:0 4px}
     .cell.plain .t{font-size:13px;font-weight:600}
     .cell.power{background:none;padding:0;gap:8px;justify-content:flex-end;overflow:visible;pointer-events:none}
@@ -244,6 +250,10 @@
     .rsc-cv ha-icon{--mdc-icon-size:18px;display:flex}
     .rsc-bar{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
     .rsc-e{padding:12px 2px;color:var(--secondary-text-color,#777)}
+    .rsc-sub-item{display:flex;align-items:center;width:100%;min-height:48px;gap:10px;padding:8px 10px;margin:6px 0;border-radius:12px;border:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);text-align:left;cursor:pointer;font:inherit}
+    .rsc-sub-item ha-icon{color:var(--sub-c);flex:none}.rsc-sub-item.active{border-color:var(--sub-c);background:color-mix(in srgb,var(--sub-c) 15%,transparent)}
+    .rsc-sub-label{flex:1;overflow-wrap:anywhere;min-width:0}.rsc-sub-value{color:var(--secondary-text-color);font-size:13px;text-align:right;max-width:45%;overflow-wrap:anywhere}
+    .rsc-vac-row{padding:6px 0 14px;border-bottom:1px solid var(--divider-color,#8883)}.rsc-vac-controls{display:flex;flex-wrap:wrap;gap:6px}.rsc-vac-controls button{display:flex;align-items:center;gap:5px;min-height:44px}.rsc-vac-controls ha-icon{--mdc-icon-size:18px}.rsc-vac-fan{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.rsc-vac-fan select{min-height:42px;max-width:65%;color:inherit;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#8886);border-radius:8px;padding:6px}
     .rsc-light-row{padding:4px 0;border-bottom:1px solid var(--divider-color,#8883)}
     .rsc-light-row .rsc-r{border:0}
     .rsc-light-all{position:sticky;top:-14px;background:var(--card-background-color,#fff);z-index:1}
@@ -312,6 +322,7 @@
     setConfig(config) {
       if (!config) throw new Error(t("rt.invalid"));
       this._cancelPowerHold?.();
+      this._closeDlg();
       this._cfg = this._normalize(config);
       this._build();
       this._force = true;
@@ -387,6 +398,7 @@
           this._bind(el.querySelector(".pbtn"), "power");
           bindGestures(el.querySelector(".t"), { tap: () => this._openDlg("power") });
         } else if (id !== "name" && id !== "alarmtext") this._bind(el, id);
+        if (this._submenu(id).length) this._attachSubmenu(el, id);
       });
       this._bind(this._bar, "bar");
       this._lk = null;
@@ -494,6 +506,25 @@
       return [...o, ...FLOW.filter((id) => !o.includes(id))];
     }
 
+    _submenu(id) {
+      return arr(this._cfg?.[`${id}_submenu`]).filter(e => e && typeof e === "object").slice(0, 5);
+    }
+
+    _attachSubmenu(el, id) {
+      el.classList.add("has-submenu");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "rsc-sub-arrow";
+      button.dataset.submenu = id;
+      button.setAttribute("aria-label", t("rt.submenu"));
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-expanded", "false");
+      button.innerHTML = `<span aria-hidden="true">⌄</span>`;
+      for (const ev of ["pointerdown", "pointerup", "pointercancel", "dblclick"]) button.addEventListener(ev, e => e.stopPropagation());
+      button.addEventListener("click", e => { e.stopPropagation(); this._openSubmenu(id); });
+      el.appendChild(button);
+    }
+
     _spec(id, hasText) {
       const c = this._cfg;
       const cols = this._cols;
@@ -506,6 +537,7 @@
         s = Math.min(2, cols);
         rs = 2;
       }
+      if (this._submenu(id).length && !["nowplaying","alarmtext"].includes(id)) s = Math.min(cols, Math.max(2, s + 1));
       return { s, rs };
     }
 
@@ -515,7 +547,7 @@
 
     _nameColumns(name, max, stretch) {
       if (max < 1) return 0;
-      if (this._nameMode() === "fixed") return clamp(Math.round(num(this._cfg.name_span, 3)), 1, max);
+      if (this._nameMode() === "fixed") return clamp(Math.round(num(this._cfg.name_span, 3)) + (this._submenu("name").length ? 1 : 0), 1, max);
       if (!this._nameCanvas) this._nameCanvas = document.createElement("canvas").getContext("2d");
       if (!this._nameFont) {
         const st = getComputedStyle(this._els.name.t);
@@ -525,7 +557,7 @@
       const gap = num(this._cfg.gap_x, num(this._cfg.gap, 6));
       const available = Math.max(1, (this._w || 0) - 2 * this._pad() - (this._cols - 1) * gap);
       const width = this._w > 0 && (stretch || this._colw() <= 0) ? available / this._cols : Math.max(1, this._colw() || 44);
-      return clamp(Math.ceil((this._nameCanvas.measureText(name).width + 8 + gap) / (width + gap)), 1, max);
+      return clamp(Math.ceil((this._nameCanvas.measureText(name).width + 8 + gap + (this._submenu("name").length ? 40 : 0)) / (width + gap)), 1, max);
     }
 
     _layout() {
@@ -562,19 +594,20 @@
       const specs = {};
       seq.forEach((id) => (specs[id] = this._spec(id, !!txtOf(id))));
       // Zeile 1: Raum-Icon, Name, gewählte Icons (Ausrichtung einstellbar), Ein/Aus-Button
-      if (isV("icon")) put("icon", 1, 1, 1, 1);
+      if (isV("icon")) put("icon", 1, 1, this._submenu("icon").length ? Math.min(cols,2) : 1, 1);
       let powerCol = cols + 1;
       if (isV("power")) {
-        const ps = Math.min(this._spec("power", !!txtOf("power")).s, Math.max(1, cols - (isV("icon") ? 1 : 0)));
+        const ps = Math.min(this._spec("power", !!txtOf("power")).s, Math.max(1, cols - (pos.icon?.s || 0)));
         if (fits(1, cols - ps + 1, ps, 1)) {
           put("power", 1, cols - ps + 1, ps, 1);
           powerCol = cols - ps + 1;
         } else {
-          const [r, c0] = slot(2, 1, 1);
-          put("power", r, c0, 1, 1);
+          const span = Math.min(cols, this._spec("power", !!txtOf("power")).s);
+          const [r, c0] = slot(2, span, 1);
+          put("power", r, c0, span, 1);
         }
       }
-      const midStart = isV("icon") && pos.icon ? 2 : 1;
+      const midStart = pos.icon ? pos.icon.s + 1 : 1;
       const midEnd = powerCol - 1;
       const M = midEnd - midStart + 1;
       const nameV = isV("name");
@@ -716,6 +749,7 @@
         humidity: [...main.filter((i) => dom(i) === "sensor" && dc(i) === "humidity"), ...climate.filter((i) => S[i].attributes.current_humidity != null)],
         co2: main.filter((i) => dom(i) === "sensor" && dc(i) === "carbon_dioxide"),
         media: main.filter((i) => dom(i) === "media_player"),
+        vacuum: main.filter((i) => dom(i) === "vacuum"),
         openings: main.filter((i) => dom(i) === "binary_sensor" && ["door", "window", "opening", "garage_door"].includes(dc(i))),
         locks: main.filter((i) => dom(i) === "lock"),
         switches: main.filter((i) => dom(i) === "switch"),
@@ -779,6 +813,7 @@
       [...LISTS, "presence"].forEach((k) => this._list(k).forEach((i) => set.add(i)));
       Object.values(this._disc.devices || {}).forEach((l) => l.forEach((i) => set.add(i)));
       IDS.forEach((id) => {
+        this._submenu(id).forEach(entry => { if (entry.entity) set.add(entry.entity); });
         ["entity", "text_entity"].forEach((s) => {
           const e = c[`${id}_${s}`];
           if (e) set.add(e);
@@ -807,10 +842,10 @@
       return null;
     }
 
-    _run(a, id) {
+    _run(a, id, entityOverride) {
       if (!a || a.action === "none") return;
       const h = this._hass;
-      const ent = a.entity || a.entity_id || this._entOf(id);
+      const ent = a.entity || a.entity_id || (entityOverride !== undefined ? entityOverride : this._entOf(id));
       switch (a.action) {
         case "__power": {
           const ids = this._powerIds();
@@ -893,6 +928,21 @@
       return Number.isFinite(n) ? `${n.toFixed(id === "temp" ? 1 : 0).replace(/\.0$/, "")}${unit ? (unit === "°C" || unit === "%" ? "" : " ") + unit : ""}` : "–";
     }
 
+    _vacuumInfo(st) {
+      const state = st.state;
+      const styles = {
+        cleaning:["mdi:robot-vacuum",INFO], returning:["mdi:home-import-outline",INFO],
+        docked:["mdi:robot-vacuum-off",OK], paused:["mdi:pause-circle",WARN],
+        idle:["mdi:robot-vacuum",DIM], error:["mdi:alert-circle",ERR]
+      };
+      const [icon,color] = styles[state] || ["mdi:robot-vacuum", BAD.includes(state) ? WARN : DIM];
+      const battery = num(st.attributes?.battery_level, NaN);
+      const features = st.attributes?.supported_features;
+      return { icon,color,active:["cleaning","returning","error"].includes(state),battery:Number.isFinite(battery) ? clamp(battery,0,100) : null,
+        fan:st.attributes?.fan_speed, fans:arr(st.attributes?.fan_speed_list), features, unavailable:BAD.includes(state),
+        value:styles[state] ? t("vac."+state) : BAD.includes(state) ? t("rt.unavailable") : this._fmt(st) };
+    }
+
     _collect(kind) {
       const h = this._hass;
       const S = h.states;
@@ -944,6 +994,7 @@
           items.push({ ...base, unavail, level, active: unavail || low, icon: battIcon(level, unavail), color: unavail ? WARN : low ? ERR : OK });
           return;
         }
+        if (kind === "vacuum") { items.push({ ...base, ...this._vacuumInfo(s) }); return; }
         if (kind === "light") {
           const active = st === "on";
           items.push({ ...base, active, icon: active ? "mdi:lightbulb" : "mdi:lightbulb-outline", color: active ? this._accent : DIM, dimmable: this._dimmable(s), unavailable: BAD.includes(st), brightness: active ? this._lightInfo([id]).brightness : 0 });
@@ -1054,6 +1105,10 @@
       switch (mode) {
         case "value":
           return value || "";
+        case "battery":
+          return id === "vacuum" ? info?.batteryText || "–" : value || "";
+        case "fan":
+          return id === "vacuum" ? info?.fanText || "–" : value || "";
         case "title": {
           const e = this._entOf(id);
           return (e && S[e]?.attributes?.friendly_name) || "";
@@ -1278,6 +1333,18 @@
         }
       }
 
+      /* Saugroboter: Fehler > Reinigung > Rückkehr > Pause > Station > Leerlauf. */
+      {
+        const col = this._collect("vacuum");
+        const priority = ["error","cleaning","returning","paused","docked","idle"];
+        const best = priority.map(st => col.items.find(i => i.state === st)).find(Boolean) || col.items[0];
+        if (this._show("vacuum", !!best, col.active > 0)) {
+          const batteryText = col.items.filter(i => i.battery != null).map(i => `${Math.round(i.battery)}%`).join(" / ");
+          const fanText = [...new Set(col.items.map(i => i.fan).filter(v => v != null && v !== ""))].join(" / ");
+          this._set("vacuum",best.icon,best.value,best.color,NaN,{...col,batteryText,fanText});
+        }
+      }
+
       /* Mediaplayer */
       const me = this._ent("media");
       const ms = me ? S[me] : undefined;
@@ -1360,6 +1427,34 @@
       const sec = num(this._cfg.dialog_timeout, 0);
       if (sec > 0) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
     }
+    _openSubmenu(id) {
+      if (this._dlg?.kind === "submenu" && this._dlg.owner === id) return this._closeDlg();
+      this._closeDlg();
+      if (!this._submenu(id).length) return;
+      this._dlg = { kind:"submenu", owner:id };
+      this._els[id]?.el.querySelector(".rsc-sub-arrow")?.setAttribute("aria-expanded","true");
+      this._openedAt = Date.now();
+      this._armTimer();
+      this._renderDlg();
+    }
+    _submenuTitle(id) {
+      if (/^btn\\d$/.test(id)) return t("ed.button_n",{n:id.slice(3)});
+      if (/^alarm\\d$/.test(id)) return t("ed.alarm_n",{n:id.slice(5)});
+      if (id === "icon") return t("sec.roomicon");
+      if (id === "name") return t("f.name");
+      if (id === "alarmtext") return t("sec.alarms");
+      if (id === "nowplaying") return t("order.nowplaying");
+      return t(`el.${id}`);
+    }
+    _submenuBody(id) {
+      return this._submenu(id).map((entry,i) => {
+        const st = this._hass.states[entry.entity];
+        const active = !!st && !BAD.includes(st.state) && (entry.active_state != null && entry.active_state !== "" ? String(st.state) === String(entry.active_state) : ACTIVE.includes(st.state));
+        const label = entry.label || st?.attributes?.friendly_name || entry.entity || t("ed.submenu_n",{n:i+1});
+        const color = active ? cssColor(entry.color) || INFO : DIM;
+        return `<button class="rsc-sub-item${active ? " active" : ""}" data-sub-entry="${i}" style="--sub-c:${esc(color)}"><ha-icon icon="${esc(entry.icon || st?.attributes?.icon || "mdi:gesture-tap")}"></ha-icon><span class="rsc-sub-label">${esc(label)}</span>${st ? `<span class="rsc-sub-value">${esc(this._fmt(st))}</span>` : ""}</button>`;
+      }).join("");
+    }
     _openDlg(kind) {
       this._dlg = { kind };
       this._openedAt = Date.now();
@@ -1374,6 +1469,7 @@
     }
     _closeDlg() {
       clearTimeout(this._dlgTimer);
+      if (this._dlg?.kind === "submenu") this._els[this._dlg.owner]?.el.querySelector(".rsc-sub-arrow")?.setAttribute("aria-expanded","false");
       if (this._dlgEl) this._dlgEl.remove();
       this._dlgEl = null;
       this._draggingLight = false;
@@ -1456,7 +1552,12 @@
       const ic = `<ha-icon icon="${esc(it.icon)}" style="color:${it.color}"></ha-icon>`;
       let right = "";
       let sub = "";
-      if (kind === "light") {
+      if (kind === "vacuum") {
+        const actions = [["start",8192,"mdi:play"],["pause",4,"mdi:pause"],["stop",8,"mdi:stop"],["return_to_base",16,"mdi:home"],["locate",512,"mdi:map-marker"]];
+        const buttons = actions.filter(([,flag]) => it.features == null || (Number(it.features) & flag)).map(([act,,icon]) => `<button class="rsc-b" data-vacuum="${id}" data-act="${act}" ${it.unavailable ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${esc(t("vac."+act))}</button>`).join("");
+        const fan = it.fans.length && !it.unavailable && (it.features == null || (Number(it.features)&32)) ? `<label class="rsc-vac-fan">${esc(t("vac.fan"))}<select data-vac-fan="${id}">${it.fans.map(v => `<option value="${esc(v)}"${v===it.fan?" selected":""}>${esc(v)}</option>`).join("")}</select></label>` : "";
+        return `<div class="rsc-vac-row"><div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}<div class="rsc-s">${esc(it.value)}${it.battery == null ? "" : " · "+esc(t("vac.battery"))+" "+Math.round(it.battery)+"%"}</div></div></div><div class="rsc-vac-controls">${buttons}</div>${fan}</div>`;
+      } else if (kind === "light") {
         right = `<button class="rsc-b${it.active ? " on" : ""}" data-light-toggle="${id}" ${it.unavailable ? "disabled" : ""}>${esc(it.unavailable ? t("rt.unavailable") : it.active ? t("rt.on") : t("rt.off"))}</button>`;
         if (it.dimmable && !it.unavailable) sub = `<label class="rsc-dim"><span>${esc(t("rt.brightness"))}</span><input type="range" min="1" max="100" value="${Math.max(1,it.brightness)}" data-light-level="${id}" aria-label="${esc(t("rt.brightness"))}"><span>${it.brightness}%</span></label>`;
       } else if (GROUPABLE.includes(kind)) right = `<div class="rsc-s">${esc(it.value)}</div>`;
@@ -1478,7 +1579,10 @@
       if (!d || !this._hass || this._draggingLight) return;
       let title;
       let body;
-      if (d.kind === "confirm") {
+      if (d.kind === "submenu") {
+        title = this._submenuTitle(d.owner);
+        body = this._submenuBody(d.owner) || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
+      } else if (d.kind === "confirm") {
         title = t("rt.confirm_title");
         body = `<div class="rsc-e">${esc(d.text)}</div>`;
         if (d.mode === "slide") {
@@ -1507,6 +1611,18 @@
           if (e.target === ov || e.target.closest(".rsc-x") || e.target.closest("[data-cancel]")) return this._closeDlg();
           const ok = e.target.closest("[data-ok]");
           if (ok) return this._confirmNow();
+          const entry = e.target.closest("[data-sub-entry]");
+          if (entry && this._dlg?.kind === "submenu") {
+            const owner = this._dlg.owner, item = this._submenu(owner)[Number(entry.dataset.subEntry)];
+            this._closeDlg();
+            if (item) this._run(item.action || (item.entity ? {action:"more-info"} : null), owner, item.entity || null);
+            return;
+          }
+          const vac = e.target.closest("[data-vacuum]");
+          if (vac && !vac.disabled && this._dlg?.kind === "vacuum") {
+            if (["start","pause","stop","return_to_base","locate"].includes(vac.dataset.act)) h.callService("vacuum",vac.dataset.act,{entity_id:vac.dataset.vacuum});
+            return;
+          }
           const pin = e.target.closest("[data-pin]");
           if (pin) return this._pinKey(pin.dataset.pin);
           const more = e.target.closest("[data-more]");
@@ -1542,6 +1658,10 @@
           if (e.target.matches("[data-light-level]")) e.target.nextElementSibling.textContent = e.target.value + "%";
         });
         ov.addEventListener("change", e => {
+          if (e.target.matches("[data-vac-fan]") && this._dlg?.kind === "vacuum") {
+            this._hass.callService("vacuum","set_fan_speed",{entity_id:e.target.dataset.vacFan,fan_speed:e.target.value});
+            this._armTimer(); return;
+          }
           if (!e.target.matches("[data-light-level]")) return;
           const id = e.target.dataset.lightLevel;
           this._hass.callService("light", "turn_on", { entity_id: id ? [id] : this._list("light"), brightness_pct: Number(e.target.value) });
@@ -1564,6 +1684,15 @@
       this._dlgHtml = html;
       const np = this._dlgEl.querySelector(".rsc-p");
       if (np && keep) np.scrollTop = keep;
+      this._dlgEl.classList.toggle("rsc-sub-overlay",d.kind === "submenu");
+      if (d.kind === "submenu" && np) {
+        const anchor=this._els[d.owner]?.el.getBoundingClientRect();
+        if (anchor && window.innerWidth > 480) {
+          np.style.position="absolute";
+          np.style.left=Math.max(12,Math.min(anchor.left,window.innerWidth-np.offsetWidth-12))+"px";
+          np.style.top=Math.max(12,Math.min(anchor.bottom+6,window.innerHeight-np.offsetHeight-12))+"px";
+        }
+      }
       if (d.mode === "slide") this._bindSlide(np);
       if (d.mode === "code") np?.focus({preventScroll:true});
     }
@@ -1573,12 +1702,12 @@
   /* Editor                                                                  */
   /* ====================================================================== */
   const DONATE_URL = "https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4";
-  const MAIN_IDS = ["power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "presence"];
+  const MAIN_IDS = ["power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "presence"];
   const ICON_OF = {
     light: "mdi:lightbulb", power: "mdi:power", temp: "mdi:thermometer", humidity: "mdi:water-percent", co2: "mdi:molecule-co2",
     openings: "mdi:window-open-variant", locks: "mdi:lock", switches: "mdi:toggle-switch", covers: "mdi:window-shutter",
     batteries: "mdi:battery-alert", offline: "mdi:wifi-off", media: "mdi:play-circle", nowplaying: "mdi:play-circle-outline",
-    presence: "mdi:account",
+    presence: "mdi:account", vacuum: "mdi:robot-vacuum",
   };
   const ALARM_ICON_SHOWS = ["icon", "icon_big", "card_icon"];
 
@@ -1589,6 +1718,7 @@
     let v;
     if (kind === "alarm" && (v = find(`a.${name}`))) return v;
     if (kind === "btn" && (v = find(`b.${name}`))) return v;
+    if (kind === "submenu" && (v = find(`sub.${name}`))) return v;
     if ((v = find(`f.${name}`))) return v;
     for (const id of [...IDS, "bar"]) {
       if (name.startsWith(`${id}_`) && (v = find(`s.${name.slice(id.length + 1)}`))) return v;
@@ -1674,6 +1804,7 @@
     const disp = data[`${p}display`] || (DEFMODE[id] ? "icon_text" : "icon");
     const mode = data[`${p}text_mode`] || "value";
     const modes = opt("mode", ["value", "title", "entity", "manual"]);
+    if (id === "vacuum") modes.push(...opt("mode", ["battery","fan"]));
     if (WORDS.includes(id)) modes.push(...opt("mode", ["count_of", "count_on", "count_off"]));
     const f = [{ name: `${p}display`, selector: dd(opt("disp", ["icon", "icon_text", "text", "text_plain", "icon_text_plain"])) }];
     if (disp !== "icon") {
@@ -1743,6 +1874,7 @@
     s.push(elementSec("covers", "mdi:window-shutter", [...entityFields("covers", d, { multi: true, doms: "cover" }), sortField("covers")], d));
     s.push(elementSec("batteries", "mdi:battery-alert", [...entityFields("batteries", d, { multi: true, doms: ["sensor", "binary_sensor"] }), { name: "batteries_limit", selector: num0(1, 100) }], d));
     s.push(elementSec("offline", "mdi:wifi-off", entityFields("offline", d, { multi: true }), d));
+    s.push(elementSec("vacuum","mdi:robot-vacuum",entityFields("vacuum",d,{multi:true,doms:"vacuum"}),d));
     s.push(
       elementSec(
         "media",
@@ -1999,8 +2131,10 @@
       this._pBtn = this._panel(t("sec.buttons"), "mdi:gesture-tap-button");
       this._pAlarm = this._panel(t("sec.alarms"), "mdi:alert-outline");
       this._pOrder = this._panel(t("sec.order"), "mdi:sort");
+      this._pSub = this._panel(t("sec.submenus"), "mdi:chevron-down");
       this.appendChild(this._pBtn.el);
       this.appendChild(this._pAlarm.el);
+      this.appendChild(this._pSub.el);
       this.appendChild(this._pOrder.el);
 
       this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: () => "" });
@@ -2016,6 +2150,7 @@
 
       this._renderList("buttons");
       this._renderList("alarms");
+      this._renderSubmenus();
       this._renderOrder();
     }
 
@@ -2024,7 +2159,39 @@
       this._design._refresh();
       this._renderList("buttons");
       this._renderList("alarms");
+      this._renderSubmenus();
       this._renderOrder();
+    }
+
+    _renderSubmenus() {
+      this._pSub.body.innerHTML = "";
+      this._itemForms = this._itemForms.filter(f => f._list !== "main-submenus");
+      for (const id of ["icon","name",...MAIN_IDS,"nowplaying","alarmtext"]) {
+        const label = id === "icon" ? t("sec.roomicon") : id === "name" ? t("f.name") : id === "nowplaying" ? t("order.nowplaying") : id === "alarmtext" ? t("sec.alarms") : t(`el.${id}`);
+        const sub = this._panel(label,ICON_OF[id] || "mdi:chevron-down");
+        this._renderSubmenuList(sub.body,()=>arr(this._cfg[`${id}_submenu`]),items=>{const next={...this._cfg}; if(items.length) next[`${id}_submenu`]=items; else delete next[`${id}_submenu`];this._cfg=next;},"main-submenus");
+        this._pSub.body.appendChild(sub.el);
+      }
+    }
+    _renderSubmenuList(body,get,set,scope) {
+      const render = () => {
+        const old = [...body.querySelectorAll("ha-form")];
+        this._itemForms = this._itemForms.filter(f=>!old.includes(f));
+        body.innerHTML="";
+        const list=get().slice(0,5);
+        list.forEach((item,i)=>{
+          const sub=this._panel(t("ed.submenu_n",{n:i+1}),"mdi:gesture-tap-button");
+          const form=this._mkForm({schema:()=>[
+            {name:"icon",selector:{icon:{}}},{name:"label",selector:{text:{}}},{name:"entity",selector:ent()},
+            {name:"active_state",selector:{text:{}}},{name:"color",selector:{ui_color:{}}},{name:"action",selector:{ui_action:{}}}
+          ],kind:"submenu",defaults:{},get:()=>get()[i]||{},set:n=>{const items=get().slice(0,5);items[i]=n;set(items);},sig:()=>""});
+          form._list=scope;this._itemForms.push(form);sub.body.appendChild(form);
+          sub.body.appendChild(this._btn(t("ed.del_submenu"),()=>{const items=get().slice(0,5);items.splice(i,1);set(items);this._emit();render();},"del"));
+          body.appendChild(sub.el);
+        });
+        const add=this._btn(t("ed.add_submenu"),()=>{const items=get().slice(0,5);if(items.length>=5)return;items.push({icon:"mdi:gesture-tap"});set(items);this._emit();render();});
+        add.disabled=list.length>=5;body.appendChild(add);
+      };render();
     }
 
     /* ---------- Listen: Zusatz-Buttons und Alarme (max. 5, aufklappbar, mit Hinzufügen) ---------- */
@@ -2058,6 +2225,11 @@
         form._list = key;
         this._itemForms.push(form);
         sub.body.appendChild(form);
+        const subPanel=this._panel(t("sec.submenus"),"mdi:chevron-down");
+        this._renderSubmenuList(subPanel.body,()=>arr(arr(this._cfg[key])[i]?.submenu),items=>{
+          const l=[...arr(this._cfg[key])], next={...l[i]};if(items.length)next.submenu=items;else delete next.submenu;l[i]=next;this._cfg={...this._cfg,[key]:l};
+        },key);
+        sub.body.appendChild(subPanel.el);
         sub.body.appendChild(
           this._btn(t(isBtn ? "ed.del_button" : "ed.del_alarm"), () => {
             const l = [...arr(this._cfg[key])];
