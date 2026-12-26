@@ -197,6 +197,10 @@ alarms:
 
 Every option is listed in the [configuration reference](#configuration-reference); all screenshots are explained in [`docs/screenshots/README.md`](docs/screenshots/README.md).
 
+## Complete illustrated manual
+
+[Development manual (1.0.0)](https://albummi.github.io/roompilot-card/preview/) · [Stable 0.8.0](https://albummi.github.io/roompilot-card/?version=stable). Every feature has a page with YAML, focused card screenshots and, where applicable, an interaction or editor screenshot. Key pages: [automatic grouping and averages](https://albummi.github.io/roompilot-card/preview/#auto-grouping-and-averages), [display a value and open a different entity](https://albummi.github.io/roompilot-card/preview/#display-value-open-other-entity), [power confirmations](https://albummi.github.io/roompilot-card/preview/#onoff-button), [vacuum](https://albummi.github.io/roompilot-card/preview/#robot-vacuums), [submenus](https://albummi.github.io/roompilot-card/preview/#submenus), [field index](https://albummi.github.io/roompilot-card/preview/#configuration-field-index).
+
 ## Configuration reference
 
 All options can be set in the visual editor. In YAML, element options use the pattern `<element>_<option>`. Elements: `power`, `light`, `temp`, `humidity`, `co2`, `openings` (windows/doors), `locks`, `switches`, `covers`, `batteries`, `offline`, `vacuum`, `media`, `presence`.
@@ -309,7 +313,7 @@ See the [full manual](docs/manual.md) for individual examples of all supported e
 
 | Option | Description |
 |---|---|
-| `layout_order` | List of element ids in the order they are placed (set by drag and drop in the editor). Ids: `nowplaying`, `light`, `temp`, `humidity`, `co2`, `openings`, `locks`, `switches`, `covers`, `batteries`, `offline`, `media`, `presence`, `btn1` to `btn5`, `alarm1` to `alarm5`. |
+| `layout_order` | List of element ids in the order they are placed (set by drag and drop in the editor). Ids: `nowplaying`, `light`, `temp`, `humidity`, `co2`, `openings`, `locks`, `switches`, `covers`, `batteries`, `offline`, `vacuum`, `media`, `presence`, `btn1` to `btn5`, `alarm1` to `alarm5`. |
 | `layout_rows` | Map of element id to row, for example `{temp: 1, nowplaying: 2}`. Row 1 sits between the name and the On/Off button, other rows start at 2. Not listed = automatic. |
 
 ### Appearance

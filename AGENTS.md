@@ -292,3 +292,7 @@ Standard-Tippen: Ein/Aus → `__power`; Listen-Elemente sowie Gruppen mit mehr a
 **Neues Element-Feld**: Schema (`elementSec`/`lookSec`), Sprachschlüssel `s.<name>` (und `h.<name>`), Laufzeit lesen, Standardwert in `itemDefaults` falls vorhanden, README und Doku ergänzen.
 
 **Release**: Version in `VERSION` und Kopfkommentar, `CHANGELOG.md`, `python tools/build.py && python tools/test.py`, Screenshots mit `tools/run.py` und `tools/marketing.py`, Handbuch mit `tools/build_docs.py`, JS und Repository-ZIP bereitstellen. Nach Nutzerfreigabe stabilen Release mit Tag `vX.Y.Z` erstellen; Workflow hängt JS an. Entwürfe für Issues, Release und Facebook in `docs/`; keine Posts ohne Freigabe. Siehe `docs/REPO-SETUP.md`.
+
+## Documentation completeness requirement
+
+Every user-facing feature must have a dedicated illustrated manual page or a directly linked configuration page, with behavior, complete YAML and a screenshot. Maintain docs/feature-examples.json, generate focused screenshots using tools/manual_features.py, and run tools/test_docs.py. Explicitly document independent display source/text entity/action target, auto light groups vs first-sensor-plus-include averaging, all power confirmation modes, vacuum states and supported controls, and all submenu entry fields. Publish development documentation as a clearly versioned preview, not as the stable release.

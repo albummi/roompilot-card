@@ -6,6 +6,13 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parent.parent
 examples=json.loads((ROOT/"docs/feature-examples.json").read_text())
 manual=(ROOT/"docs/manual.md").read_text()
+source=(ROOT/"src/roompilot-card.src.js").read_text()
+for start,end in [("function mainSchema","const mainSig"),("function designSchema","function schemaKeys"),("function buttonSchema","const buttonSig"),("function alarmSchema","const alarmSig")]:
+    body=source.split(start,1)[1].split(end,1)[0]
+    for key in re.findall(r'name:\s*"([a-z][a-z0-9_]*)"',body):
+        assert key in manual, "Undocumented editor field: "+key
+for key in ["_source","_include","_exclude","_entity","_entities","_visibility","_display","_text_mode","_text_entity","_text","_span","_sort","_tap_action","_double_tap_action","_hold_action","_submenu","active_state","navigation_replace","service_data"]:
+    assert key in manual, "Undocumented dynamic or action field: "+key
 for block in re.findall(r"```yaml\n(.*?)\n```",manual,re.S):
     config=yaml.safe_load(block)
     assert isinstance(config,dict) and config.get("type")=="custom:roompilot-card", block
