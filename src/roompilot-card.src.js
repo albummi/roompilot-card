@@ -358,6 +358,7 @@
       });
       this._bind(this._bar, "bar");
       this._lk = null;
+      this._nameFont = null;
       this._built = true;
       if (this.isConnected && this._ro) {
         this._ro.disconnect();
@@ -428,12 +429,31 @@
       return { s, rs };
     }
 
+    _nameMode() {
+      return this._cfg.name_width || (this._cfg.name_span != null ? "fixed" : "auto");
+    }
+
+    _nameColumns(name, max) {
+      if (max < 1) return 0;
+      if (this._nameMode() === "fixed") return clamp(Math.round(num(this._cfg.name_span, 3)), 1, max);
+      if (!this._nameCanvas) this._nameCanvas = document.createElement("canvas").getContext("2d");
+      if (!this._nameFont) {
+        const st = getComputedStyle(this._els.name.t);
+        this._nameFont = `600 ${num(this._cfg.name_size, 15)}px ${st.fontFamily || "sans-serif"}`;
+      }
+      this._nameCanvas.font = this._nameFont;
+      const gap = num(this._cfg.gap_x, num(this._cfg.gap, 6));
+      const available = Math.max(1, (this._w || 0) - 2 * this._pad() - (this._cols - 1) * gap);
+      const width = this._colw() > 0 ? this._colw() : available / this._cols;
+      return clamp(Math.ceil((this._nameCanvas.measureText(name).width + 8 + gap) / (width + gap)), 1, max);
+    }
+
     _layout() {
       this._cols = this._calcCols();
       const cols = this._cols;
       const vis = IDS.filter((id) => !this._els[id].el.classList.contains("hidden"));
       const txtOf = (id) => (this._els[id].mq || this._els[id].t).textContent;
-      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",");
+      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",") + "|" + txtOf("name");
       if (key === this._lk) return;
       this._lk = key;
       const isV = (id) => vis.includes(id);
@@ -481,22 +501,23 @@
       const npIn = hdr.includes("nowplaying");
       const fitted = [];
       let k = 0;
-      const avail = M - (nameV ? 1 : 0) - (npIn ? 1 : 0);
+      const nameNeed = nameV ? this._nameColumns(txtOf("name"), M) : 0;
+      const avail = M - nameNeed - (npIn && M > nameNeed ? 1 : 0);
       hdr
         .filter((id) => id !== "nowplaying")
         .forEach((id) => {
-          const s = Math.min(specs[id].s, Math.max(1, avail));
+          const s = specs[id].s;
           if (avail > 0 && k + s <= avail) {
             fitted.push(id);
             k += s;
             specs[id].s = s;
           }
         });
-      const npFit = npIn && M - (nameV ? 1 : 0) - k >= 1;
+      const npFit = npIn && M - nameNeed - k >= 1;
       let n = 0;
       if (nameV) {
         if (M >= 1) {
-          n = !fitted.length && !npFit ? M : clamp(Math.round(num(this._cfg.name_span, 3)), 1, M - k - (npFit ? 1 : 0));
+          n = nameNeed;
           put("name", 1, midStart, n, 1);
         } else {
           const w = Math.min(3, cols);
@@ -654,7 +675,7 @@
       if (id === "bar" || id === "icon" || id === "name") return this._ent("light");
       if (id === "power") return this._powerIds()[0];
       if (id === "nowplaying") return this._ent("media");
-      if (id.startsWith("alarm")) return this._cfg[`${id}_entity`];
+      if (id.startsWith("alarm") || /^btn\d$/.test(id)) return this._cfg[`${id}_entity`];
       if (LISTS.includes(id) || id === "presence") return this._list(id)[0];
       return this._ent(id);
     }
@@ -1369,6 +1390,7 @@
   // Ältere Konfigurationen mit gewählten Entitäten ohne Angabe werden als "manuell" angezeigt
   function legacyOverlay(cfg) {
     const o = {};
+    if (!cfg.name_width && cfg.name_span != null) o.name_width = "fixed";
     MAIN_IDS.forEach((id) => {
       if (cfg[`${id}_source`]) return;
       const own = SINGLE.includes(id) ? arr(cfg[`${id}_entity`]) : arr(cfg[`${id}_entities`]);
@@ -1397,6 +1419,8 @@
     d.media_nowplaying_label = t("rt.nowplaying_label");
     d.dialog_timeout = 0;
     d.header_align = "right";
+    d.name_width = "auto";
+    d.name_span = 3;
     return d;
   }
   const designDefaults = () => ({ grid_align: "start" });
@@ -1446,7 +1470,8 @@
           { name: "area", selector: { area: {} } },
           { name: "name", selector: { text: {} } },
           { name: "name_hide", selector: { boolean: {} } },
-          { name: "name_span", selector: num0(1, 12) },
+          { name: "name_width", selector: dd(opt("namew", ["auto", "fixed"])) },
+          ...(d.name_width === "fixed" ? [{ name: "name_span", selector: num0(1, 12) }] : []),
           { name: "icon", selector: { icon: {} } },
           { name: "icon_hide", selector: { boolean: {} } },
           { name: "header_align", selector: dd(opt("align", ["left", "center", "right"])) },
@@ -1493,7 +1518,7 @@
   }
   const mainSig = (d) => {
     const o = legacyOverlay(d);
-    return MAIN_IDS.map((id) => `${d[`${id}_display`] || ""}.${d[`${id}_text_mode`] || ""}.${d[`${id}_source`] || o[`${id}_source`] || ""}`).join("|") + `|${d.media_nowplaying ? 1 : 0}`;
+    return MAIN_IDS.map((id) => `${d[`${id}_display`] || ""}.${d[`${id}_text_mode`] || ""}.${d[`${id}_source`] || o[`${id}_source`] || ""}`).join("|") + `|${d.media_nowplaying ? 1 : 0}|${d.name_width || o.name_width || "auto"}`;
   };
 
   function buttonSchema(d) {
@@ -1580,6 +1605,7 @@
       if (empty || v === defaults[k]) delete out[k];
       else out[k] = v;
     });
+    if (schemaKeys(schema).has("name_width") && value.name_width === "auto") delete out.name_span;
     // "Automatisch" ausdrücklich speichern, wenn noch eine manuelle Liste existiert (sonst gälte sie als ältere Konfiguration = manuell)
     schemaKeys(schema).forEach((k) => {
       if (!k.endsWith("_source") || out[k]) return;

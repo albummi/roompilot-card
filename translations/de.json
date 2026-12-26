@@ -83,7 +83,7 @@
  "f.name": "Anzeigename (leer = Name des Bereichs)",
  "f.name_hide": "Name ausblenden",
  "f.name_size": "Namensgröße (px)",
- "f.name_span": "Breite des Namens (Spalten, wenn Icons in Zeile 1 stehen)",
+ "f.name_span": "Namensbreite (Spalten)",
  "f.padding": "Innenabstand (px)",
  "f.power_confirm": "Bestätigungsdialog vor dem Schalten",
  "f.power_entities": "Entitäten für Ein/Aus",
@@ -97,7 +97,7 @@
  "h.gap": "Fester Abstand zwischen den Icons.",
  "h.include": "Werden zu den im Bereich gefundenen Entitäten hinzugefügt. Bei Einzelwerten haben sie Vorrang.",
  "h.media_nowplaying_label": "Z. B. „Now playing“. Danach folgen App, Interpret und Titel.",
- "h.name_span": "Wird nur verwendet, wenn Icons in Zeile 1 stehen.",
+ "h.name_span": "Nur bei fester Namensbreite.",
  "mode.count_of": "Anzahl aktiv von gesamt (z. B. 2/3 an)",
  "mode.count_off": "Anzahl inaktiv (z. B. 1 aus)",
  "mode.count_on": "Anzahl aktiv (z. B. 2 an)",
@@ -188,5 +188,8 @@
  "word.presence.off": "abwesend",
  "word.presence.on": "anwesend",
  "word.switches.off": "aus",
- "word.switches.on": "an"
+ "word.switches.on": "an",
+ "f.name_width": "Namensbreite",
+ "namew.auto": "Voller Name, Icons rücken bei Platzmangel weiter",
+ "namew.fixed": "Feste Spalten, Name darf abgeschnitten werden"
 }

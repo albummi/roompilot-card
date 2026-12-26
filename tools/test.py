@@ -169,6 +169,24 @@ def run_browser():
         check("Ausrichtung der Icons in Zeile 1: links < Mitte < rechts", a["left"] < a["center"] < a["right"], str(a))
         check("Now Playing lässt sich in Zeile 1 verschieben", r["npRow"].startswith("1"), r["npRow"])
 
+        section("0.9.0 custom buttons and name width")
+        r = pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const set=(cfg)=>{c.setConfig({type:'custom:roompilot-card',area:'living',...cfg});c.hass={...h};};
+          const seen=[]; c.addEventListener('hass-more-info',e=>seen.push(e.detail.entityId));
+          const tap=(el)=>{el.dispatchEvent(new Event('pointerdown',{bubbles:true}));el.dispatchEvent(new Event('pointerup',{bubbles:true}));};
+          set({buttons:[{icon:'mdi:lightbulb',entity:'light.living_room'}]});tap(c._els.btn1.el);
+          const btn=seen[0]==='light.living_room';
+          const rows={temp:1,humidity:1,co2:1}, name='A very long room name';
+          document.getElementById('stage').style.setProperty('--stage-w','320px');
+          await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          set({name,layout_rows:rows});const auto=c._els.name.el.style.gridColumn;
+          const overflow=['temp','humidity','co2'].some(id=>parseInt(c._els[id].el.style.gridRow)>1);
+          set({name,name_span:1,layout_rows:rows});const fixed=c._els.name.el.style.gridColumn;
+          return {btn,auto,fixed,overflow};}""")
+        check("Custom button default tap resolves its entity", r["btn"], str(r))
+        check("Automatic name width reserves columns and moves icons", r["auto"] != r["fixed"] and r["overflow"], str(r))
+        check("Legacy name_span is fixed", r["fixed"].endswith("span 1"), str(r))
+
         section("Entitäten-Auswahl")
         e = pg.evaluate(ENTITY_JS)
         check("Automatisch: Fenster/Türen aus dem Bereich", set(e["auto"]) >= {"binary_sensor.window_terrace", "binary_sensor.door_terrace"}, str(e["auto"]))

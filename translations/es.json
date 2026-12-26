@@ -83,7 +83,7 @@
  "f.name": "Nombre mostrado (vacío = nombre del área)",
  "f.name_hide": "Ocultar nombre",
  "f.name_size": "Tamaño del nombre (px)",
- "f.name_span": "Ancho del nombre (columnas, si hay iconos en la fila 1)",
+ "f.name_span": "Anchura del nombre (columnas)",
  "f.padding": "Margen interior (px)",
  "f.power_confirm": "Pedir confirmación antes de cambiar",
  "f.power_entities": "Entidades para encender/apagar",
@@ -97,7 +97,7 @@
  "h.gap": "Espacio fijo entre los iconos.",
  "h.include": "Se añaden a las entidades encontradas en el área. En valores únicos, las incluidas tienen prioridad.",
  "h.media_nowplaying_label": "P. ej. \"Reproduciendo\". Después vienen app, artista y título.",
- "h.name_span": "Solo se usa si hay iconos en la fila 1.",
+ "h.name_span": "Solo con anchura fija.",
  "mode.count_of": "Activos de total (p. ej. 2/3 encendidos)",
  "mode.count_off": "Cantidad inactiva (p. ej. 1 apagado)",
  "mode.count_on": "Cantidad activa (p. ej. 2 encendidos)",
@@ -188,5 +188,8 @@
  "word.presence.off": "ausentes",
  "word.presence.on": "presentes",
  "word.switches.off": "apagados",
- "word.switches.on": "encendidos"
+ "word.switches.on": "encendidos",
+ "f.name_width": "Anchura del nombre",
+ "namew.auto": "Nombre completo, los iconos pasan a la siguiente fila si es necesario",
+ "namew.fixed": "Columnas fijas, el nombre puede truncarse"
 }

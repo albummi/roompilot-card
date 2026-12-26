@@ -83,7 +83,7 @@
  "f.name": "Display name (empty = area name)",
  "f.name_hide": "Hide name",
  "f.name_size": "Name size (px)",
- "f.name_span": "Name width (columns, when icons are in row 1)",
+ "f.name_span": "Name width (columns)",
  "f.padding": "Inner padding (px)",
  "f.power_confirm": "Ask for confirmation before switching",
  "f.power_entities": "Entities for On/Off",
@@ -97,7 +97,7 @@
  "h.gap": "Fixed spacing between the icons.",
  "h.include": "Added to the entities found in the area. For single values, included entities are preferred.",
  "h.media_nowplaying_label": "E.g. \"Now playing\". App, artist and title follow.",
- "h.name_span": "Only used when icons are placed in row 1.",
+ "h.name_span": "Only used with fixed name width.",
  "mode.count_of": "Active of total (e.g. 2/3 on)",
  "mode.count_off": "Inactive count (e.g. 1 off)",
  "mode.count_on": "Active count (e.g. 2 on)",
@@ -188,5 +188,8 @@
  "word.presence.off": "absent",
  "word.presence.on": "present",
  "word.switches.off": "off",
- "word.switches.on": "on"
+ "word.switches.on": "on",
+ "f.name_width": "Name width",
+ "namew.auto": "Full name, icons move to the next row if needed",
+ "namew.fixed": "Fixed columns, name may be truncated"
 }

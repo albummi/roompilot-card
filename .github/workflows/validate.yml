@@ -33,3 +33,7 @@ jobs:
       - run: node --check roompilot-card.js
       - name: Fail if roompilot-card.js is not up to date
         run: git diff --exit-code roompilot-card.js
+
+      - run: pip install playwright markdown
+      - run: playwright install --with-deps chromium
+      - run: python tools/test.py

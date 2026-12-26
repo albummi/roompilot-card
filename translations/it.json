@@ -83,7 +83,7 @@
  "f.name": "Nome visualizzato (vuoto = nome dell'area)",
  "f.name_hide": "Nascondi nome",
  "f.name_size": "Dimensione nome (px)",
- "f.name_span": "Larghezza del nome (colonne, con icone nella riga 1)",
+ "f.name_span": "Larghezza del nome (colonne)",
  "f.padding": "Margine interno (px)",
  "f.power_confirm": "Chiedi conferma prima di commutare",
  "f.power_entities": "Entità per acceso/spento",
@@ -97,7 +97,7 @@
  "h.gap": "Spazio fisso tra le icone.",
  "h.include": "Vengono aggiunte alle entità trovate nell'area. Per i valori singoli hanno la precedenza.",
  "h.media_nowplaying_label": "Ad es. \"In riproduzione\". Seguono app, artista e titolo.",
- "h.name_span": "Usato solo se ci sono icone nella riga 1.",
+ "h.name_span": "Solo con larghezza fissa.",
  "mode.count_of": "Attivi su totale (es. 2/3 accesi)",
  "mode.count_off": "Numero inattivi (es. 1 spento)",
  "mode.count_on": "Numero attivi (es. 2 accesi)",
@@ -188,5 +188,8 @@
  "word.presence.off": "assenti",
  "word.presence.on": "presenti",
  "word.switches.off": "spenti",
- "word.switches.on": "accesi"
+ "word.switches.on": "accesi",
+ "f.name_width": "Larghezza del nome",
+ "namew.auto": "Nome completo, le icone passano alla riga successiva se necessario",
+ "namew.fixed": "Colonne fisse, il nome può essere troncato"
 }
