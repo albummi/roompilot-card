@@ -54,3 +54,9 @@ Use: **R** = README, **M** = manual / documentation website, **F** = Facebook / 
 | `marketing-facebook-9.png` | Safe switching: slide, PIN, hold (1200×630) | F |
 
 Regenerate with `python tools/run.py && python tools/marketing.py`; the latter also creates four localized lock-dialog screenshots. All fixtures use fictional entities, and the editor is a mock of Home Assistant.
+
+## 1.0.0
+
+- `dialog-vacuum.png`, `editor-vacuum.png`: vacuum controls and setup.
+- `dialog-submenu.png`, `card-submenus.png`, `editor-submenus.png`: live submenus and editor.
+- `marketing-facebook-10.png`, `marketing-facebook-11.png`: new feature images.

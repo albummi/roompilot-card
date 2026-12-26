@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- Native Vacuum element with automatic/manual selection, status, battery/fan text, active-only visibility and individual supported controls (#5).
+- Live submenus with up to five entries, configurable actions, active state and live entity values (#6).
+- Complete YAML cookbook, responsive manual with mobile hamburger navigation, search and copyable examples.
+- Four languages, updated regression tests, screenshots and marketing. Real Home Assistant/device tests remain open.
+
 ## 0.9.0
 
 ### Added

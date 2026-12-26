@@ -28,7 +28,18 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ![RoomPilot dark theme](docs/screenshots/card-hero-dark.png)
 
-## What’s new in 0.9.0
+## What’s new in 1.0.0
+
+- **Robot vacuums:** automatic or manual selection, state, battery and fan speed; tap for individual start, pause, stop, dock, locate and supported fan controls.
+- **Live submenus:** up to five shortcuts per element, custom button or alarm. A separate arrow opens a popup with live values, active-state highlighting and Home Assistant actions; normal tapping is unchanged.
+
+| Vacuum control | Live submenu | Submenu arrows |
+|---|---|---|
+| ![Vacuum](docs/screenshots/dialog-vacuum.png) | ![Live submenu](docs/screenshots/dialog-submenu.png) | ![Arrows](docs/screenshots/card-submenus.png) |
+
+**[Open the complete manual website](https://albummi.github.io/roompilot-card/)** — responsive navigation, mobile menu and YAML examples for every function. The published website follows the main branch; the 1.0.0 manual is in this branch until release.
+
+### Included from 0.9.0
 
 - **Light groups:** control all lights together or dim individual lights in the built-in overview; the bar reflects the average brightness and color of the lights that are on.
 - **Sensor averages:** select multiple temperature, humidity or CO₂ sensors and tap the chip for their individual readings.
@@ -188,7 +199,7 @@ Every option is listed in the [configuration reference](#configuration-reference
 
 ## Configuration reference
 
-All options can be set in the visual editor. In YAML, element options use the pattern `<element>_<option>`. Elements: `power`, `light`, `temp`, `humidity`, `co2`, `openings` (windows/doors), `locks`, `switches`, `covers`, `batteries`, `offline`, `media`, `presence`.
+All options can be set in the visual editor. In YAML, element options use the pattern `<element>_<option>`. Elements: `power`, `light`, `temp`, `humidity`, `co2`, `openings` (windows/doors), `locks`, `switches`, `covers`, `batteries`, `offline`, `vacuum`, `media`, `presence`.
 
 ### General
 
@@ -211,7 +222,7 @@ All options can be set in the visual editor. In YAML, element options use the pa
 | `<element>_source` | `auto` | `auto` = entities of the area, `manual` = only the entities you pick. |
 | `<element>_include` | - | Automatic mode: additional entities. |
 | `<element>_exclude` | - | Automatic mode: entities of the area that are not used. |
-| `<element>_entities` / `<element>_entity` | - | Manual mode: lists for `power`, `light`, `temp`, `humidity`, `co2`, `openings`, `locks`, `switches`, `covers`, `batteries`, `offline`, `presence`; one entity for `media`. Legacy singular light/sensor keys are still read. |
+| `<element>_entities` / `<element>_entity` | - | Manual mode: lists for `power`, `light`, `temp`, `humidity`, `co2`, `openings`, `locks`, `switches`, `covers`, `batteries`, `offline`, `vacuum`, `presence`; one entity for `media`. Legacy singular light/sensor keys are still read. |
 | `<element>_visibility` | `always` (`active` for `batteries`, `offline`) | `always`, `active` (only when something is open, on, low, offline ...) or `hidden`. |
 | `<element>_display` | `icon` (`icon_text` for light, temperature, humidity, CO2, windows, locks, people) | `icon`, `icon_text`, `text`, `text_plain` (text without background), `icon_text_plain` (icon and text without background). |
 | `<element>_text_mode` | `value` | `value`, `title` (entity name), `entity` (state of `<element>_text_entity`), `manual` (`<element>_text`), `count_of` (2/3 on), `count_on` (2 on), `count_off` (1 off). |
@@ -244,6 +255,39 @@ temp_entities:
   - sensor.desk_temperature
 power_confirm_mode: slide
 ```
+
+### Robot vacuums
+
+Use `vacuum_entities` to select one or several vacuums manually, or automatic area detection with Include and Exclude. The summary prioritizes error, cleaning, returning, paused, docked, idle. Active-only shows cleaning, returning and error. The text modes include battery and fan speed as well as state, name, manual text and counts. Tap opens individual controls, limited to supported features where the integration reports them.
+
+### Submenus
+
+Configure built-in elements in **Submenus**, and custom buttons/alarms in their own Submenus panels. YAML uses `<element>_submenu` or `buttons[i].submenu` / `alarms[i].submenu`. Up to five entries: `icon`, `label`, `entity`, `active_state`, `color`, `action`. A separate arrow opens the popup. Entries show live entity values; optional exact state matching controls highlighting. It closes on action, outside tap, Escape or configured dialog timeout. No nested menus or separate layout slots.
+
+```yaml
+type: custom:roompilot-card
+area: living_room
+vacuum_entities:
+  - vacuum.roborock
+vacuum_text_mode: battery
+vacuum_submenu:
+  - label: Strong
+    icon: mdi:robot-vacuum
+    action:
+      action: perform-action
+      perform_action: vacuum.set_fan_speed
+      target:
+        entity_id: vacuum.roborock
+      data:
+        fan_speed: Strong
+humidity_submenu:
+  - label: Desk
+    entity: sensor.humidity_desk
+    action:
+      action: more-info
+```
+
+See the [full manual](docs/manual.md) for individual examples of all supported elements, display modes, gestures, alarm types, confirmations and layout options.
 
 ### Custom buttons (`buttons`, up to 5)
 
@@ -303,14 +347,14 @@ openings_tap_action:
 
 The card, the editor and all dialogs use the language of your Home Assistant. Language files live in [`translations/`](translations): `en.json`, `de.json`, `es.json`, `it.json`. A native speaker can improve a file with a simple pull request. See [translations/README.md](translations/README.md). New languages are welcome: copy `en.json`, translate the values, and open a pull request.
 
-## Upgrading from 0.8.0
+## Upgrading from 0.8.0 or 0.9.0
 
 Update in HACS after the release is available, hard-refresh the browser (Ctrl+Shift+R), and clear the frontend cache in the companion app if necessary. Legacy `light_entity`, `temp_entity`, `humidity_entity`, and `co2_entity` remain supported and migrate to plural lists in the editor. Existing `name_span` alone is treated as fixed width; `power_confirm: true` remains a dialog. The old card type remains supported.
 
 ## Compatibility and status
 
 * Works as a card in any dashboard view (masonry and sections). It needs a current Home Assistant; the editor uses the standard form components (expandable sections, action, color and attribute selectors).
-* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for 0.9.0. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Group color selection opens the individual lamp’s native more-info; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
+* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for 1.0.0. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Group color selection opens the individual lamp’s native more-info; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
 * Performance: the card only recalculates when one of its own entities changes, so it stays light on wall panels. Details in [`AGENTS.md`](AGENTS.md).
 
 ## Development

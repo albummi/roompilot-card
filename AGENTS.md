@@ -1,4 +1,4 @@
-# AGENTS.md – RoomPilot (Stand: Version 0.9.0, inkl. Lichtgruppen, Sensor-Mittelwert und Bestätigungsarten)
+# AGENTS.md – RoomPilot (Stand: Version 1.0.0, inkl. Saugroboter und Untermenüs)
 
 Diese Datei beschreibt **alles**, was ein Entwickler oder KI-Agent wissen muss, um RoomPilot ohne Vorkenntnisse weiterzuentwickeln oder exakt neu zu bauen: Ziel, Anforderungen, getroffene Entscheidungen, Aufbau, Verhalten, Tests und offene Punkte. Sie ist die maßgebliche Quelle. Bei Widersprüchen zwischen Code und dieser Datei gilt: erst klären, dann beides angleichen.
 
@@ -26,6 +26,12 @@ navroom-card (smarthomebutbetter), status-card (xBourner), button-card (RomRider
 ---
 
 ## 2. Anforderungen (vom Nutzer gestellt, alle umgesetzt, sofern nicht unter "Offen")
+
+### Neu in 1.0.0
+- Vacuum: ein Sammelchip für ausgewählte Entitäten, automatisch/Include/Exclude oder manuell; Priorität error, cleaning, returning, paused, docked, idle; Akku/Fan als Text, nur aktiv = cleaning/returning/error. Einzelsteuerung für unterstützte Dienste.
+- Untermenüs: max. fünf Einträge je Element, Button oder Alarm; eigener Pfeil, Live-Werte, exakter Aktivzustand optional, normale Aktion unverändert. `<element>_submenu`, `buttons[i].submenu`, `alarms[i].submenu`. Keine Verschachtelung. Popup statt zusätzlicher Kartenzeile; normale Gruppenliste bleibt am Haupt-Tipp.
+- Handbuch: vollständige Beschreibung jeder Funktion mit eigenständig verwendbaren YAML-Beispielen, responsiver Website mit Burger-Menü, Suchfeld im Inhaltsverzeichnis, aktiver Abschnittsmarkierung und Kopieren der Beispiele. Markdown ist die Quelle; HTML mit `python tools/build_docs.py` generieren.
+
 
 ### 2.1 Inhalt der Karte
 1. **Balken**: füllt sich von links nach rechts mit der Helligkeit des Lichts (50 % Helligkeit = 50 % Breite), Farbe = Mittelwert der Farben eingeschalteter Lampen (`rgb_color`, sonst `hs_color`, sonst `color_temp_kelvin`/`color_temp`, sonst `accent_fallback`, Standard `255,183,77`). Helligkeit = Mittelwert vorhandener Helligkeitswerte eingeschalteter Lampen (ohne Werte 100 %, alle aus 0 %).
@@ -100,7 +106,7 @@ Gewünscht (Auftrag des Nutzers) und Stand:
 
 ### 2.9 Offen / geplant
 - **Mini-Card** (`roompilot-mini-card`), eigene Spezifikation folgt in `AGENTS-MiniView.md`.
-- Phase 2, Version 0.10.0: Vacuum (#5) und Untermenüs (#6) erst nach Nutzerfreigabe und Klärung der offenen Fragen. Nicht Bestandteil von 0.9.0.
+- Vacuum (#5) und Untermenüs (#6) sind Bestandteil von 1.0.0. Branch basiert auf 0.9.0. Echte Gerätetests bleiben offen.
 - Echte Screenshots aus einem laufenden Home Assistant. Die vorhandenen stammen aus der Test-Umgebung (`tools/harness.html`), die Editor-Bilder sind eine vereinfachte Darstellung von `ha-form`.
 - Im echten Home Assistant prüfen: Drag-and-drop in "Reihenfolge" (`ha-sortable`), Nachladen der Attribut-Auswahl nach Entitätswechsel, mindestens benötigte Home-Assistant-Version, Verhalten auf dem Sonoff NSPanel Pro (Gen 2).
 - Optional (empfohlen für Wanddisplays): einstellbare Doppeltipp-Zeit (siehe 8, Licht-Element wartet 250 ms).
