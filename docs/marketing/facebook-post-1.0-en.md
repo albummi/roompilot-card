@@ -12,3 +12,5 @@ GitHub: https://github.com/albummi/roompilot-card
 Manual: https://albummi.github.io/roompilot-card/
 
 Images: marketing-facebook-10.png, marketing-facebook-11.png, marketing-facebook.png. Mock screenshots. Publish only after maintainer approval and stable release.
+
+Submenus expand responsively inside the card, with rounded action rows and no modal popup. The main tap stays unchanged.

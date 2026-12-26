@@ -1498,7 +1498,7 @@
       this._subKey = e=>{
         if(e.key==="Escape"){e.preventDefault();this._closeSubmenu();arrow?.focus({preventScroll:true});}
       };
-      document.addEventListener("pointerdown",this._subOutside,true);
+      document.addEventListener("click",this._subOutside,true);
       document.addEventListener("keydown",this._subKey);
       this._armSubmenuTimer();
       this._renderSubmenu();
@@ -1519,7 +1519,7 @@
     }
     _closeSubmenu() {
       clearTimeout(this._subTimer);
-      if(this._subOutside)document.removeEventListener("pointerdown",this._subOutside,true);
+      if(this._subOutside)document.removeEventListener("click",this._subOutside,true);
       if(this._subKey)document.removeEventListener("keydown",this._subKey);
       this._subOutside=this._subKey=null;
       if(!this._subOwner)return;

@@ -3,6 +3,14 @@ on:
   push:
     branches: [main, '1.0.0']
     paths:
+      - 'src/**'
+      - 'translations/**'
+      - tools/harness.html
+      - tools/run.py
+      - tools/marketing.py
+      - tools/test.py
+      - docs/manual-ui.js
+      - docs/manual-ui.css
       - docs/manual.md
       - docs/feature-examples.json
       - tools/manual_features.py
@@ -24,6 +32,14 @@ jobs:
           python-version: '3.12'
       - run: pip install markdown playwright pyyaml
       - run: playwright install --with-deps chromium
+      - name: Validate code and regenerate all visual assets for development
+        if: github.ref == 'refs/heads/1.0.0'
+        run: |
+          python tools/build.py
+          git diff --exit-code roompilot-card.js
+          python tools/test.py
+          python tools/run.py
+          python tools/marketing.py
       - run: python tools/manual_features.py
       - run: python tools/build_docs.py
       - run: python tools/test_docs.py
@@ -31,7 +47,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/index.html docs/screenshots/feature-*.png
+          git add docs/index.html docs/screenshots/*.png
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Generate complete feature manual and focused card screenshots"
           git push origin HEAD:refs/heads/${GITHUB_REF_NAME}

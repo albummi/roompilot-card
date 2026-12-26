@@ -46,8 +46,8 @@ def main():
                 f'<img src="{img("dialog-vacuum.png")}" style="width:480px;max-height:550px;object-fit:contain;{shadow}">'),
             "marketing-facebook-11.png": page(
                 "Live submenus · 1.0.0",
-                ["Up to five shortcuts per element", "Live sensor readings and active colors", "Any Home Assistant action", "One tap on the arrow, no extra card rows"],
-                f'<div style="display:flex;flex-direction:column;align-items:center;gap:14px"><img src="{img("card-submenus.png")}" style="width:340px;{shadow}"><img src="{img("dialog-submenu.png")}" style="width:380px;{shadow}"></div>'),
+                ["Up to five shortcuts per element", "Live sensor readings and active colors", "Any Home Assistant action", "Responsive in-card expansion · no popup"],
+                f'<img src="{img("card-submenu-wide.png")}" style="width:480px;max-height:550px;object-fit:contain;{shadow}">'),
             "marketing-facebook-8.png": page(
                 "Lights as a group · 0.9.0",
                 ["One bar for the entire light group", "One tap for all lights and individual dimming", "Double tap switches the group", "Temperature, humidity and CO2 averages"],

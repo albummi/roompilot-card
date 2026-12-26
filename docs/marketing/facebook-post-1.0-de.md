@@ -12,3 +12,5 @@ GitHub: https://github.com/albummi/roompilot-card
 Handbuch: https://albummi.github.io/roompilot-card/
 
 Bilder: marketing-facebook-10.png, marketing-facebook-11.png, marketing-facebook.png. Mock-Aufnahmen. Erst nach Freigabe und tatsächlicher Veröffentlichung posten.
+
+Die Untermenüs klappen responsiv direkt in der Karte auf – ohne modales Popup. Die übrigen Zeilen rücken nach unten.

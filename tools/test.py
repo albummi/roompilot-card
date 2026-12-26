@@ -387,7 +387,7 @@ def run_browser():
           pointer(arrow,'pointerdown');pointer(arrow,'pointerup');arrow.click();
           await new Promise(r=>setTimeout(r,300));
           const isolated=calls===0&&c._subOwner==='light'&&!document.querySelector('.rsc-ov')&&!c._els.btn1.el.querySelector('.rsc-sub-arrow');
-          document.body.dispatchEvent(new Event('pointerdown',{bubbles:true,composed:true}));const outside=!c._subOwner;
+          document.body.dispatchEvent(new Event('click',{bubbles:true,composed:true}));const outside=!c._subOwner;
           arrow.click();await new Promise(r=>setTimeout(r,1150));const timeout=!c._subOwner;
           pointer(c._els.light.el,'pointerdown');pointer(c._els.light.el,'pointerup');await new Promise(r=>setTimeout(r,300));
           return {cap,count,edited,deleted,nestedOk,isolated,outside,timeout,parent:calls===1};}""")
@@ -410,6 +410,18 @@ def run_browser():
         a.tap()
         touch.locator(".rsc-sub-item").tap()
         check("Touch submenu action closes",touch.locator(".rsc-sub-item").count()==0)
+        touch.evaluate("""()=>{const c=window.__cards[0];c.setConfig({type:'custom:roompilot-card',area:'living',humidity_submenu:[{entity:'sensor.hum',label:'Long humidity label for narrow displays'}],light_submenu:[{entity:'light.living_room'}]});c.hass=window.__hass;}""")
+        touch.locator('[data-submenu="humidity"]').tap()
+        touch.locator('[data-submenu="light"]').tap()
+        check("Only one submenu per card and new arrow replaces old menu",touch.locator(".rsc-inline-menu").count()==1 and touch.locator("#rsc-inline-light").count()==1)
+        touch.set_viewport_size({"width":600,"height":700})
+        touch.evaluate("document.getElementById('stage').style.setProperty('--stage-w','580px')")
+        touch.wait_for_timeout(300)
+        bounds=touch.locator("roompilot-card").first.bounding_box()
+        menu=touch.locator(".rsc-inline-menu").bounding_box()
+        check("Open menu reflows on a wide card",menu["width"]<=441 and menu["x"]>=bounds["x"]-1 and menu["x"]+menu["width"]<=bounds["x"]+bounds["width"]+1)
+        touch.evaluate("""()=>{const c=window.__cards[0];c.setConfig({type:'custom:roompilot-card',area:'living'});c.hass=window.__hass;}""")
+        check("Config change removes inline menu",touch.locator(".rsc-inline-menu").count()==0)
         touch.close()
 
         section("Performance-Schutz")
