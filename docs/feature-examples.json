@@ -1050,7 +1050,7 @@
     "extra": [],
     "fixture": "native-light",
     "expect": "80%",
-    "target": "light.room_group"
+    "dialog": true
   },
   {
     "id": "light-average-and-controls",

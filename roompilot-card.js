@@ -1882,7 +1882,9 @@
       let kind=rootItem&&domain(id)!=="group"?owner:this._dialogRowKind(owner,id);
       const item=rootItem&&domain(id)!=="group"?rootItem:this._dialogItem(owner,id,kind);
       if(item.unavailable&&kind!=="light"&&kind!=="vacuum"&&kind!=="batteries"&&kind!=="offline")kind="generic";
-      this._dlgMemberStates.set(id,st);this._dlgRowKinds.set(id,kind);
+      this._dlgMemberStates.set(id,st);
+      if(!this._dlgRowKinds.has(id))this._dlgRowKinds.set(id,new Set());
+      this._dlgRowKinds.get(id).add(kind);
       const key=[...path,id].join(">");
       const expanded=this._dlg.expanded.get(key)??(this._cfg[owner+"_groups_expanded"]===true);
       const arrow=members.length?`<button class="rsc-group-arrow" data-group-expand="${esc(key)}" aria-expanded="${expanded}" aria-label="${esc(t(expanded?"rt.group_collapse":"rt.group_expand",{name:item.name,count:members.length}))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`:"";
@@ -1892,7 +1894,7 @@
       return row+(children?`<div class="rsc-group-children">${children}</div>`:"");
     }
     _dialogTarget(id,kind) {
-      return !!id&&this._dlgRowKinds?.get(id)===kind&&!!this._hass.states[id]&&!BAD.includes(this._hass.states[id].state);
+      return !!id&&this._dlgRowKinds?.get(id)?.has(kind)&&!!this._hass.states[id]&&!BAD.includes(this._hass.states[id].state);
     }
     _row(kind, it, arrow="") {
       const id = esc(it.id);
@@ -1958,7 +1960,7 @@
         const visible=automatic?items.filter(it=>!items.some(g=>g.id!==it.id&&groupMembers(this._hass.states[g.id]).includes(it.id)&&!groupMembers(this._hass.states[it.id]).includes(g.id))):items;
         const budget={remaining:500};
         const regular=[...GROUPABLE,...LISTS,"power"].includes(d.kind);
-        body = visible.map(it=>this._dialogTree(d.kind,it.id,[],budget,regular?byId.get(it.id):null)).join("") || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
+        body = (visible.length?visible:items).map(it=>this._dialogTree(d.kind,it.id,[],budget,regular?byId.get(it.id):null)).join("") || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
         if (d.kind === "light" && items.length && items.every(it=>domain(it.id)==="light") && !(items.length===1&&groupMembers(this._hass.states[items[0].id]).length)) {
           const info = this._lightInfo();
           const all = { id: "", all: true, name: t("rt.all_lights"), active: info.active > 0, brightness: info.brightness, dimmable: items.some(i => i.dimmable && !i.unavailable), icon: "mdi:lightbulb", color: this._accent, unavailable: items.every(i => i.unavailable) };
