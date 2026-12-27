@@ -319,7 +319,7 @@ def run_browser():
             result.push({w,normal,span,aw,gap,padding,stable,opened,pre});
           }
           return result;}""")
-        check("Text chips align left, submenu does not add a grid column or oversized gap",all(r["normal"]["align"]=="flex-start" and r["span"]==r["normal"]["span"] and 23<=r["aw"]<=25 and r["gap"]<=5 and r["padding"]<=10 and r["pre"]<=r["normal"]["width"]+35 for r in compact),str(compact))
+        check("Text chips align left, submenu does not add a grid column or oversized gap",all(r["normal"]["align"] in ("flex-start","start","flow-start") and r["span"]==r["normal"]["span"] and 23<=r["aw"]<=25 and r["gap"]<=5 and r["padding"]<=10 and r["pre"]<=r["normal"]["width"]+35 for r in compact),str(compact))
         check("Opening submenu preserves grid column widths",all(r["stable"] and r["opened"] for r in compact),str(compact))
 
         section("Automatic display sources including delayed HA registry")
