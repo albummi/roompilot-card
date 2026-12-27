@@ -30,6 +30,8 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ## What’s new in 1.0.1
 
+- **Expandable HA entity groups:** group rows retain their native controls; expand the chevron to control individual members, including nested groups. Collapsed by default; configure each element under Appearance → Show groups expanded. [Examples and limitations](docs/manual.md#expandable-entity-groups).
+
 - Compact content-width chips are packed directly next to one another using the configured gap; no empty fixed-grid slots. Header alignment and explicit spans are preserved. Automatic display source dropdowns refresh when the entity registry becomes available.
 
 - **Flexible numerical display:** Average or an individual source for temperature, humidity, CO₂, lights, covers, batteries and vacuums; average arbitrary compatible numeric entities in custom buttons. Sensor and light defaults retain averaging. Other groups keep the existing summary unless Average is selected. [Details and YAML](docs/manual.md#average-numeric-groups).

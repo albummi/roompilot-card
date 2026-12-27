@@ -12,6 +12,8 @@ Neu: Durchschnitt oder Einzelwert für numerische Gruppen; auch Rollopositionen,
 
 Die vier Lichtregler lassen sich einzeln im Editor ein- und ausblenden: Helligkeit standardmäßig an, Farbe, Sättigung und Farbtemperatur standardmäßig aus.
 
+Home-Assistant-Gruppen direkt im Dialog aufklappen und jedes Mitglied einzeln bedienen – vom Licht über Steckdosen bis zu Sensoren und Saugrobotern.
+
 **Was kann RoomPilot?**
 
 💡 Automatische/manuelle Lichtgruppen, Einzelsteuerung und farbiger Lichtbalken mit mittlerer Helligkeit der eingeschalteten Lampen.

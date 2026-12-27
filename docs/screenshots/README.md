@@ -18,3 +18,5 @@ Regenerate using `python tools/run.py && python tools/marketing.py && python too
 `dialog-light-colors.png` shows supported group/individual color and color-temperature controls; `editor-light-colors.png` shows the element-local Submenus panel and the opt-in Appearance switch. `editor-submenus.png` shows the new per-element editor.
 
 `editor-sensor-value.png`, `card-sensor-value.png`, `editor-average-groups.png` and `card-average-groups.png` show new display choices.
+
+`dialog-expandable-light.png` and `dialog-expandable-switch.png` show expanded Home Assistant groups with individual controls.

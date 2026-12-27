@@ -80,15 +80,15 @@
   {
     "slug": "groups",
     "shots": [
-      "dialog-light-colors.png",
-      "dialog-sensor-group.png"
+      "dialog-expandable-light.png",
+      "dialog-expandable-switch.png"
     ],
     "de": {
       "k": "LICHT & SENSOREN",
       "title": "Gruppieren statt stapeln.",
       "lead": "Mehrere Geräte zusammenfassen und trotzdem einzeln bedienen.",
       "bullets": [
-        "Automatische oder manuelle Lichtgruppen",
+        "HA-Gruppen aufklappen und Mitglieder einzeln bedienen",
         "Lichtbalken: mittlere Helligkeit und Farbe; vier einzeln schaltbare Regler",
         "Mittelwerte oder Einzelwert: Sensoren, Rollos, Akkus & eigene Buttons"
       ]
@@ -98,7 +98,7 @@
       "title": "Group, don't stack.",
       "lead": "Combine devices without losing individual controls.",
       "bullets": [
-        "Automatic or manual light groups",
+        "Expand HA entity groups and control each member",
         "Light bar: average brightness and color; four independently enabled sliders",
         "Average or single value: sensors, covers, batteries & custom buttons"
       ]

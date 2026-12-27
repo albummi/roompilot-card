@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Expand native entity groups inside dialogs, with separate member controls, nested groups, live visible-member updates and per-element default expansion. Remove the redundant All lights row for a single native light group.
+
 - Independent light slider visibility: brightness on by default; hue, saturation and color temperature off. Preserve legacy combined color config and offer the configurable dialog for a single light.
 
 - Replace the browser color picker with inline rainbow hue and saturation sliders and a warm-to-cool temperature slider; preserve commit-only service calls.

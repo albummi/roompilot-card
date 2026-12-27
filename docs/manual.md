@@ -71,7 +71,7 @@ name_width: "auto"
 
 ### Light {#light}
 
-Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the configurable light controls for one or more lights; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls). To enable direct color controls, see [optional color controls](#light-color-controls). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
+Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the configurable light controls for one or more lights; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls). To enable direct color controls, see [optional color controls](#light-color-controls). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -129,7 +129,7 @@ light_show_color_temperature: true
 
 ### Temperature {#temperature}
 
-Shows the mean of valid selected temperature readings; unavailable or invalid values are excluded. Climate current_temperature is supported. Tap opens a list when multiple sources are selected, or native more-info for a single source. See [temperature averaging](#temperature-average), [automatic sensor selection](#automatic-sensor-averaging) and [display a value but open another entity](#display-value-open-other-entity). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
+Shows the mean of valid selected temperature readings; unavailable or invalid values are excluded. Climate current_temperature is supported. Tap opens a list when multiple sources are selected, or native more-info for a single source. See [temperature averaging](#temperature-average), [automatic sensor selection](#automatic-sensor-averaging) and [display a value but open another entity](#display-value-open-other-entity). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -172,7 +172,7 @@ temp_display: "icon_text"
 
 ### Humidity {#humidity}
 
-Shows the mean of valid relative humidity readings. Climate current_humidity is supported. Tap opens a list when multiple sources are selected. See [humidity averaging](#humidity-average) and [separate display and action targets](#independent-value-icon-and-target). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
+Shows the mean of valid relative humidity readings. Climate current_humidity is supported. Tap opens a list when multiple sources are selected. See [humidity averaging](#humidity-average) and [separate display and action targets](#independent-value-icon-and-target). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -215,7 +215,7 @@ humidity_display: "icon_text"
 
 ### CO₂ {#co2}
 
-Shows the mean of valid CO₂ readings. Amber from 1000 ppm, red from 1500 ppm. Tap opens a list when multiple sources are selected. See [CO₂ averaging](#co2-average). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
+Shows the mean of valid CO₂ readings. Amber from 1000 ppm, red from 1500 ppm. Tap opens a list when multiple sources are selected. See [CO₂ averaging](#co2-average). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -271,7 +271,7 @@ openings_sort: "state"
 
 ### Locks {#locks}
 
-Summarizes locked, unlocked and mixed states. The list dialog allows individual lock and unlock commands. Active-only visibility shows unlocked locks. State sorting prioritizes active entries. A jammed lock uses a red alert icon. Mixed locked/unlocked uses a warning color.
+Summarizes locked, unlocked and mixed states. The list dialog allows individual lock and unlock commands. Active-only visibility shows unlocked locks. State sorting prioritizes active entries. A jammed lock uses a red alert icon. Mixed locked/unlocked uses a warning color. See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -294,7 +294,7 @@ locks_sort: "state"
 
 ### Switches {#switches}
 
-Shows how many switches are on. Tap opens the built-in list with individual controls. Use the count modes or choose icon-only display. Recent sorting is available.
+Shows how many switches are on. Tap opens the built-in list with individual controls. Use the count modes or choose icon-only display. Recent sorting is available. See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -389,7 +389,7 @@ offline_visibility: "active"
 
 ### Presence and people {#presence}
 
-Counts selected presence/occupancy sensors in state on and people or trackers in state home. Automatic selection discovers area presence sensors; add people explicitly via Include or manual selection. The count is a count of active entities, not a deduplicated person count.
+Counts selected presence/occupancy sensors in state on and people or trackers in state home. Automatic selection discovers area presence sensors; add people explicitly via Include or manual selection. The count is a count of active entities, not a deduplicated person count. See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -411,7 +411,7 @@ presence_text_mode: "count_of"
 
 ### Robot vacuums {#robot-vacuums}
 
-New in 1.0.0. One summary for one or more vacuums, showing error, cleaning, returning, paused, docked or idle states. Tap opens individual controls, including start, pause, stop, return, locate and fan speed when supported. Active visibility includes cleaning, returning and error. The optional battery/fan text requires corresponding attributes. See [states and counts](#vacuum-state-and-counts), [battery and fan](#vacuum-battery-and-fan-speed) and [direct actions](#vacuum-actions). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
+New in 1.0.0. One summary for one or more vacuums, showing error, cleaning, returning, paused, docked or idle states. Tap opens individual controls, including start, pause, stop, return, locate and fan speed when supported. Active visibility includes cleaning, returning and error. The optional battery/fan text requires corresponding attributes. See [states and counts](#vacuum-state-and-counts), [battery and fan](#vacuum-battery-and-fan-speed) and [direct actions](#vacuum-actions). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -619,7 +619,7 @@ power_confirm_seconds: 3
 
 ### Custom buttons {#custom-buttons}
 
-Add up to five buttons with your own icon, optional entity, color, visibility, display mode and action. The linked entity supplies the state and active color. Tap, double tap and hold can each run different actions. An action-only button works without an entity. See [custom button configuration](#custom-button-display-and-action) and [custom button submenus](#submenu-custom-button). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
+Add up to five buttons with your own icon, optional entity, color, visibility, display mode and action. The linked entity supplies the state and active color. Tap, double tap and hold can each run different actions. An action-only button works without an entity. See [custom button configuration](#custom-button-display-and-action) and [custom button submenus](#submenu-custom-button). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -764,7 +764,7 @@ vacuum_span: 4
 
 ### Vacuum controls and direct commands {#vacuum-actions}
 
-Since 1.0.0. The default popup exposes start, pause, stop, return to base and locate based on supported_features. If features are absent, commands are offered; fan selection also requires fan_speed_list. Tap the vacuum name for native more-info. Override tap to call a service directly; separate double-tap and hold actions are optional. Example: start on tap and return to base on hold.
+Since 1.0.0. The default popup exposes start, pause, stop, return to base and locate based on supported_features. If features are absent, commands are offered; fan selection also requires fan_speed_list. Tap the vacuum name for native more-info. Override tap to call a service directly; separate double-tap and hold actions are optional. Example: start on tap and return to base on hold. See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1031,7 +1031,7 @@ Lighting and sensor aggregation differ: lights automatically group all area cand
 
 ### Automatic light grouping {#automatic-light-grouping}
 
-Since 0.9.0. Light → Entity selection → Automatic uses the native area light group with the most members if one exists, otherwise all individual area lights. Include adds lights, Exclude removes them. No HA helper is created. Do not include a native group and its members together unless you want double counting. The default On/Off group uses the selected lights. Tap opens the group dialog for multiple selected entities, or native more-info for one. Double tap toggles the group. In the example the desk lamp is excluded.
+Since 0.9.0. Light → Entity selection → Automatic uses the native area light group with the most members if one exists, otherwise all individual area lights. Include adds lights, Exclude removes them. No HA helper is created. Do not include a native group and its members together unless you want double counting. The default On/Off group uses the selected lights. Tap opens the group dialog for multiple selected entities, or native more-info for one. Double tap toggles the group. In the example the desk lamp is excluded. See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1052,9 +1052,31 @@ light_text_mode: "count_of"
 
 
 
+### Expandable Home Assistant entity groups {#expandable-entity-groups}
+
+Since 1.0.1. Native Home Assistant groups that expose an entity_id member list remain one entity on the room card and in their dialog. Tap the separate chevron in the dialog row to expand or collapse members, including nested groups; the normal group control still addresses the group itself. Members have their own supported controls: light sliders and toggles, switch toggles, cover/lock actions, vacuum actions and fan speed, or individual sensor/battery/presence readings. The default is collapsed. In each element's Appearance section enable Show groups expanded (<element>_groups_expanded: true); custom buttons and alarms use groups_expanded inside the item. Existing custom actions override the default tap action. This works for automatically detected and manually selected native groups, and manually selected legacy group.* entities. Legacy group.* groups with direct on/off-capable members can be switched as a group; otherwise the row shows the group state and the members have their own domain controls. Media and other unsupported domains retain native more-info via the entity name. Groups without an exposed member list cannot be expanded. Missing/unavailable members are shown without active controls. A single native light group has no redundant All lights row. Member updates do not change card aggregation; expanded state lasts until the dialog closes. Cycles, depth above 16 and more than 500 rendered rows are bounded to prevent runaway rendering. Only visible members are watched while the dialog is open.
+
+**Example YAML**
+
+```yaml
+type: custom:roompilot-card
+area: living
+light_entities:
+  - light.room_group
+light_groups_expanded: true
+light_show_color: true
+switches_entities:
+  - switch.couch
+switches_groups_expanded: true
+```
+
+![Expanded native light group with member sliders](screenshots/dialog-expandable-light.png)
+
+![Expanded switch group with separate socket controls](screenshots/dialog-expandable-switch.png)
+
 ### Native light group preference {#native-light-group}
 
-Since 0.9.0. If an area contains a native group (a light entity with an entity_id member list), automatic discovery prefers that single group rather than all lamps. The group's own state supplies brightness and color. Include can add another light; Exclude can remove the group to select individual lights instead. A single native group opens the configurable RoomPilot light dialog; the group name opens native more-info. This demo selects light.room_group automatically. To enable direct color controls, see [optional color controls](#light-color-controls).
+Since 0.9.0. If an area contains a native group (a light entity with an entity_id member list), automatic discovery prefers that single group rather than all lamps. The group's own state supplies brightness and color. Include can add another light; Exclude can remove the group to select individual lights instead. A single native group opens the configurable RoomPilot light dialog; the group name opens native more-info. This demo selects light.room_group automatically. To enable direct color controls, see [optional color controls](#light-color-controls). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1074,7 +1096,7 @@ light_display: "icon_text"
 
 ### Light groups — average brightness and color {#light-average-and-controls}
 
-Since 0.9.0. For a manual list, the mean brightness of switched-on lights that report brightness determines the bar; when no on light reports brightness, 100% is used. Off lights do not lower the mean. RGB-equivalent colors of on lights are averaged channel by channel, using fallback color as needed. Example: 60% and 100% on lights give 80%, with an off accent lamp ignored. The group popup offers All lights and individual toggles, dimming sliders for supported lights (service sent on release), and native more-info for individual lamps. Double tap turns all off if any is on, otherwise all on. To enable direct color controls, see [optional color controls](#light-color-controls).
+Since 0.9.0. For a manual list, the mean brightness of switched-on lights that report brightness determines the bar; when no on light reports brightness, 100% is used. Off lights do not lower the mean. RGB-equivalent colors of on lights are averaged channel by channel, using fallback color as needed. Example: 60% and 100% on lights give 80%, with an off accent lamp ignored. The group popup offers All lights and individual toggles, dimming sliders for supported lights (service sent on release), and native more-info for individual lamps. Double tap turns all off if any is on, otherwise all on. To enable direct color controls, see [optional color controls](#light-color-controls). See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1916,6 +1938,8 @@ batteries_limit: 20
 ![Combined room card](screenshots/card-hero-dark.png)
 
 ## Configuration field index
+
+`<element>_groups_expanded` (boolean, default false) controls the initial group expansion in each built-in element's dialog. Custom buttons and alarms use `groups_expanded` within their list item. See [expandable groups](#expandable-entity-groups).
 
 For numeric elements, `<element>_text_mode: average` selects the mean. `temp_value_entity`, `humidity_value_entity`, `co2_value_entity`, `light_value_entity`, `covers_value_entity`, `batteries_value_entity` and `vacuum_value_entity` select one configured reading in value mode. Custom buttons use `average_entities` inside each button. See [sensor display](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
