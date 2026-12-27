@@ -50,6 +50,7 @@
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const domain = (id) => id.split(".")[0];
+  const groupMembers = st => [...new Set((Array.isArray(st?.attributes?.entity_id)?st.attributes.entity_id:[]).filter(id=>typeof id==="string"&&/^[a-z0-9_]+\.[a-z0-9_]+$/i.test(id)&&id!==st.entity_id))];
   /* ---------- Sprachen ---------- */
   // Wird beim Bauen (tools/build.py) aus translations/*.json eingesetzt: { de: {...}, en: {...}, es: {...}, it: {...} }
   const I18N = /*__I18N__*/ {};
@@ -282,6 +283,12 @@
     .rsc-r{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--divider-color,#8883)}
     .rsc-r:first-of-type{border-top:none}
     .rsc-r ha-icon{flex:none}
+    .rsc-group-arrow{display:grid;place-items:center;flex:0 0 32px;width:32px;min-height:36px;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:inherit;cursor:pointer;padding:0;touch-action:manipulation}
+    .rsc-group-arrow svg{width:20px;height:20px;transition:transform .15s}
+    .rsc-group-arrow[aria-expanded=true] svg{transform:rotate(180deg)}
+    .rsc-group-children{margin:0 0 6px 6px;padding-left:9px;border-left:2px solid var(--divider-color,#8883);min-width:0}
+    .rsc-group-children .rsc-dim{padding-left:4px}
+    .rsc-low .rsc-group-arrow svg{transition:none}
     .rsc-n{flex:1;min-width:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .rsc-s{font-size:13px;color:var(--secondary-text-color,#777);white-space:nowrap}
     .rsc-b{cursor:pointer;border:1px solid var(--divider-color,#8886);background:none;color:inherit;border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px}
@@ -920,6 +927,7 @@
         if (LISTS.includes(id)) return { action: "__dlg", kind: id };
         const group = ["bar", "icon"].includes(id) ? "light" : id;
         if (GROUPABLE.includes(group) && (this._list(group).length > 1 || (group==="light" && this._list(group).length===1))) return { action: "__dlg", kind: group };
+        if(ent&&groupMembers(this._hass?.states[ent]).length)return {action:"__dlg",kind:group};
         return ent ? { action: "more-info", entity: ent } : null;
       }
       if (kind === "double_tap" && id === "light" && ent) return { action: "__light_toggle" };
@@ -1015,10 +1023,10 @@
       return {rgb:rgb.length>0,hue,saturation,kelvin};
     }
     _setLightColor(id,kind,value) {
-      if(this._dlg?.kind!=="light")return;
+      if(!this._dlg||(id?!this._dialogTarget(id,"light"):this._dlg.kind!=="light"))return;
       const controls=lightControls(this._cfg), key={hue:"light_show_color",saturation:"light_show_saturation",kelvin:"light_show_color_temperature"}[kind];
       if(!key||!controls[key])return;
-      const ids=(id?[id]:this._list("light")).filter(e=>this._list("light").includes(e));
+      const ids=id?[id]:this._list("light");
       const compatible=ids.filter(e=>!!this._lightColorCaps(this._hass.states[e])[kind==="kelvin"?"kelvin":"rgb"]);
       if(!compatible.length)return;
       if((kind==="hue"||kind==="saturation")&&Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)){
@@ -1103,7 +1111,7 @@
         value:styles[state] ? t(`vac.${state}`) : BAD.includes(state) ? t("rt.unavailable") : this._fmt(st) };
     }
 
-    _collect(kind) {
+    _collect(kind, ids = null) {
       const h = this._hass;
       const S = h.states;
       const c = this._cfg;
@@ -1112,7 +1120,7 @@
         const t = Date.parse(s?.last_changed);
         return Number.isFinite(t) ? t : 0;
       };
-      if (kind === "offline") {
+      if (kind === "offline" && ids===null) {
         const own = arr(c.offline_entities);
         const manual = (c.offline_source || (own.length ? "manual" : "auto")) === "manual";
         const exc = new Set(arr(c.offline_exclude));
@@ -1140,7 +1148,7 @@
         return { items, active: items.length, total: items.length };
       }
       const limit = num(c.batteries_limit, 10);
-      (kind === "power" ? this._powerIds() : this._list(kind)).forEach((id) => {
+      (ids??(kind === "power" ? this._powerIds() : this._list(kind))).forEach((id) => {
         const s = S[id];
         if (!s) return;
         const st = s.state;
@@ -1231,7 +1239,8 @@
           }else dirty.add(group);
         }
       }
-      if(!full&&!dirty.size)return;
+      const memberDirty=this._dlgMemberStates&&[...this._dlgMemberStates].some(([id,st])=>S[id]!==st);
+      if(!full&&!dirty.size){if(memberDirty)this._renderDlg();return;}
       this._force=false;
       const render=full||[...dirty].some(g=>!g.startsWith("sub:")&&this._groupNeeded(g));
       if(render)this._update(full?null:dirty);
@@ -1239,7 +1248,7 @@
       if(this._subOwner&&(full||dirty.has("sub:"+this._subOwner)))this._renderSubmenu();
       if(this._layoutDirty)this._layout();
       const dlg=this._dlg?.kind;
-      if(dlg&&dlg!=="confirm"&&(full||dirty.has(dlg)||(dirty.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
+      if(dlg&&dlg!=="confirm"&&(memberDirty||full||dirty.has(dlg)||(dirty.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
     }
 
     // Sichtbarkeit: immer / nur wenn aktiv / ausblenden
@@ -1742,7 +1751,7 @@
     }
     _openDlg(kind) {
       this._closeSubmenu();
-      this._dlg = { kind };
+      this._dlg = { kind, expanded:new Map() };
       this._openedAt = Date.now();
       this._armTimer();
       this._renderDlg();
@@ -1762,6 +1771,8 @@
       this._draggingLight = false;
       this._dlgStyle = null;
       this._dlgHtml = null;
+      this._dlgMemberStates=null;
+      this._dlgRowKinds=null;
       this._dlg = null;
     }
 
@@ -1834,7 +1845,56 @@
       grip.addEventListener("contextmenu", e => e.preventDefault());
     }
 
-    _row(kind, it) {
+    _dialogRoots(kind) {
+      if(/^btn\d$|^alarm\d$/.test(kind))return arr(this._entOf(kind));
+      if(kind==="offline")return [...new Set([...this._collect(kind).items.map(it=>it.id),...this._list(kind).filter(id=>groupMembers(this._hass.states[id]).length)])];
+      return kind==="power"?this._powerIds():kind==="media"?arr(this._ent("media")):this._list(kind);
+    }
+    _dialogRowKind(owner,id) {
+      const st=this._hass.states[id],d=domain(id),dc=st?.attributes?.device_class;
+      if(d==="light")return "light";
+      if(d==="vacuum")return "vacuum";
+      if(d==="cover")return "covers";
+      if(d==="lock")return "locks";
+      if(["switch","input_boolean","fan"].includes(d))return "switches";
+      if(d==="group")return "generic";
+      if(dc==="battery")return "batteries";
+      if(["sensor","climate"].includes(d)&&SENSOR_GROUPS.includes(owner))return owner;
+      if(d==="sensor"&&dc==="temperature")return "temp";
+      if(d==="sensor"&&dc==="humidity")return "humidity";
+      if(d==="sensor"&&dc==="carbon_dioxide")return "co2";
+      if(d==="binary_sensor"&&["door","window","opening","garage_door"].includes(dc))return "openings";
+      return "generic";
+    }
+    _dialogItem(owner,id,kind) {
+      const st=this._hass.states[id];
+      if(st&&kind!=="generic"){
+        const it=this._collect(kind,[id]).items[0];
+        if(it)return it;
+      }
+      const d=domain(id),group=groupMembers(st);
+      const legacyToggle=d==="group"&&group.length&&group.every(e=>["light","switch","input_boolean","fan"].includes(domain(e)))&&["on","off"].includes(st?.state);
+      return {id,name:st?.attributes?.friendly_name||id,icon:st?.attributes?.icon||(group.length?"mdi:folder-outline":ICON_OF[owner]||"mdi:information-outline"),color:DIM,active:st?.state==="on",changed:Date.parse(st?.last_changed)||0,value:!st||BAD.includes(st.state)?t("rt.unavailable"):this._fmt(st),unavailable:!st||BAD.includes(st.state),legacyToggle};
+    }
+    _dialogTree(owner,id,path=[],budget={remaining:500},rootItem=null) {
+      if(budget.remaining--<=0||path.includes(id)||path.length>=16)return "";
+      const st=this._hass.states[id],members=groupMembers(st).filter(e=>!path.includes(e));
+      let kind=rootItem&&domain(id)!=="group"?owner:this._dialogRowKind(owner,id);
+      const item=rootItem&&domain(id)!=="group"?rootItem:this._dialogItem(owner,id,kind);
+      if(item.unavailable&&kind!=="light"&&kind!=="vacuum"&&kind!=="batteries")kind="generic";
+      this._dlgMemberStates.set(id,st);this._dlgRowKinds.set(id,kind);
+      const key=[...path,id].join(">");
+      const expanded=this._dlg.expanded.get(key)??(this._cfg[owner+"_groups_expanded"]===true);
+      const arrow=members.length?`<button class="rsc-group-arrow" data-group-expand="${esc(key)}" aria-expanded="${expanded}" aria-label="${esc(t(expanded?"rt.group_collapse":"rt.group_expand",{name:item.name,count:members.length}))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`:"";
+      const row=this._row(kind,item,arrow);
+      if(!members.length||!expanded)return row;
+      const children=members.map(e=>this._dialogTree(owner,e,[...path,id],budget)).join("");
+      return row+(children?`<div class="rsc-group-children">${children}</div>`:"");
+    }
+    _dialogTarget(id,kind) {
+      return !!id&&this._dlgRowKinds?.get(id)===kind&&!!this._hass.states[id]&&!BAD.includes(this._hass.states[id].state);
+    }
+    _row(kind, it, arrow="") {
       const id = esc(it.id);
       const ic = `<ha-icon icon="${esc(it.icon)}" style="color:${it.color}"></ha-icon>`;
       let right = "";
@@ -1843,7 +1903,7 @@
         const actions = [["start",8192,"mdi:play"],["pause",4,"mdi:pause"],["stop",8,"mdi:stop"],["return_to_base",16,"mdi:home"],["locate",512,"mdi:map-marker"]];
         const buttons = actions.filter(([,flag]) => it.features == null || (Number(it.features) & flag)).map(([act,,icon]) => `<button class="rsc-b" data-vacuum="${id}" data-act="${act}" ${it.unavailable ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${esc(t(`vac.${act}`))}</button>`).join("");
         const fan = it.fans.length && !it.unavailable && (it.features == null || (Number(it.features)&32)) ? `<label class="rsc-vac-fan">${esc(t("vac.fan"))}<select data-vac-fan="${id}">${it.fans.map(v => `<option value="${esc(v)}"${v===it.fan?" selected":""}>${esc(v)}</option>`).join("")}</select></label>` : "";
-        return `<div class="rsc-vac-row"><div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}<div class="rsc-s">${esc(it.value)}${it.battery == null ? "" : " · "+esc(t("vac.battery"))+" "+Math.round(it.battery)+"%"}</div></div></div><div class="rsc-vac-controls">${buttons}</div>${fan}</div>`;
+        return `<div class="rsc-vac-row"><div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}<div class="rsc-s">${esc(it.value)}${it.battery == null ? "" : " · "+esc(t("vac.battery"))+" "+Math.round(it.battery)+"%"}</div></div>${arrow}</div><div class="rsc-vac-controls">${buttons}</div>${fan}</div>`;
       } else if (kind === "light") {
         right = `<button class="rsc-b${it.active ? " on" : ""}" data-light-toggle="${id}" ${it.unavailable ? "disabled" : ""}>${esc(it.unavailable ? t("rt.unavailable") : it.active ? t("rt.on") : t("rt.off"))}</button>`;
         const controls=lightControls(this._cfg);
@@ -1858,6 +1918,8 @@
           }
           if(controls.light_show_color_temperature&&caps.kelvin){const k=caps.kelvin;sub+=`<label class="rsc-dim rsc-color-temp"><span>${esc(t("rt.light_kelvin"))}</span><input type="range" min="${k.min}" max="${k.max}" step="1" value="${k.value}" data-light-kelvin="${id}" aria-label="${esc(t("rt.light_kelvin"))}"><span>${k.value} K</span></label>`;}
         }
+      } else if(kind==="generic"){
+        right=it.legacyToggle?`<button class="rsc-b${it.active?" on":""}" data-legacy-group="${id}">${esc(it.active?t("rt.on"):t("rt.off"))}</button>`:`<div class="rsc-s">${esc(it.value)}</div>`;
       } else if (GROUPABLE.includes(kind)) right = `<div class="rsc-s">${esc(it.value)}</div>`;
       else if (kind === "openings") right = `<div class="rsc-s">${it.active ? t("rt.open") : t("rt.closed")}</div>`;
       else if (kind === "locks") right = `<button class="rsc-b" data-lock="${id}" data-act="${it.active ? "lock" : "unlock"}">${it.active ? t("rt.lock") : t("rt.unlock")}</button>`;
@@ -1868,8 +1930,8 @@
         right = `<div class="rsc-cv">${b("open_cover", "mdi:arrow-up")}${b("stop_cover", "mdi:stop")}${b("close_cover", "mdi:arrow-down")}</div>`;
       } else if (kind === "batteries") right = `<div class="rsc-s">${it.unavail ? t("rt.unavailable") : `${Math.round(it.level)} %`}</div>`;
       else if (kind === "offline") right = `<div class="rsc-s">${esc(t("rt.last_seen", { ago: ago(it.changed) }))}</div>`;
-      if (kind === "light") return `<div class="rsc-light-row"><div class="rsc-r">${ic}<div class="rsc-n" ${it.all ? "" : `data-more="${id}"`}>${esc(it.name)}</div>${right}</div>${sub}</div>`;
-      return `<div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}${sub}</div>${right}</div>`;
+      if (kind === "light") return `<div class="rsc-light-row"><div class="rsc-r">${ic}<div class="rsc-n" ${it.all ? "" : `data-more="${id}"`}>${esc(it.name)}</div>${right}${arrow}</div>${sub}</div>`;
+      return `<div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}${sub}</div>${right}${arrow}</div>`;
     }
 
     _renderDlg() {
@@ -1887,10 +1949,17 @@
           body += `<div class="rsc-pin-label">${esc(t("rt.enter_code"))}</div><div class="rsc-pin-dots" aria-hidden="true">${[...code].map(() => "<span></span>").join("")}</div><div class="rsc-pin-error" role="status" aria-live="polite"></div><div class="rsc-keypad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-pin="${n}">${n}</button>`).join("")}<button data-cancel aria-label="${esc(t("rt.cancel"))}"><ha-icon icon="mdi:close"></ha-icon></button><button data-pin="0">0</button><button data-pin="Backspace" aria-label="${esc(t("rt.delete"))}"><ha-icon icon="mdi:backspace-outline"></ha-icon></button></div>`;
         } else body += `<div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button><button class="rsc-b rsc-ok" data-ok>${esc(t("rt.confirm"))}</button></div>`;
       } else {
-        title = t(`dlg.${d.kind}`);
-        const items = this._sortItems(d.kind, this._collect(d.kind).items);
-        body = items.map((it) => this._row(d.kind, it)).join("") || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
-        if (d.kind === "light" && items.length) {
+        title = /^btn\d$|^alarm\d$/.test(d.kind)?t("dlg.groups"):t(`dlg.${d.kind}`);
+        this._dlgMemberStates=new Map();this._dlgRowKinds=new Map();
+        const roots=this._dialogRoots(d.kind),original=this._collect(d.kind).items;
+        const byId=new Map(original.map(it=>[it.id,it]));
+        const items=this._sortItems(d.kind,roots.filter(id=>byId.has(id)||groupMembers(this._hass.states[id]).length).map(id=>byId.get(id)||this._dialogItem(d.kind,id,this._dialogRowKind(d.kind,id))));
+        const automatic=(this._cfg[d.kind+"_source"]||(ownEntities(this._cfg,d.kind).length?"manual":"auto"))==="auto";
+        const visible=automatic?items.filter(it=>!items.some(g=>g.id!==it.id&&groupMembers(this._hass.states[g.id]).includes(it.id)&&!groupMembers(this._hass.states[it.id]).includes(g.id))):items;
+        const budget={remaining:500};
+        const regular=[...GROUPABLE,...LISTS,"power"].includes(d.kind);
+        body = visible.map(it=>this._dialogTree(d.kind,it.id,[],budget,regular?byId.get(it.id):null)).join("") || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
+        if (d.kind === "light" && items.length && items.every(it=>domain(it.id)==="light") && !(items.length===1&&groupMembers(this._hass.states[items[0].id]).length)) {
           const info = this._lightInfo();
           const all = { id: "", all: true, name: t("rt.all_lights"), active: info.active > 0, brightness: info.brightness, dimmable: items.some(i => i.dimmable && !i.unavailable), icon: "mdi:lightbulb", color: this._accent, unavailable: items.every(i => i.unavailable) };
           body = `<div class="rsc-light-all">${this._row("light", all)}</div>${body}`;
@@ -1906,8 +1975,22 @@
           if (e.target === ov || e.target.closest(".rsc-x") || e.target.closest("[data-cancel]")) return this._closeDlg();
           const ok = e.target.closest("[data-ok]");
           if (ok) return this._confirmNow();
+          const expand=e.target.closest("[data-group-expand]");
+          if(expand&&this._dlg?.expanded){
+            const key=expand.dataset.groupExpand;
+            this._dlg.expanded.set(key,expand.getAttribute("aria-expanded")!=="true");
+            this._armTimer();this._renderDlg();
+            [...this._dlgEl.querySelectorAll("[data-group-expand]")].find(el=>el.dataset.groupExpand===key)?.focus({preventScroll:true});
+            return;
+          }
+          const legacy=e.target.closest("[data-legacy-group]");
+          if(legacy&&this._dialogTarget(legacy.dataset.legacyGroup,"generic")){
+            const it=this._dialogItem(this._dlg.kind,legacy.dataset.legacyGroup,"generic");
+            if(it.legacyToggle)h.callService("homeassistant",it.active?"turn_off":"turn_on",{entity_id:it.id});
+            return;
+          }
           const vac = e.target.closest("[data-vacuum]");
-          if (vac && !vac.disabled && this._dlg?.kind === "vacuum") {
+          if (vac && !vac.disabled && this._dialogTarget(vac.dataset.vacuum,"vacuum")) {
             if (["start","pause","stop","return_to_base","locate"].includes(vac.dataset.act)) h.callService("vacuum",vac.dataset.act,{entity_id:vac.dataset.vacuum});
             return;
           }
@@ -1916,13 +1999,13 @@
           const more = e.target.closest("[data-more]");
           if (more) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: more.dataset.more }, bubbles: true, composed: true }));
           const lt = e.target.closest("[data-light-toggle]");
-          if (lt) this._toggleLights(lt.dataset.lightToggle ? [lt.dataset.lightToggle] : this._list("light"));
+          if (lt&&!lt.disabled&&(lt.dataset.lightToggle?this._dialogTarget(lt.dataset.lightToggle,"light"):this._dlg?.kind==="light")) this._toggleLights(lt.dataset.lightToggle ? [lt.dataset.lightToggle] : this._list("light"));
           const lk = e.target.closest("[data-lock]");
-          if (lk) h.callService("lock", lk.dataset.act, { entity_id: lk.dataset.lock });
+          if (lk&&this._dialogTarget(lk.dataset.lock,"locks")) h.callService("lock", lk.dataset.act, { entity_id: lk.dataset.lock });
           const tg = e.target.closest("[data-toggle]");
-          if (tg) h.callService("homeassistant", "toggle", { entity_id: tg.dataset.toggle });
+          if (tg&&(this._dialogTarget(tg.dataset.toggle,"switches")||this._dialogTarget(tg.dataset.toggle,"power"))) h.callService("homeassistant", "toggle", { entity_id: tg.dataset.toggle });
           const cv = e.target.closest("[data-cover]");
-          if (cv) h.callService("cover", cv.dataset.act, { entity_id: cv.dataset.cover });
+          if (cv&&this._dialogTarget(cv.dataset.cover,"covers")) h.callService("cover", cv.dataset.act, { entity_id: cv.dataset.cover });
         });
         ov.addEventListener("keydown", e => {
           if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this._closeDlg(); }
@@ -1962,7 +2045,7 @@
           if(e.target.matches("[data-light-color],[data-light-saturation]"))previewColor(e.target,e.target.matches("[data-light-color]"));
         });
         ov.addEventListener("change", e => {
-          if (e.target.matches("[data-vac-fan]") && this._dlg?.kind === "vacuum") {
+          if (e.target.matches("[data-vac-fan]") && this._dialogTarget(e.target.dataset.vacFan,"vacuum")) {
             this._hass.callService("vacuum","set_fan_speed",{entity_id:e.target.dataset.vacFan,fan_speed:e.target.value});
             this._armTimer(); return;
           }
@@ -1971,8 +2054,9 @@
             this._armTimer();return;
           }
           if(e.target.matches("[data-light-kelvin]")){this._setLightColor(e.target.dataset.lightKelvin,"kelvin",e.target.value);this._armTimer();return;}
-          if (!e.target.matches("[data-light-level]")||this._dlg?.kind!=="light"||!lightControls(this._cfg).light_show_brightness) return;
+          if (!e.target.matches("[data-light-level]")||!lightControls(this._cfg).light_show_brightness) return;
           const id = e.target.dataset.lightLevel;
+          if(id?!this._dialogTarget(id,"light"):this._dlg?.kind!=="light")return;
           this._hass.callService("light", "turn_on", { entity_id: id ? [id] : this._list("light"), brightness_pct: Number(e.target.value) });
           this._armTimer();
         });
@@ -2043,10 +2127,11 @@
   // Entitäten-Auswahl: Automatisch (Include/Exclude) oder Manuell (nur die gewählten)
   function entityFields(id, d, o = {}) {
     const f = [{ name: `${id}_source`, selector: dd(opt("src", ["auto", "manual"])) }];
-    if ((d[`${id}_source`] || "auto") === "manual") f.push({ name: o.multi ? `${id}_entities` : `${id}_entity`, selector: ent(o.doms, !!o.multi) });
+    const domains=o.doms?[...new Set([...arr(o.doms),"group"])]:undefined;
+    if ((d[`${id}_source`] || "auto") === "manual") f.push({ name: o.multi ? `${id}_entities` : `${id}_entity`, selector: ent(domains, !!o.multi) });
     else {
-      f.push({ name: `${id}_include`, selector: ent(o.doms, true) });
-      f.push({ name: `${id}_exclude`, selector: ent(o.doms, true) });
+      f.push({ name: `${id}_include`, selector: ent(domains, true) });
+      f.push({ name: `${id}_exclude`, selector: ent(domains, true) });
     }
     return f;
   }
@@ -2072,6 +2157,7 @@
     d[`${p}display`] = DEFMODE[id] ? "icon_text" : "icon";
     d[`${p}text_mode`] = AVG_DEFAULT.includes(id) ? "average" : "value";
     d[`${p}visibility`] = DEFVIS[id] || "always";
+    d[`${p}groups_expanded`] = false;
     if (["openings", "locks", "switches", "covers"].includes(id)) d[`${p}sort`] = SORT_DEFAULT[id] || "manual";
     return d;
   }
@@ -2143,6 +2229,7 @@
     }
     f.push({ name: `${p}span`, selector: num0(1, 12) });
     if(id==="light")for(const name of Object.keys(LIGHT_CONTROLS))f.push({name,selector:{boolean:{}}});
+    f.push({name:p+"groups_expanded",selector:{boolean:{}}});
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
 
@@ -2253,10 +2340,11 @@
     f.push({ name: "show", selector: dd(opt("show", ["icon", "icon_big", "card", "card_icon", "card_text", "card_text_icon", "text", "text_icon"])) });
     if (String(d.show || "").includes("text")) f.push({ name: "text", selector: { text: { multiline: true } } });
     f.push(actionsSec(""));
+    f.push({name:"groups_expanded",selector:{boolean:{}}});
     return f;
   }
   const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}`;
-  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon" });
+  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false });
 
   function designSchema() {
     return [
