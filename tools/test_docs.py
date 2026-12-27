@@ -46,7 +46,7 @@ with sync_playwright() as p:
     page.locator("#manual-nav").wait_for(state="hidden")
     page.locator(".menu-toggle").click()
     page.locator("#nav-search").fill("temperature")
-    page.locator(".search-results a").filter(has_text="Temperature").first.click()
+    page.locator('.search-results a[href="#temperature"]').click()
     page.locator("#manual-nav").wait_for(state="hidden")
     assert page.url.endswith("#temperature")
     page.locator("#temperature").wait_for(state="visible")
