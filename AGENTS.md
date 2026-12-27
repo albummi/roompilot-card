@@ -1,4 +1,4 @@
-# AGENTS.md – RoomPilot (Stand: Version 1.0.1, inkl. Saugroboter und Untermenüs)
+# AGENTS.md – RoomPilot (Stand: Version 1.0.1, inkl. Gruppen, Lichtregler und Performance)
 
 Diese Datei beschreibt **alles**, was ein Entwickler oder KI-Agent wissen muss, um RoomPilot ohne Vorkenntnisse weiterzuentwickeln oder exakt neu zu bauen: Ziel, Anforderungen, getroffene Entscheidungen, Aufbau, Verhalten, Tests und offene Punkte. Sie ist die maßgebliche Quelle. Bei Widersprüchen zwischen Code und dieser Datei gilt: erst klären, dann beides angleichen.
 
@@ -35,7 +35,7 @@ navroom-card (smarthomebutbetter), status-card (xBourner), button-card (RomRider
 
 ### 2.1 Inhalt der Karte
 1. **Balken**: füllt sich von links nach rechts mit der Helligkeit des Lichts (50 % Helligkeit = 50 % Breite), Farbe = Mittelwert der Farben eingeschalteter Lampen (`rgb_color`, sonst `hs_color`, sonst `color_temp_kelvin`/`color_temp`, sonst `accent_fallback`, Standard `255,183,77`). Helligkeit = Mittelwert vorhandener Helligkeitswerte eingeschalteter Lampen (ohne Werte 100 %, alle aus 0 %).
-2. **Temperatur, Luftfeuchte, CO2** sichtbar und klickbar: Mittelwert gültiger ausgewählter Sensoren, bei mehreren Liste mit Einzelwerten, bei einem more-info. Temperatur und Luftfeuchte auch aus **`climate`**-Entitäten (Attribute `current_temperature`/`current_humidity`), damit more-info die Thermostat-Regelung zeigt.
+2. **Temperatur, Luftfeuchte, CO2** sichtbar und klickbar: Mittelwert gültiger ausgewählter Sensoren, bei mehreren oder einer aufklappbaren Gruppe Liste mit Einzelwerten, bei einem gewöhnlichen Sensor more-info. Temperatur und Luftfeuchte auch aus **`climate`**-Entitäten (Attribute `current_temperature`/`current_humidity`), damit more-info die Thermostat-Regelung zeigt.
 3. **Fenster/Türen**: nur **ein Sammel-Icon** (offen/zu, mit Anzahl offener), keine Liste auf der Karte; Klick öffnet einen **Mini-Dialog** mit Liste, offene zuerst.
 4. **Schlösser**: ein Sammel-Icon (alle verriegelt / alle entriegelt / einige), Dialog mit Verriegeln/Entriegeln-Buttons.
 5. **Schalter** (Area automatisch oder definierte Liste): Icon, Dialog mit schaltbaren Schaltern (Vorbild status-card).
@@ -307,7 +307,7 @@ In jedem Release-Branch nur die aktuelle Facebook-Kampagne (DE/EN) und die vom a
 
 ## Element-local editor and light color controls
 
-Keep submenu configuration in the owning element between Actions and Appearance, not in a separate global panel. Preserve existing submenu YAML. `light_color_control` defaults off; use advertised supported_color_modes and available states to filter RGB and Kelvin service targets. Send changes only on commit; never add a brightness field to color commands. Keep controls functional in low performance mode. Update tests, manual and screenshots.
+Keep submenu configuration in the owning element between Actions and Appearance, not in a separate global panel. Preserve existing submenu YAML. The legacy `light_color_control` flag is supported; use advertised supported_color_modes and available states to filter RGB and Kelvin service targets. Send changes only on commit; never add a brightness field to color commands. Keep controls functional in low performance mode. Update tests, manual and screenshots.
 
 Numerical averages must exclude invalid and binary readings, preserve units and old display defaults, and maintain independent action targets. Generated manual builds must never overwrite a newer branch revision; use branch-level concurrency and non-force pushes.
 
@@ -316,3 +316,5 @@ Light color UI: inline touch/keyboard range sliders for hue and saturation, warm
 Light slider visibility is independently configurable in Light → Appearance: light_show_brightness defaults true, light_show_color, light_show_saturation and light_show_color_temperature default false. Explicit false for brightness must survive editor serialization. Legacy light_color_control:true enables the three color controls unless individually overridden. Single-light dialogs honor the same switches; native more-info remains available via the entity name or custom action.
 
 Expandable groups: use explicit entity_id member arrays; never replace the parent group service target with its children. Each member uses its own domain and capabilities. Collapsed by default, per-element *_groups_expanded setting. Bound cycles/depth/rows; missing members are read-only. Track member states only while the dialog is open and visible, preserve custom tap actions, and do not alter card aggregate counts/brightness. Legacy group.* mixed domains are read-only at the parent unless direct on/off group action is safe. Document and test the behavior in all languages.
+
+Release preparation: main documentation follows the approved version, old preview URLs redirect to the current manual after merge. Keep historical versions in Git history, not duplicate screenshot trees. Update benchmark claims across README/manual/marketing only from the same verified JS blob. Use Closes #1–#6 in the release PR per maintainer request; no merge or release without explicit approval.

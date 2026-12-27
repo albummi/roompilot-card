@@ -1,6 +1,6 @@
 # RoomPilot manual — 1.0.1 (development)
 
-**Development documentation for RoomPilot 1.0.1.** This is not the current HACS stable release. [Open stable 0.8.0 documentation](../?version=stable). Features introduced in 0.9.0 or 1.0.0 require a corresponding version.
+**Documentation for RoomPilot 1.0.1.** Install a published version from [GitHub Releases](https://github.com/albummi/roompilot-card/releases). Older releases may not support all features described here.
 
 RoomPilot is a room card for Home Assistant. Each function has its own chapter with a description, complete YAML example and screenshots. Use the menu or search to jump directly to a feature. The visual editor is an alternative to YAML; choose the corresponding element panel. Screenshots are from the actual card running with fictional Home Assistant entities in the browser test harness. Editor screenshots reproduce Home Assistant form controls approximately; they are not live Home Assistant captures.
 
@@ -1031,7 +1031,7 @@ Lighting and sensor aggregation differ: lights automatically group all area cand
 
 ### Automatic light grouping {#automatic-light-grouping}
 
-Since 0.9.0. Light → Entity selection → Automatic uses the native area light group with the most members if one exists, otherwise all individual area lights. Include adds lights, Exclude removes them. No HA helper is created. Do not include a native group and its members together unless you want double counting. The default On/Off group uses the selected lights. Tap opens the group dialog for multiple selected entities, or native more-info for one. Double tap toggles the group. In the example the desk lamp is excluded. See [expandable entity groups](#expandable-entity-groups).
+Since 0.9.0. Light → Entity selection → Automatic uses the native area light group with the most members if one exists, otherwise all individual area lights. Include adds lights, Exclude removes them. No HA helper is created. Do not include a native group and its members together unless you want double counting. The default On/Off group uses the selected lights. Tap opens the configurable RoomPilot light dialog for one or more lights. Tap the lamp name for native more-info. Double tap toggles the group. In the example the desk lamp is excluded. See [expandable entity groups](#expandable-entity-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1774,29 +1774,29 @@ accent_fallback: "255,183,77"
 
 The focus is on responsiveness during everyday use: state updates, dimming, alarms, and opening or updating submenus. Both 1.0.1 modes use the same targeted state-update engine; Low Performance Mode additionally reduces decorative animations. All controls, confirmations and live updates remain available.
 
-Measured on 26 December 2026 in headless Chromium on the same GitHub Actions runner, using the existing mocked Home Assistant harness. `bench.py`: 20 cards, 2,000 filler entities, three repetitions per mode (median). `perf_frames.py`: six cards, 6× CPU slowdown, 30 updates at 100 ms intervals; one run per mode. `perf_submenus.py`: six cards, 6× CPU slowdown, 40 toggles at each width (320/580 px), followed by 30 live updates; one run per mode. P95 is the 95th percentile of the measured sample. Lower values are better. The two-frame timing is not the duration of a completed animation or physical touch-to-photon latency.
+Measured on 27 December 2026 in headless Chromium on the same GitHub Actions runner, using the existing mocked Home Assistant harness. `bench.py`: 20 cards, 2,000 filler entities, three repetitions per mode (median). `perf_frames.py`: six cards, 6× CPU slowdown, 30 updates at 100 ms intervals; one run per mode. `perf_submenus.py`: six cards, 6× CPU slowdown, 40 toggles at each width (320/580 px), followed by 30 live updates; one run per mode. P95 is the 95th percentile of the measured sample. Lower values are better. The two-frame timing is not the duration of a completed animation or physical touch-to-photon latency.
 
 | Metric | 1.0.0 baseline | 1.0.1 Standard | 1.0.1 Low Performance |
 |---|---:|---:|---:|
-| Light update (µs/card/update) | 47.54 | 7.87 | 7.69 |
-| Layout-changing update (µs/card/update) | 111.85 | 70.78 | 71.82 |
-| Unrelated state update (µs/card/update) | 0.695 | 0.730 | 0.843 |
-| Total browser task time (ms) | 724 | 543 | 399 |
-| Browser layout time (ms) | 95 | 88 | 80 |
-| Browser style calculation time (ms) | 92 | 99 | 30 |
-| Style recalculations (count) | 92 | 81 | 30 |
-| Submenu toggle synchronous processing P95, 320px (ms) | 6.0 | 4.7 | 5.5 |
-| Submenu toggle synchronous processing P95, 580px (ms) | 5.5 | 5.6 | 4.7 |
-| Submenu toggle + two animation frames P95, 320px (ms) | 49.5 | 44.9 | 34.5 |
-| Submenu toggle + two animation frames P95, 580px (ms) | 47.3 | 35.9 | 34.4 |
-| Live submenu updates P95, 320px (ms) | 11.6 | 1.8 | 1.8 |
-| Live submenu updates P95, 580px (ms) | 9.9 | 2.4 | 2.1 |
+| Light update (µs/card/update) | 72.94 | 9.73 | 11.03 |
+| Layout-changing update (µs/card/update) | 162.18 | 81.00 | 80.07 |
+| Unrelated state update (µs/card/update) | 0.863 | 0.793 | 0.988 |
+| Total browser task time (ms) | 889 | 660 | 585 |
+| Browser layout time (ms) | 105 | 93 | 90 |
+| Browser style calculation time (ms) | 124 | 155 | 98 |
+| Style recalculations (count) | 99 | 87 | 30 |
+| Submenu toggle synchronous processing P95, 320px (ms) | 6.9 | 5.3 | 6.4 |
+| Submenu toggle synchronous processing P95, 580px (ms) | 7.5 | 6.0 | 6.5 |
+| Submenu toggle + two animation frames P95, 320px (ms) | 52.1 | 48.1 | 35.5 |
+| Submenu toggle + two animation frames P95, 580px (ms) | 48.9 | 49.9 | 35.3 |
+| Live submenu updates P95, 320px (ms) | 12.9 | 3.8 | 3.1 |
+| Live submenu updates P95, 580px (ms) | 10.7 | 3.2 | 4.1 |
 | Frame intervals >33.4ms during submenu live updates (count) | 0 | 0 | 0 |
-| Initial setup, secondary metric (ms) | 73.7 | 78.4 | 77.2 |
+| Initial setup, secondary metric (ms) | 97.5 | 103.9 | 101.7 |
 
-Compared with 1.0.0, the 1.0.1 Standard mode reduces light-update processing by 83.4%, layout-changing update processing by 36.7%, and browser task time by 25.0%. Low Performance Mode reduces browser task time by a further 26.5% and style recalculations by 63.0% relative to Standard. The normal and low modes have almost identical synchronous state-update costs; low mode is not uniformly faster on every metric. The largest gains are reduced rendering/animation work and targeted updates, not faster first loading. Initial setup and unrelated update times are slightly higher in this sample. These are synthetic browser results, not measured CPU utilization, battery drain or real Home Assistant/NSPanel latency. Test on actual hardware before drawing device-specific conclusions.
+Compared with the 1.0.0 development baseline, 1.0.1 Standard reduces light-update processing by 86.7%, layout-changing update processing by 50.1%, and total browser task time by 25.8%. Low Performance Mode reduces total browser task time by 11.4% versus Standard (34.2% versus baseline) and style recalculations by 65.5% versus Standard. Low mode is not uniformly faster: synchronous light updates and some submenu timings are slower than Standard; initial setup is slightly slower than the baseline in both modes. These are synthetic browser results, not measured CPU utilization, battery drain or real Home Assistant/NSPanel latency. The comparison is against the 1.0.0 development baseline, not the previously published 0.8.0 release. Actual-device testing remains necessary.
 
-[Raw GitHub Actions logs and downloadable results](https://github.com/albummi/roompilot-card/actions/runs/51982036613) · [Full benchmark report](https://github.com/albummi/roompilot-card/blob/1.0.1/docs/performance-1.0.1.md). Tested 1.0.1 JavaScript blob: `73396eff35b5c11b79073a8d290aa392b1582147`.
+[Raw GitHub Actions logs and downloadable results](https://github.com/albummi/roompilot-card/actions/runs/52117360033) · [Full benchmark report](https://github.com/albummi/roompilot-card/blob/1.0.1/docs/performance-1.0.1.md). Tested 1.0.1 JavaScript blob: `2655ee44f07b1f351edf4a1269a990e6dc289dd3`.
 
 ### Low Performance Mode {#low-performance-mode}
 
@@ -1981,7 +1981,7 @@ Every user-facing editor field is indexed below; links lead to pages with YAML a
 
 ## Compatibility and known limitations
 
-The card is tested in the Chromium mock harness, not in a real Home Assistant installation or on the Sonoff NSPanel Pro (Gen 2). The editor screenshots imitate `ha-form`; the card screenshots are from the built card using fictional entities. HACS validation is automated; actual HACS installation should be checked after release. Spanish and Italian have not been checked by native speakers. Group color selection uses individual lamp more-info. PIN is an accidental-tap guard, not access control.
+Automated validation uses the Chromium mock harness; the final build has not been independently verified on a real Home Assistant installation or Sonoff NSPanel Pro (Gen 2). The editor screenshots imitate `ha-form`; the card screenshots are from the built card using fictional entities. HACS validation is automated; actual HACS installation should be checked after release. Spanish and Italian have not been checked by native speakers. Supported lights have optional inline color controls; native more-info remains available. PIN is an accidental-tap guard, not access control.
 
 ## Support
 

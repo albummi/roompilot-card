@@ -27,8 +27,8 @@ def render(item,lang,index):
     d=item[lang]
     if item["slug"]=="performance":
         barrows=[]
-        for label,val,color in [("1.0.0",724,"#73859a"),("1.0.1 Standard",543,"#62a7e5"),("1.0.1 Low",399,"#63c99b")]:
-            barrows.append(f'<div class="barrow"><div class="barlabel"><span>{label}</span><span>{val} ms</span></div><div class="track"><div class="bar" style="width:{val/724*100:.3f}%;background:{color}"></div></div></div>')
+        for label,val,color in [("1.0.0",889,"#73859a"),("1.0.1 Standard",660,"#62a7e5"),("1.0.1 Low",585,"#63c99b")]:
+            barrows.append(f'<div class="barrow"><div class="barlabel"><span>{label}</span><span>{val} ms</span></div><div class="track"><div class="bar" style="width:{val/889*100:.3f}%;background:{color}"></div></div></div>')
         extra="weniger Browser-Task-Zeit · Low vs. 1.0.0" if lang=="de" else "less browser task time · Low vs. 1.0.0"
         visual='<div class="visual"><div class="chart">'+''.join(barrows)+'<div class="big">−44.9%</div><div class="small">'+escape(extra)+'</div></div></div>'
         foot="¹ Synthetischer Chromium-Benchmark, kein echter NSPanel-Test. 20 Karten für Lichtupdates; 6 Karten mit 6× CPU-Drosselung für Browser- und Menütests." if lang=="de" else "¹ Synthetic Chromium benchmark, not real NSPanel hardware. 20 cards for light updates; 6 cards at 6× CPU slowdown for browser and menu tests."

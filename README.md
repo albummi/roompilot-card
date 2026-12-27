@@ -30,6 +30,8 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ## What’s new in 1.0.1
 
+This release includes the previously developed 0.9.0 and 1.0.0 features. See the [complete release notes](docs/releases/v1.0.1.md).
+
 - **Expandable HA entity groups:** group rows retain their native controls; expand the chevron to control individual members, including nested groups. Collapsed by default; configure each element under Appearance → Show groups expanded. [Examples and limitations](docs/manual.md#expandable-entity-groups).
 
 - Compact content-width chips are packed directly next to one another using the configured gap; no empty fixed-grid slots. Header alignment and explicit spans are preserved. Automatic display source dropdowns refresh when the entity registry becomes available.
@@ -63,13 +65,13 @@ Same-runner Chromium benchmark; 20 cards and 2,000 filler entities for state upd
 
 | Metric | 1.0.0 | 1.0.1 Standard | 1.0.1 Low |
 |---|---:|---:|---:|
-| Light update (µs/card/update) | 47.54 | 7.87 | 7.69 |
-| Layout-changing update (µs/card/update) | 111.85 | 70.78 | 71.82 |
-| Total browser task time (ms) | 724 | 543 | 399 |
-| Style recalculations | 92 | 81 | 30 |
-| Live submenu updates P95 at 320px (ms) | 11.6 | 1.8 | 1.8 |
+| Light update (µs/card/update) | 72.94 | 9.73 | 11.03 |
+| Layout-changing update (µs/card/update) | 162.18 | 81.00 | 80.07 |
+| Total browser task time (ms) | 889 | 660 | 585 |
+| Style recalculations (count) | 99 | 87 | 30 |
+| Live submenu updates P95, 320px (ms) | 12.9 | 3.8 | 3.1 |
 
-Standard mode reduces light-update processing by 83.4%; Low Performance Mode reduces total browser task time by another 26.5% vs. Standard. These are synthetic measurements, not real NSPanel hardware results. See the [complete methodology and all measured values](docs/manual.md#performance).
+Standard reduces light-update processing by 86.7%; Low Performance Mode reduces total browser task time by another 11.4% vs. Standard. These are synthetic measurements against the 1.0.0 development baseline, not real NSPanel hardware results. See the [complete methodology and all measured values](docs/manual.md#performance).
 
 ## Facebook / release artwork
 
@@ -84,7 +86,7 @@ Standard mode reduces light-update processing by 83.4%; Low Performance Mode red
 |---|---|---|
 | ![Vacuum](docs/screenshots/dialog-vacuum.png) | ![Live submenu](docs/screenshots/dialog-submenu.png) | ![Arrows](docs/screenshots/card-submenus.png) |
 
-**[Open the complete manual website](https://albummi.github.io/roompilot-card/)** — responsive navigation, mobile menu and YAML examples for every function. The published website follows the main branch; the updated 1.0.1 manual is available in this branch.
+**[Open the complete manual website](https://albummi.github.io/roompilot-card/)** — responsive navigation, mobile menu and YAML examples for every function. The website follows the main branch; use the manual for your installed version.
 
 ### Included from 0.9.0
 
@@ -128,7 +130,7 @@ Standard mode reduces light-update processing by 83.4%; Low Performance Mode red
 
 ### The light bar
 
-The card background fills with the average brightness of the lights that are on, tinted with their average color. A single light behaves as before.
+The card background fills with the average brightness of the lights that are on, tinted with their average color. A single light's state determines the bar; the configurable light dialog is available for individual lights too.
 
 ![Light bar at 20, 50 and 100 percent](docs/screenshots/card-light-bar.png)
 
@@ -246,7 +248,7 @@ Every option is listed in the [configuration reference](#configuration-reference
 
 ## Complete illustrated manual
 
-[Development manual (1.0.1)](docs/manual.md) · [Online 1.0.0 preview](https://albummi.github.io/roompilot-card/preview/) · [Stable 0.8.0](https://albummi.github.io/roompilot-card/?version=stable). Every feature has a page with YAML, focused card screenshots and, where applicable, an interaction or editor screenshot. Key pages: [automatic grouping and averages](https://albummi.github.io/roompilot-card/preview/#auto-grouping-and-averages), [display a value and open a different entity](https://albummi.github.io/roompilot-card/preview/#display-value-open-other-entity), [power confirmations](https://albummi.github.io/roompilot-card/preview/#onoff-button), [vacuum](https://albummi.github.io/roompilot-card/preview/#robot-vacuums), [submenus](https://albummi.github.io/roompilot-card/preview/#submenus), [field index](https://albummi.github.io/roompilot-card/preview/#configuration-field-index).
+[Version 1.0.1 manual](docs/manual.md) · [Online documentation](https://albummi.github.io/roompilot-card/) · [Published releases](https://github.com/albummi/roompilot-card/releases). Every feature has a page with YAML, focused card screenshots and, where applicable, an interaction or editor screenshot. Key pages: [automatic grouping and averages](https://albummi.github.io/roompilot-card/#auto-grouping-and-averages), [display a value and open a different entity](https://albummi.github.io/roompilot-card/#display-value-open-other-entity), [power confirmations](https://albummi.github.io/roompilot-card/#onoff-button), [vacuum](https://albummi.github.io/roompilot-card/#robot-vacuums), [submenus](https://albummi.github.io/roompilot-card/#submenus), [field index](https://albummi.github.io/roompilot-card/#configuration-field-index).
 
 ## Configuration reference
 
@@ -263,8 +265,8 @@ All options can be set in the visual editor. In YAML, element options use the pa
 | `icon`, `icon_hide` | area icon | Room icon, or hide it. |
 | `header_align` | `right` | Alignment of the icons in row 1: `left`, `center`, `right`. |
 | `dialog_timeout` | 0 | Close dialogs automatically after this many seconds (0 = never). |
-| `bar_tap_action`, `bar_double_tap_action`, `bar_hold_action` | Light group overview or single-light `more-info` | What a click on the card does. |
-| `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` | Light group overview or single-light `more-info` | What a click on the room icon does. |
+| `bar_tap_action`, `bar_double_tap_action`, `bar_hold_action` | Configurable light dialog | What a click on the card does. |
+| `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` | Configurable light dialog | What a click on the room icon does. |
 
 ### Per element
 
@@ -398,7 +400,7 @@ openings_tap_action:
 
 The card, the editor and all dialogs use the language of your Home Assistant. Language files live in [`translations/`](translations): `en.json`, `de.json`, `es.json`, `it.json`. A native speaker can improve a file with a simple pull request. See [translations/README.md](translations/README.md). New languages are welcome: copy `en.json`, translate the values, and open a pull request.
 
-## Upgrading from 0.8.0 or 0.9.0
+## Upgrading from 0.8.0, 0.9.0 or 1.0.0
 
 Update in HACS after the release is available, hard-refresh the browser (Ctrl+Shift+R), and clear the frontend cache in the companion app if necessary. Legacy `light_entity`, `temp_entity`, `humidity_entity`, and `co2_entity` remain supported and migrate to plural lists in the editor. Existing `name_span` alone is treated as fixed width; `power_confirm: true` remains a dialog. The old card type remains supported.
 

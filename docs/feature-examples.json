@@ -1017,7 +1017,7 @@
   {
     "id": "automatic-light-grouping",
     "title": "Automatic light grouping",
-    "desc": "Since 0.9.0. Light → Entity selection → Automatic uses the native area light group with the most members if one exists, otherwise all individual area lights. Include adds lights, Exclude removes them. No HA helper is created. Do not include a native group and its members together unless you want double counting. The default On/Off group uses the selected lights. Tap opens the group dialog for multiple selected entities, or native more-info for one. Double tap toggles the group. In the example the desk lamp is excluded. See [expandable entity groups](#expandable-entity-groups).",
+    "desc": "Since 0.9.0. Light → Entity selection → Automatic uses the native area light group with the most members if one exists, otherwise all individual area lights. Include adds lights, Exclude removes them. No HA helper is created. Do not include a native group and its members together unless you want double counting. The default On/Off group uses the selected lights. Tap opens the configurable RoomPilot light dialog for one or more lights. Tap the lamp name for native more-info. Double tap toggles the group. In the example the desk lamp is excluded. See [expandable entity groups](#expandable-entity-groups).",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",

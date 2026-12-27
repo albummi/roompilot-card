@@ -4,7 +4,7 @@
 
 Wer für jeden Raum viele einzelne Dashboard-Kacheln anlegt, kennt das Problem: viel Platz, viel Konfiguration und auf Wanddisplays manchmal eine träge Bedienung. RoomPilot fasst zusammen, was im Raum wichtig ist – kompakt, responsiv und direkt im visuellen Editor konfigurierbar.
 
-⚡ **Neu in 1.0.1:** gezielte Zustandsupdates, effizientere Live-Untermenüs und ein optionaler Low Performance Mode. Im synthetischen Vergleich mit 1.0.0 benötigt der Standardmodus rund 83 % weniger Verarbeitungszeit pro Lichtänderung. Die gemessene Browser-Task-Zeit sinkt von 724 ms auf 543 ms und im Low-Modus auf 399 ms (−45 %). Der Ressourcensparmodus reduziert dekorative Animationen und Laufschrift; Live-Werte, Alarme und alle Steuerungsfunktionen bleiben erhalten.
+⚡ **Neu in 1.0.1:** gezielte Zustandsupdates, effizientere Live-Untermenüs und ein optionaler Low Performance Mode. Im synthetischen Vergleich mit 1.0.0 benötigt der Standardmodus rund 87 % weniger Verarbeitungszeit pro Lichtänderung. Die gemessene Browser-Task-Zeit sinkt von 889 ms auf 660 ms und im Low-Modus auf 585 ms (−34 %). Der Ressourcensparmodus reduziert dekorative Animationen und Laufschrift; Live-Werte, Alarme und alle Steuerungsfunktionen bleiben erhalten.
 
 Neu außerdem: Untermenüs direkt im jeweiligen Element konfigurieren und optional Farbe, Sättigung sowie Farbtemperatur über integrierte Schieberegler im Lichtdialog einstellen, sofern unterstützt.
 
@@ -29,7 +29,7 @@ Alles in einer Karte. Für Smartphone, Tablet und Wanddisplay. Vier Sprachen, ko
 
 🔗 GitHub: https://github.com/albummi/roompilot-card
 📖 Handbuch: https://albummi.github.io/roompilot-card/
-📊 Messprotokoll: https://github.com/albummi/roompilot-card/actions/runs/51982036613
+📊 Messprotokoll: https://github.com/albummi/roompilot-card/actions/runs/52117360033
 
 Welche Funktion würdet ihr für euren Raum als Nächstes ergänzen?
 

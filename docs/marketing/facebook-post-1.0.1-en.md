@@ -4,7 +4,7 @@
 
 Tired of building a pile of dashboard tiles for every room? RoomPilot brings the important things together in a compact, responsive card configured in the visual editor.
 
-⚡ **New in 1.0.1:** targeted state updates, more efficient live submenus and an optional Low Performance Mode. In our synthetic benchmark against 1.0.0, Standard mode uses around 83% less processing time per light update. Measured browser task time drops from 724 ms to 543 ms, or 399 ms in Low mode (−45%). The low mode reduces decorative animations and scrolling text; live values, alarms and all controls remain available.
+⚡ **New in 1.0.1:** targeted state updates, more efficient live submenus and an optional Low Performance Mode. In our synthetic benchmark against 1.0.0, Standard mode uses around 87% less processing time per light update. Measured browser task time drops from 889 ms to 660 ms, or 585 ms in Low mode (−34%). The low mode reduces decorative animations and scrolling text; live values, alarms and all controls remain available.
 
 Also new: configure submenus inside their owning element and optionally adjust hue, saturation and color temperature with inline sliders in the light dialog where supported.
 
@@ -29,7 +29,7 @@ One card for phones, tablets and wall displays. Four languages, free and open so
 
 🔗 GitHub: https://github.com/albummi/roompilot-card
 📖 Manual: https://albummi.github.io/roompilot-card/
-📊 Benchmark: https://github.com/albummi/roompilot-card/actions/runs/51982036613
+📊 Benchmark: https://github.com/albummi/roompilot-card/actions/runs/52117360033
 
 What room feature would you add next?
 

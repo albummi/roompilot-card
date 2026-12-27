@@ -34,8 +34,8 @@
       "title": "Weniger Arbeit. Mehr Reaktion.",
       "lead": "Gemessene Browser-Task-Zeit bei laufenden Updates.",
       "bullets": [
-        "83 % weniger Rechenzeit pro Lichtupdate im Standardmodus¹",
-        "Live-Untermenüs: P95 von 11,6 auf 1,8 ms bei 320 px¹",
+        "87 % weniger Rechenzeit pro Lichtupdate im Standardmodus¹",
+        "Live-Untermenüs: P95 von 12,9 auf 3,8 ms bei 320 px¹",
         "Gezielte Updates statt vollständigem Neuaufbau"
       ]
     },
@@ -44,8 +44,8 @@
       "title": "Less work. More response.",
       "lead": "Measured browser task time during ongoing updates.",
       "bullets": [
-        "83% less light-update processing time in Standard mode¹",
-        "Live submenus: P95 from 11.6 to 1.8 ms at 320px¹",
+        "87% less light-update processing time in Standard mode¹",
+        "Live submenus: P95 from 12.9 to 3.8 ms at 320px¹",
         "Targeted updates instead of full re-rendering"
       ]
     }

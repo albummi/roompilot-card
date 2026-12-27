@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+Includes the 0.9.0 and 1.0.0 development features; see [release notes](docs/releases/v1.0.1.md).
+
 - Expand native entity groups inside dialogs, with separate member controls, nested groups, live visible-member updates and per-element default expansion. Remove the redundant All lights row for a single native light group.
 
 - Independent light slider visibility: brightness on by default; hue, saturation and color temperature off. Preserve legacy combined color config and offer the configurable dialog for a single light.
@@ -18,7 +20,6 @@
 - Add Average and selected source display choices to numerical elements and custom buttons.
 
 - Move submenu setup into the owning element, between Actions and Appearance.
-- Add optional color and Kelvin light controls (default off), filtered by supported color modes.
 
 - Targeted steady-state state updates instead of recomputing all card elements.
 - Skip ordinary updates for offline device summaries; only availability changes affect the summary.
