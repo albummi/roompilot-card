@@ -925,7 +925,7 @@
       if (kind === "tap") {
         if (id === "power") return { action: "__power" };
         if (LISTS.includes(id)) return { action: "__dlg", kind: id };
-        const group = ["bar", "icon"].includes(id) ? "light" : id;
+        const group = ["bar", "icon"].includes(id) ? "light" : id==="nowplaying"?"media":id;
         if (GROUPABLE.includes(group) && (this._list(group).length > 1 || (group==="light" && this._list(group).length===1))) return { action: "__dlg", kind: group };
         if((ent&&groupMembers(this._hass?.states[ent]).length)||(group==="presence"&&this._list(group).some(id=>groupMembers(this._hass?.states[id]).length)))return {action:"__dlg",kind:group};
         return ent ? { action: "more-info", entity: ent } : null;

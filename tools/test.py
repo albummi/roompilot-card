@@ -455,6 +455,26 @@ def run_browser():
         check("Group expansion defaults closed, nested members, live updates, no recursion and independent controls", all(groups[k] for k in ("closed","light","nested","live","collapsed","swOpen","sensor","legacy","def","saved")),str(groups))
         check("Native group commands target group only; member commands target member only",groups["calls"][0][2]["entity_id"]==["light.g"] and groups["calls"][1][2]=={"entity_id":["light.a"],"brightness_pct":45} and groups["calls"][2][2]=={"entity_id":["light.a"],"rgb_color":[0,255,0]} and [x[2]["entity_id"] for x in groups["calls"][3:]]==["switch.couch","switch.two","vacuum.g","vacuum.a","group.plugs"],str(groups))
 
+        section("Auto groups and other entity domains")
+        other_groups=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass,calls=[];
+          const mk=(id,state,attributes={})=>({entity_id:id,state,attributes:{friendly_name:id,...attributes}});
+          const S={...h.states,'light.auto_group':mk('light.auto_group','on',{entity_id:['light.hidden_member','light.missing_member'],brightness:153,supported_color_modes:['brightness']}),'light.hidden_member':mk('light.hidden_member','on',{brightness:102,supported_color_modes:['brightness']}),'cover.g':mk('cover.g','open',{entity_id:['cover.a'],current_position:50}),'cover.a':mk('cover.a','open',{current_position:25}),'lock.g':mk('lock.g','locked',{entity_id:['lock.a']}),'lock.a':mk('lock.a','unlocked'),'binary_sensor.door_g':mk('binary_sensor.door_g','on',{entity_id:['binary_sensor.door_a'],device_class:'door'}),'binary_sensor.door_a':mk('binary_sensor.door_a','on',{device_class:'door'}),'sensor.b_g':mk('sensor.b_g','50',{entity_id:['sensor.b_a'],device_class:'battery',unit_of_measurement:'%'}),'sensor.b_a':mk('sensor.b_a','20',{device_class:'battery',unit_of_measurement:'%'}),'binary_sensor.p_g':mk('binary_sensor.p_g','on',{entity_id:['binary_sensor.p_a'],device_class:'presence'}),'binary_sensor.p_a':mk('binary_sensor.p_a','on',{device_class:'presence'}),'media_player.g':mk('media_player.g','playing',{entity_id:['media_player.a']}),'media_player.a':mk('media_player.a','playing'),'switch.g':mk('switch.g','on',{entity_id:['switch.a']}),'switch.a':mk('switch.a','off')};
+          const E={...h.entities,'light.auto_group':{area_id:'living'},'light.hidden_member':{area_id:'other',hidden:true}};
+          const cfg=(kind,patch)=>{c.setConfig({type:'custom:roompilot-card',area:'living',...patch});c.hass={...h,states:S,entities:E,callService:(...a)=>calls.push(a)};c._run(c._actionFor(kind,'tap'),kind);};
+          const q=s=>document.querySelector(s),has=id=>!!q('[data-more="'+id+'"]'),results={};
+          cfg('light',{light_source:'auto',light_groups_expanded:true});results.auto=c._list('light')[0]==='light.auto_group'&&has('light.hidden_member')&&has('light.missing_member')&&!q('[data-light-level="light.missing_member"]')&&!q('.rsc-light-all');c._closeDlg();
+          cfg('covers',{covers_entities:['cover.g'],covers_groups_expanded:true});results.cover=has('cover.a')&&!!q('[data-cover="cover.a"][data-act="open_cover"]');q('[data-cover="cover.a"][data-act="open_cover"]').click();c._closeDlg();
+          cfg('locks',{locks_entities:['lock.g'],locks_groups_expanded:true});results.lock=!!q('[data-lock="lock.a"]');q('[data-lock="lock.a"]').click();c._closeDlg();
+          cfg('openings',{openings_entities:['binary_sensor.door_g'],openings_groups_expanded:true});results.door=has('binary_sensor.door_a');c._closeDlg();
+          cfg('batteries',{batteries_entities:['sensor.b_g'],batteries_groups_expanded:true,batteries_visibility:'always'});results.battery=has('sensor.b_a')&&q('[data-more="sensor.b_a"]').parentElement.textContent.includes('20 %');c._closeDlg();
+          cfg('presence',{presence_entities:['binary_sensor.p_g'],presence_groups_expanded:true});results.presence=has('binary_sensor.p_a');c._closeDlg();
+          cfg('nowplaying',{media_entity:'media_player.g',media_groups_expanded:true,media_nowplaying:true});results.media=c._dlg?.kind==='media'&&has('media_player.a');c._closeDlg();
+          cfg('btn1',{buttons:[{entity:'switch.g',groups_expanded:true}]});results.custom=!!q('[data-toggle="switch.a"]');q('[data-toggle="switch.a"]').click();c._closeDlg();
+          cfg('btn1',{buttons:[{entity:'switch.g',groups_expanded:true,tap_action:{action:'none'}}]});results.explicit=!c._dlg;c._closeDlg();
+          return {results,calls};}""")
+        check("Automatic light group, missing members, covers, locks, binary sensors, batteries, presence, media and custom buttons",all(other_groups["results"].values()),str(other_groups))
+        check("Individual cover, lock and custom switch actions target only the visible member",[x[2]["entity_id"] for x in other_groups["calls"]]==["cover.a","lock.a","switch.a"],str(other_groups))
+
         section("Alarme")
         a = pg.evaluate(ALARM_JS)
         check("Trigger niedriger / höher / nicht zwischen / wahr / falsch", a["hits"] == [True, True, True, True, True], str(a["hits"]))
