@@ -1,5 +1,5 @@
 /*
- * RoomPilot v0.8.0
+ * RoomPilot v1.0.1
  * Raumkarte für Home Assistant: Licht-Balken, Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos,
  * Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme, Ein/Aus-Button und 5 freie Buttons in einem Raster.
  * Komplett über den GUI-Editor konfigurierbar. Eine Datei, keine Abhängigkeiten.
@@ -7,25 +7,30 @@
  * Inspiriert von navroom-card (smarthomebutbetter), status-card (xBourner) und button-card (RomRider).
  */
 (() => {
-  const VERSION = "0.8.0";
+  const VERSION = "1.0.1";
 
   /* ---------- Elemente ---------- */
-  const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "nowplaying", "presence"];
+  const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "nowplaying", "presence"];
   for (let i = 1; i <= 5; i++) ELS.push(`btn${i}`);
   for (let i = 1; i <= 5; i++) ELS.push(`alarm${i}`);
   ELS.push("alarmtext");
   const IDS = ELS;
   // Standard-Reihenfolge unter der Kopfzeile (Icon, Name, Ein/Aus sind fest in Zeile 1)
-  const FLOW = ["nowplaying", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "presence", "btn1", "btn2", "btn3", "btn4", "btn5", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5"];
-  const SINGLE = ["light", "temp", "humidity", "co2", "media"];
-  const LISTS = ["openings", "locks", "switches", "covers", "batteries", "offline"];
+  const FLOW = ["nowplaying", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "presence", "btn1", "btn2", "btn3", "btn4", "btn5", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5"];
+  const SENSOR_GROUPS = ["temp","humidity","co2"];
+  const AVG_DEFAULT = ["light",...SENSOR_GROUPS];
+  const AVG_GROUPS = [...AVG_DEFAULT,"covers","batteries","vacuum"];
+  const GROUPABLE = ["light", ...SENSOR_GROUPS];
+  const SINGLE = ["media"];
+  const ownEntities = (c, id) => arr(SINGLE.includes(id) ? c[`${id}_entity`] : c[`${id}_entities`] ?? (GROUPABLE.includes(id) ? c[`${id}_entity`] : undefined));
+  const LISTS = ["openings", "locks", "switches", "covers", "batteries", "offline", "vacuum"];
   const ACTIVE = ["on", "playing", "cleaning", "open", "unlocked", "heat", "cool", "home", "active", "returning"];
   const BAD = ["unavailable", "unknown"];
   // Standardwerte (der Editor zeigt sie vorausgefüllt an und speichert sie nicht)
-  const DEFMODE = { light: "value", temp: "value", humidity: "value", co2: "value", openings: "value", locks: "value", presence: "value" };
+  const DEFMODE = { vacuum: "value", light: "value", temp: "value", humidity: "value", co2: "value", openings: "value", locks: "value", presence: "value" };
   const DEFVIS = { batteries: "active", offline: "active" };
   const DEFTHR = { co2: { warn: 1000, alarm: 1500 } };
-  const WORDS = ["power", "switches", "openings", "locks", "covers", "batteries", "offline", "presence"]; // Wörter für Anzahl-Texte stehen in den Sprachdateien (word.<id>.on / .off)
+  const WORDS = ["vacuum", "light", "power", "switches", "openings", "locks", "covers", "batteries", "offline", "presence"]; // Wörter für Anzahl-Texte stehen in den Sprachdateien (word.<id>.on / .off)
   const SORT_DEFAULT = { openings: "state", locks: "state", switches: "manual", covers: "manual" };
   const TRUE_V = ["on", "true", "open", "home", "playing", "unlocked", "detected", "active"];
   const FALSE_V = ["off", "false", "closed", "not_home", "locked", "clear", "idle", "inactive"];
@@ -45,9 +50,10 @@
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const domain = (id) => id.split(".")[0];
+  const groupMembers = st => [...new Set((Array.isArray(st?.attributes?.entity_id)?st.attributes.entity_id:[]).filter(id=>typeof id==="string"&&/^[a-z0-9_]+\.[a-z0-9_]+$/i.test(id)&&id!==st.entity_id))];
   /* ---------- Sprachen ---------- */
   // Wird beim Bauen (tools/build.py) aus translations/*.json eingesetzt: { de: {...}, en: {...}, es: {...}, it: {...} }
-  const I18N = {"de":{"a.attribute":"Attribut (leer = Zustand der Entität)","a.color":"Alarmfarbe (leer = rot)","a.effect":"Effekt","a.entity":"Entität","a.from":"Von","a.icon":"Icon","a.show":"Anzeige bei Alarm","a.text":"Alarmtext","a.to":"Bis","a.trigger":"Alarm-Trigger","a.value":"Grenzwert","ago.day":"vor {n} Tagen","ago.hour":"vor {n} Std.","ago.min":"vor {n} Min.","ago.now":"gerade eben","align.center":"Mitte","align.left":"Links","align.right":"Rechts","b.color":"Farbe bei aktivem Zustand","b.entity":"Entität (optional, bestimmt den Zustand)","b.icon":"Icon","card.desc":"Raumkarte mit Licht-Balken, Sensoren, Fenstern/Türen, Schlössern, Schaltern, Rollos, Batterien, Offline-Geräten, Alarmen und Zusatz-Buttons","disp.icon":"Nur Icon","disp.icon_text":"Icon und Text","disp.icon_text_plain":"Icon und Text, ohne Hintergrund","disp.text":"Nur Text","disp.text_plain":"Nur Text, ohne Hintergrund","dlg.batteries":"Batterien","dlg.covers":"Rollos","dlg.locks":"Schlösser","dlg.offline":"Offline-Geräte","dlg.openings":"Fenster und Türen","dlg.power":"Ein/Aus","dlg.switches":"Schalter","ed.add_alarm":"Alarm hinzufügen","ed.add_button":"Button hinzufügen","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Alarm löschen","ed.del_button":"Button löschen","ed.donate":"RoomPilot mit einer Spende unterstützen","ed.donate_sub":"RoomPilot ist kostenlos. Wenn es dein Dashboard besser macht, freue ich mich über eine kleine Spende.","ed.no_alarm":"Noch kein Alarm. Mit „Alarm hinzufügen“ kannst du bis zu 5 anlegen.","ed.no_button":"Noch kein Button. Mit „Button hinzufügen“ kannst du bis zu 5 anlegen.","ed.order_hint":"Zeile 1 beginnt immer mit dem Raum-Icon und dem Namen und endet mit dem Ein/Aus-Button. Icons, die du in Zeile 1 legst, stehen dazwischen. Alles andere beginnt ab Zeile 2 in dieser Reihenfolge. Per Ziehen oder mit den Pfeilen änderst du die Reihenfolge. „Auto“ heißt: einfach der Reihe nach.","effect.pulse":"Pulsierend","effect.static":"Dauerhaft","el.alarmtext":"Alarmtext","el.batteries":"Batterien","el.co2":"CO2","el.covers":"Rollos","el.humidity":"Luftfeuchte","el.icon":"Raum-Icon","el.light":"Licht","el.locks":"Schlösser","el.media":"Mediaplayer","el.name":"Name","el.nowplaying":"Now Playing","el.offline":"Offline-Geräte","el.openings":"Fenster / Türen","el.power":"Ein/Aus-Button","el.presence":"Personen","el.switches":"Schalter","el.temp":"Temperatur","f.accent_fallback":"Standardfarbe Balken (R,G,B)","f.area":"Bereich","f.bar_opacity":"Deckkraft des Balkens","f.batteries_limit":"Batterie-Grenze in % (Standard 10)","f.column_width":"Spaltenbreite (px, Standard 44, 0 = Breite aufteilen)","f.columns":"Max. Spalten (0 = so viele wie passen)","f.dialog_timeout":"Dialoge automatisch schließen nach (Sekunden, 0 = nie)","f.gap":"Abstand zwischen Icons (px)","f.gap_x":"Abstand horizontal (px, leer = Abstand)","f.gap_y":"Abstand vertikal (px, leer = Abstand)","f.grid_align":"Ausrichtung bei fester Spaltenbreite","f.header_align":"Ausrichtung der Icons in Zeile 1","f.icon":"Raum-Icon (leer = Icon des Bereichs)","f.icon_hide":"Raum-Icon ausblenden","f.icon_size":"Icongröße (px)","f.media_nowplaying":"Zusätzlich Zeile „Now playing“ anzeigen","f.media_nowplaying_label":"Text vor dem Titel","f.name":"Anzeigename (leer = Name des Bereichs)","f.name_hide":"Name ausblenden","f.name_size":"Namensgröße (px)","f.name_span":"Breite des Namens (Spalten, wenn Icons in Zeile 1 stehen)","f.padding":"Innenabstand (px)","f.power_confirm":"Bestätigungsdialog vor dem Schalten","f.power_entities":"Entitäten für Ein/Aus","f.radius":"Eckenradius (px, leer = Theme)","f.row_height":"Zeilenhöhe (px)","h.alarm_attribute":"Z. B. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Platzhalter: {value}, {limit}, {name}, {sensor.xyz} (Zustand), {sensor.xyz|attribut}","h.column_width":"Alle Icons haben diese feste Breite. Wie viele Spalten es gibt, richtet sich nach der Kartenbreite.","h.columns":"Obergrenze für die Anzahl der Spalten.","h.exclude":"Entitäten aus dem Bereich, die nicht verwendet werden sollen.","h.gap":"Fester Abstand zwischen den Icons.","h.include":"Werden zu den im Bereich gefundenen Entitäten hinzugefügt. Bei Einzelwerten haben sie Vorrang.","h.media_nowplaying_label":"Z. B. „Now playing“. Danach folgen App, Interpret und Titel.","h.name_span":"Wird nur verwendet, wenn Icons in Zeile 1 stehen.","mode.count_of":"Anzahl aktiv von gesamt (z. B. 2/3 an)","mode.count_off":"Anzahl inaktiv (z. B. 1 aus)","mode.count_on":"Anzahl aktiv (z. B. 2 an)","mode.entity":"Zustand einer anderen Entität","mode.manual":"Manueller Text","mode.title":"Name der Entität","mode.value":"Wert / Status","order.nowplaying":"Now Playing (eigene Zeile)","row.auto":"Auto","row.n":"Zeile {n}","rt.cancel":"Abbrechen","rt.close":"Schließen","rt.closed":"Geschlossen","rt.confirm":"Bestätigen","rt.confirm_off":"Wirklich ausschalten?","rt.confirm_on":"Wirklich einschalten?","rt.confirm_title":"Bestätigen","rt.invalid":"Ungültige Konfiguration","rt.last_seen":"zuletzt gesehen {ago}","rt.lock":"Verriegeln","rt.none":"Keine Einträge.","rt.nowplaying_label":"Now playing","rt.off":"Aus","rt.on":"An","rt.open":"Offen","rt.paused":"Pausiert","rt.unavailable":"nicht verfügbar","rt.unlock":"Entriegeln","s.display":"Darstellung","s.double_tap_action":"Aktion bei Doppeltippen","s.entities":"Entitäten","s.entity":"Entität","s.exclude":"Ausschließen (Entitäten aus dem Bereich, die nicht genutzt werden)","s.hold_action":"Aktion bei Halten","s.include":"Zusätzlich einbeziehen (weitere Entitäten)","s.sort":"Sortierung im Dialog","s.source":"Entitäten-Auswahl","s.span":"Breite (Spalten)","s.tap_action":"Aktion bei Tippen","s.text":"Manueller Text","s.text_entity":"Entität für den Text","s.text_mode":"Was steht im Text?","s.visibility":"Anzeige","sec.actions":"Aktionen","sec.alarms":"Alarme","sec.bar":"Klick auf die Karte (Balken)","sec.buttons":"Zusatz-Buttons","sec.design":"Aussehen","sec.general":"Allgemein","sec.look":"Aussehen","sec.more":"Weitere Abstände und Größen","sec.order":"Reihenfolge und Zeilen","sec.roomicon":"Klick auf das Raum-Icon","show.card":"Ganze Karte","show.card_icon":"Ganze Karte und Icon","show.card_text":"Ganze Karte und Text","show.card_text_icon":"Ganze Karte, Text und Icon","show.icon":"Icon im Raster","show.icon_big":"Großes Icon","show.text":"Nur Text","show.text_icon":"Text und Icon","sort.alpha":"Alphabetisch","sort.manual":"Manuell (Reihenfolge der Auswahl)","sort.recent":"Zuletzt benutzt","sort.state":"Nach Status","src.auto":"Automatisch (aus dem Bereich)","src.manual":"Manuell (nur die gewählten Entitäten)","trig.above":"Wert höher als","trig.below":"Wert niedriger als","trig.false":"Falsch (off, false, geschlossen …)","trig.outside":"Wert nicht zwischen","trig.true":"Wahr (on, true, offen …)","vis.active":"Nur anzeigen, wenn aktiv","vis.always":"Immer anzeigen","vis.hidden":"Ausblenden","word.batteries.off":"ok","word.batteries.on":"schwach","word.covers.off":"zu","word.covers.on":"offen","word.locks.off":"verriegelt","word.locks.on":"entriegelt","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"zu","word.openings.on":"offen","word.power.off":"aus","word.power.on":"an","word.presence.off":"abwesend","word.presence.on":"anwesend","word.switches.off":"aus","word.switches.on":"an"},"en":{"a.attribute":"Attribute (empty = state of the entity)","a.color":"Alarm color (empty = red)","a.effect":"Effect","a.entity":"Entity","a.from":"From","a.icon":"Icon","a.show":"Display on alarm","a.text":"Alarm text","a.to":"To","a.trigger":"Alarm trigger","a.value":"Limit","ago.day":"{n} days ago","ago.hour":"{n} h ago","ago.min":"{n} min ago","ago.now":"just now","align.center":"Center","align.left":"Left","align.right":"Right","b.color":"Color when active","b.entity":"Entity (optional, sets the state)","b.icon":"Icon","card.desc":"Room card with light bar, sensors, windows/doors, locks, switches, covers, batteries, offline devices, alarms and custom buttons","disp.icon":"Icon only","disp.icon_text":"Icon and text","disp.icon_text_plain":"Icon and text, without background","disp.text":"Text only","disp.text_plain":"Text only, without background","dlg.batteries":"Batteries","dlg.covers":"Shutters / covers","dlg.locks":"Locks","dlg.offline":"Offline devices","dlg.openings":"Windows and doors","dlg.power":"On/Off","dlg.switches":"Switches","ed.add_alarm":"Add alarm","ed.add_button":"Add button","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Delete alarm","ed.del_button":"Delete button","ed.donate":"Support RoomPilot with a donation","ed.donate_sub":"RoomPilot is free. If it makes your dashboard better, a small donation is very welcome.","ed.no_alarm":"No alarm yet. Use \"Add alarm\" to create up to 5.","ed.no_button":"No button yet. Use \"Add button\" to create up to 5.","ed.order_hint":"Row 1 always starts with the room icon and the name and ends with the On/Off button. Icons you put in row 1 sit in between. Everything else starts at row 2 in this order. Drag or use the arrows to change the order. \"Auto\" means: simply one after the other.","effect.pulse":"Pulsing","effect.static":"Steady","el.alarmtext":"Alarm text","el.batteries":"Batteries","el.co2":"CO2","el.covers":"Shutters / covers","el.humidity":"Humidity","el.icon":"Room icon","el.light":"Light","el.locks":"Locks","el.media":"Media player","el.name":"Name","el.nowplaying":"Now playing","el.offline":"Offline devices","el.openings":"Windows / doors","el.power":"On/Off button","el.presence":"People","el.switches":"Switches","el.temp":"Temperature","f.accent_fallback":"Default bar color (R,G,B)","f.area":"Area","f.bar_opacity":"Bar opacity","f.batteries_limit":"Battery limit in % (default 10)","f.column_width":"Column width (px, default 44, 0 = share the width)","f.columns":"Max. columns (0 = as many as fit)","f.dialog_timeout":"Close dialogs automatically after (seconds, 0 = never)","f.gap":"Spacing between icons (px)","f.gap_x":"Horizontal spacing (px, empty = spacing)","f.gap_y":"Vertical spacing (px, empty = spacing)","f.grid_align":"Alignment with fixed column width","f.header_align":"Alignment of the icons in row 1","f.icon":"Room icon (empty = area icon)","f.icon_hide":"Hide room icon","f.icon_size":"Icon size (px)","f.media_nowplaying":"Also show a \"Now playing\" row","f.media_nowplaying_label":"Text before the title","f.name":"Display name (empty = area name)","f.name_hide":"Hide name","f.name_size":"Name size (px)","f.name_span":"Name width (columns, when icons are in row 1)","f.padding":"Inner padding (px)","f.power_confirm":"Ask for confirmation before switching","f.power_entities":"Entities for On/Off","f.radius":"Corner radius (px, empty = theme)","f.row_height":"Row height (px)","h.alarm_attribute":"E.g. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Placeholders: {value}, {limit}, {name}, {sensor.xyz} (state), {sensor.xyz|attribute}","h.column_width":"All icons have this fixed width. The number of columns follows the card width.","h.columns":"Upper limit for the number of columns.","h.exclude":"Entities from the area that should not be used.","h.gap":"Fixed spacing between the icons.","h.include":"Added to the entities found in the area. For single values, included entities are preferred.","h.media_nowplaying_label":"E.g. \"Now playing\". App, artist and title follow.","h.name_span":"Only used when icons are placed in row 1.","mode.count_of":"Active of total (e.g. 2/3 on)","mode.count_off":"Inactive count (e.g. 1 off)","mode.count_on":"Active count (e.g. 2 on)","mode.entity":"State of another entity","mode.manual":"Manual text","mode.title":"Entity name","mode.value":"Value / state","order.nowplaying":"Now playing (own row)","row.auto":"Auto","row.n":"Row {n}","rt.cancel":"Cancel","rt.close":"Close","rt.closed":"Closed","rt.confirm":"Confirm","rt.confirm_off":"Really switch off?","rt.confirm_on":"Really switch on?","rt.confirm_title":"Confirm","rt.invalid":"Invalid configuration","rt.last_seen":"last seen {ago}","rt.lock":"Lock","rt.none":"No entries.","rt.nowplaying_label":"Now playing","rt.off":"Off","rt.on":"On","rt.open":"Open","rt.paused":"Paused","rt.unavailable":"unavailable","rt.unlock":"Unlock","s.display":"Display","s.double_tap_action":"Double tap action","s.entities":"Entities","s.entity":"Entity","s.exclude":"Exclude (entities from the area to ignore)","s.hold_action":"Hold action","s.include":"Also include (additional entities)","s.sort":"Sorting in the dialog","s.source":"Entity selection","s.span":"Width (columns)","s.tap_action":"Tap action","s.text":"Manual text","s.text_entity":"Entity for the text","s.text_mode":"What does the text show?","s.visibility":"Visibility","sec.actions":"Actions","sec.alarms":"Alarms","sec.bar":"Click on the card (bar)","sec.buttons":"Custom buttons","sec.design":"Appearance","sec.general":"General","sec.look":"Appearance","sec.more":"More spacing and sizes","sec.order":"Order and rows","sec.roomicon":"Click on the room icon","show.card":"Whole card","show.card_icon":"Whole card and icon","show.card_text":"Whole card and text","show.card_text_icon":"Whole card, text and icon","show.icon":"Icon in the grid","show.icon_big":"Large icon","show.text":"Text only","show.text_icon":"Text and icon","sort.alpha":"Alphabetical","sort.manual":"Manual (order of selection)","sort.recent":"Recently used","sort.state":"By state","src.auto":"Automatic (from the area)","src.manual":"Manual (only the entities listed)","trig.above":"Value higher than","trig.below":"Value lower than","trig.false":"False (off, false, closed ...)","trig.outside":"Value not between","trig.true":"True (on, true, open ...)","vis.active":"Only show when active","vis.always":"Always show","vis.hidden":"Hide","word.batteries.off":"ok","word.batteries.on":"low","word.covers.off":"closed","word.covers.on":"open","word.locks.off":"locked","word.locks.on":"unlocked","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"closed","word.openings.on":"open","word.power.off":"off","word.power.on":"on","word.presence.off":"absent","word.presence.on":"present","word.switches.off":"off","word.switches.on":"on"},"es":{"a.attribute":"Atributo (vacío = estado de la entidad)","a.color":"Color de alarma (vacío = rojo)","a.effect":"Efecto","a.entity":"Entidad","a.from":"Desde","a.icon":"Icono","a.show":"Visualización en alarma","a.text":"Texto de alarma","a.to":"Hasta","a.trigger":"Disparador de la alarma","a.value":"Límite","ago.day":"hace {n} días","ago.hour":"hace {n} h","ago.min":"hace {n} min","ago.now":"ahora mismo","align.center":"Centro","align.left":"Izquierda","align.right":"Derecha","b.color":"Color cuando está activo","b.entity":"Entidad (opcional, define el estado)","b.icon":"Icono","card.desc":"Tarjeta de habitación con barra de luz, sensores, ventanas/puertas, cerraduras, interruptores, persianas, baterías, dispositivos sin conexión, alarmas y botones personalizados","disp.icon":"Solo icono","disp.icon_text":"Icono y texto","disp.icon_text_plain":"Icono y texto, sin fondo","disp.text":"Solo texto","disp.text_plain":"Solo texto, sin fondo","dlg.batteries":"Baterías","dlg.covers":"Persianas","dlg.locks":"Cerraduras","dlg.offline":"Dispositivos sin conexión","dlg.openings":"Ventanas y puertas","dlg.power":"Encendido/apagado","dlg.switches":"Interruptores","ed.add_alarm":"Añadir alarma","ed.add_button":"Añadir botón","ed.alarm_n":"Alarma {n}","ed.button_n":"Botón {n}","ed.del_alarm":"Eliminar alarma","ed.del_button":"Eliminar botón","ed.donate":"Apoya RoomPilot con una donación","ed.donate_sub":"RoomPilot es gratuito. Si mejora tu panel, una pequeña donación es muy bienvenida.","ed.no_alarm":"Aún no hay alarmas. Con \"Añadir alarma\" puedes crear hasta 5.","ed.no_button":"Aún no hay botones. Con \"Añadir botón\" puedes crear hasta 5.","ed.order_hint":"La fila 1 siempre empieza con el icono de la habitación y el nombre y termina con el botón de encendido/apagado. Los iconos que pongas en la fila 1 quedan en medio. Todo lo demás empieza en la fila 2 en este orden. Arrastra o usa las flechas para cambiar el orden. \"Auto\" significa: uno tras otro.","effect.pulse":"Pulsante","effect.static":"Fijo","el.alarmtext":"Texto de alarma","el.batteries":"Baterías","el.co2":"CO2","el.covers":"Persianas","el.humidity":"Humedad","el.icon":"Icono de la habitación","el.light":"Luz","el.locks":"Cerraduras","el.media":"Reproductor multimedia","el.name":"Nombre","el.nowplaying":"Reproduciendo","el.offline":"Dispositivos sin conexión","el.openings":"Ventanas / puertas","el.power":"Botón encendido/apagado","el.presence":"Personas","el.switches":"Interruptores","el.temp":"Temperatura","f.accent_fallback":"Color de barra por defecto (R,G,B)","f.area":"Área","f.bar_opacity":"Opacidad de la barra","f.batteries_limit":"Límite de batería en % (por defecto 10)","f.column_width":"Ancho de columna (px, por defecto 44, 0 = repartir el ancho)","f.columns":"Máx. columnas (0 = todas las que quepan)","f.dialog_timeout":"Cerrar diálogos automáticamente tras (segundos, 0 = nunca)","f.gap":"Espacio entre iconos (px)","f.gap_x":"Espacio horizontal (px, vacío = espacio)","f.gap_y":"Espacio vertical (px, vacío = espacio)","f.grid_align":"Alineación con ancho de columna fijo","f.header_align":"Alineación de los iconos de la fila 1","f.icon":"Icono de la habitación (vacío = icono del área)","f.icon_hide":"Ocultar icono de la habitación","f.icon_size":"Tamaño del icono (px)","f.media_nowplaying":"Mostrar también una fila \"Reproduciendo\"","f.media_nowplaying_label":"Texto antes del título","f.name":"Nombre mostrado (vacío = nombre del área)","f.name_hide":"Ocultar nombre","f.name_size":"Tamaño del nombre (px)","f.name_span":"Ancho del nombre (columnas, si hay iconos en la fila 1)","f.padding":"Margen interior (px)","f.power_confirm":"Pedir confirmación antes de cambiar","f.power_entities":"Entidades para encender/apagar","f.radius":"Radio de las esquinas (px, vacío = tema)","f.row_height":"Altura de fila (px)","h.alarm_attribute":"P. ej. temperature, current_temperature, volume_level (en %)","h.alarm_text":"Marcadores: {value}, {limit}, {name}, {sensor.xyz} (estado), {sensor.xyz|atributo}","h.column_width":"Todos los iconos tienen este ancho fijo. El número de columnas depende del ancho de la tarjeta.","h.columns":"Límite superior del número de columnas.","h.exclude":"Entidades del área que no se deben usar.","h.gap":"Espacio fijo entre los iconos.","h.include":"Se añaden a las entidades encontradas en el área. En valores únicos, las incluidas tienen prioridad.","h.media_nowplaying_label":"P. ej. \"Reproduciendo\". Después vienen app, artista y título.","h.name_span":"Solo se usa si hay iconos en la fila 1.","mode.count_of":"Activos de total (p. ej. 2/3 encendidos)","mode.count_off":"Cantidad inactiva (p. ej. 1 apagado)","mode.count_on":"Cantidad activa (p. ej. 2 encendidos)","mode.entity":"Estado de otra entidad","mode.manual":"Texto manual","mode.title":"Nombre de la entidad","mode.value":"Valor / estado","order.nowplaying":"Reproduciendo (fila propia)","row.auto":"Auto","row.n":"Fila {n}","rt.cancel":"Cancelar","rt.close":"Cerrar","rt.closed":"Cerrado","rt.confirm":"Confirmar","rt.confirm_off":"¿Apagar de verdad?","rt.confirm_on":"¿Encender de verdad?","rt.confirm_title":"Confirmar","rt.invalid":"Configuración no válida","rt.last_seen":"visto por última vez {ago}","rt.lock":"Cerrar con llave","rt.none":"Sin entradas.","rt.nowplaying_label":"Reproduciendo","rt.off":"Apagado","rt.on":"Encendido","rt.open":"Abierto","rt.paused":"En pausa","rt.unavailable":"no disponible","rt.unlock":"Abrir con llave","s.display":"Visualización","s.double_tap_action":"Acción al tocar dos veces","s.entities":"Entidades","s.entity":"Entidad","s.exclude":"Excluir (entidades del área que se ignoran)","s.hold_action":"Acción al mantener","s.include":"Incluir además (entidades adicionales)","s.sort":"Orden en el diálogo","s.source":"Selección de entidades","s.span":"Ancho (columnas)","s.tap_action":"Acción al tocar","s.text":"Texto manual","s.text_entity":"Entidad para el texto","s.text_mode":"¿Qué muestra el texto?","s.visibility":"Visibilidad","sec.actions":"Acciones","sec.alarms":"Alarmas","sec.bar":"Clic en la tarjeta (barra)","sec.buttons":"Botones personalizados","sec.design":"Apariencia","sec.general":"General","sec.look":"Apariencia","sec.more":"Más espacios y tamaños","sec.order":"Orden y filas","sec.roomicon":"Clic en el icono de la habitación","show.card":"Toda la tarjeta","show.card_icon":"Toda la tarjeta e icono","show.card_text":"Toda la tarjeta y texto","show.card_text_icon":"Toda la tarjeta, texto e icono","show.icon":"Icono en la cuadrícula","show.icon_big":"Icono grande","show.text":"Solo texto","show.text_icon":"Texto e icono","sort.alpha":"Alfabético","sort.manual":"Manual (orden de selección)","sort.recent":"Usados recientemente","sort.state":"Por estado","src.auto":"Automática (del área)","src.manual":"Manual (solo las entidades indicadas)","trig.above":"Valor mayor que","trig.below":"Valor menor que","trig.false":"Falso (off, false, cerrado ...)","trig.outside":"Valor fuera del rango","trig.true":"Verdadero (on, true, abierto ...)","vis.active":"Mostrar solo si está activo","vis.always":"Mostrar siempre","vis.hidden":"Ocultar","word.batteries.off":"ok","word.batteries.on":"bajas","word.covers.off":"cerradas","word.covers.on":"abiertas","word.locks.off":"cerradas","word.locks.on":"abiertas","word.offline.off":"en línea","word.offline.on":"sin conexión","word.openings.off":"cerrados","word.openings.on":"abiertos","word.power.off":"apagados","word.power.on":"encendidos","word.presence.off":"ausentes","word.presence.on":"presentes","word.switches.off":"apagados","word.switches.on":"encendidos"},"it":{"a.attribute":"Attributo (vuoto = stato dell'entità)","a.color":"Colore dell'allarme (vuoto = rosso)","a.effect":"Effetto","a.entity":"Entità","a.from":"Da","a.icon":"Icona","a.show":"Visualizzazione in allarme","a.text":"Testo dell'allarme","a.to":"A","a.trigger":"Trigger dell'allarme","a.value":"Limite","ago.day":"{n} giorni fa","ago.hour":"{n} h fa","ago.min":"{n} min fa","ago.now":"proprio ora","align.center":"Centro","align.left":"Sinistra","align.right":"Destra","b.color":"Colore quando attivo","b.entity":"Entità (facoltativa, determina lo stato)","b.icon":"Icona","card.desc":"Scheda stanza con barra luce, sensori, finestre/porte, serrature, interruttori, tapparelle, batterie, dispositivi offline, allarmi e pulsanti personalizzati","disp.icon":"Solo icona","disp.icon_text":"Icona e testo","disp.icon_text_plain":"Icona e testo, senza sfondo","disp.text":"Solo testo","disp.text_plain":"Solo testo, senza sfondo","dlg.batteries":"Batterie","dlg.covers":"Tapparelle","dlg.locks":"Serrature","dlg.offline":"Dispositivi offline","dlg.openings":"Finestre e porte","dlg.power":"Acceso/spento","dlg.switches":"Interruttori","ed.add_alarm":"Aggiungi allarme","ed.add_button":"Aggiungi pulsante","ed.alarm_n":"Allarme {n}","ed.button_n":"Pulsante {n}","ed.del_alarm":"Elimina allarme","ed.del_button":"Elimina pulsante","ed.donate":"Sostieni RoomPilot con una donazione","ed.donate_sub":"RoomPilot è gratuito. Se migliora la tua dashboard, una piccola donazione è molto gradita.","ed.no_alarm":"Nessun allarme. Con \"Aggiungi allarme\" puoi crearne fino a 5.","ed.no_button":"Nessun pulsante. Con \"Aggiungi pulsante\" puoi crearne fino a 5.","ed.order_hint":"La riga 1 inizia sempre con l'icona della stanza e il nome e termina con il pulsante acceso/spento. Le icone che metti nella riga 1 stanno in mezzo. Tutto il resto inizia dalla riga 2 in questo ordine. Trascina o usa le frecce per cambiare l'ordine. \"Auto\" significa: una dopo l'altra.","effect.pulse":"Pulsante","effect.static":"Fisso","el.alarmtext":"Testo dell'allarme","el.batteries":"Batterie","el.co2":"CO2","el.covers":"Tapparelle","el.humidity":"Umidità","el.icon":"Icona della stanza","el.light":"Luce","el.locks":"Serrature","el.media":"Lettore multimediale","el.name":"Nome","el.nowplaying":"In riproduzione","el.offline":"Dispositivi offline","el.openings":"Finestre / porte","el.power":"Pulsante acceso/spento","el.presence":"Persone","el.switches":"Interruttori","el.temp":"Temperatura","f.accent_fallback":"Colore barra predefinito (R,G,B)","f.area":"Area","f.bar_opacity":"Opacità della barra","f.batteries_limit":"Limite batteria in % (predefinito 10)","f.column_width":"Larghezza colonna (px, predefinito 44, 0 = distribuisci la larghezza)","f.columns":"Max. colonne (0 = quante ne entrano)","f.dialog_timeout":"Chiudi i dialoghi automaticamente dopo (secondi, 0 = mai)","f.gap":"Spazio tra le icone (px)","f.gap_x":"Spazio orizzontale (px, vuoto = spazio)","f.gap_y":"Spazio verticale (px, vuoto = spazio)","f.grid_align":"Allineamento con larghezza colonna fissa","f.header_align":"Allineamento delle icone nella riga 1","f.icon":"Icona della stanza (vuoto = icona dell'area)","f.icon_hide":"Nascondi icona della stanza","f.icon_size":"Dimensione icona (px)","f.media_nowplaying":"Mostra anche una riga \"In riproduzione\"","f.media_nowplaying_label":"Testo prima del titolo","f.name":"Nome visualizzato (vuoto = nome dell'area)","f.name_hide":"Nascondi nome","f.name_size":"Dimensione nome (px)","f.name_span":"Larghezza del nome (colonne, con icone nella riga 1)","f.padding":"Margine interno (px)","f.power_confirm":"Chiedi conferma prima di commutare","f.power_entities":"Entità per acceso/spento","f.radius":"Raggio degli angoli (px, vuoto = tema)","f.row_height":"Altezza riga (px)","h.alarm_attribute":"Ad es. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Segnaposto: {value}, {limit}, {name}, {sensor.xyz} (stato), {sensor.xyz|attributo}","h.column_width":"Tutte le icone hanno questa larghezza fissa. Il numero di colonne dipende dalla larghezza della scheda.","h.columns":"Limite massimo del numero di colonne.","h.exclude":"Entità dell'area da non utilizzare.","h.gap":"Spazio fisso tra le icone.","h.include":"Vengono aggiunte alle entità trovate nell'area. Per i valori singoli hanno la precedenza.","h.media_nowplaying_label":"Ad es. \"In riproduzione\". Seguono app, artista e titolo.","h.name_span":"Usato solo se ci sono icone nella riga 1.","mode.count_of":"Attivi su totale (es. 2/3 accesi)","mode.count_off":"Numero inattivi (es. 1 spento)","mode.count_on":"Numero attivi (es. 2 accesi)","mode.entity":"Stato di un'altra entità","mode.manual":"Testo manuale","mode.title":"Nome dell'entità","mode.value":"Valore / stato","order.nowplaying":"In riproduzione (riga propria)","row.auto":"Auto","row.n":"Riga {n}","rt.cancel":"Annulla","rt.close":"Chiudi","rt.closed":"Chiuso","rt.confirm":"Conferma","rt.confirm_off":"Spegnere davvero?","rt.confirm_on":"Accendere davvero?","rt.confirm_title":"Conferma","rt.invalid":"Configurazione non valida","rt.last_seen":"visto l'ultima volta {ago}","rt.lock":"Chiudi a chiave","rt.none":"Nessuna voce.","rt.nowplaying_label":"In riproduzione","rt.off":"Spento","rt.on":"Acceso","rt.open":"Aperto","rt.paused":"In pausa","rt.unavailable":"non disponibile","rt.unlock":"Apri","s.display":"Visualizzazione","s.double_tap_action":"Azione al doppio tocco","s.entities":"Entità","s.entity":"Entità","s.exclude":"Escludi (entità dell'area da ignorare)","s.hold_action":"Azione alla pressione prolungata","s.include":"Includi anche (entità aggiuntive)","s.sort":"Ordinamento nel dialogo","s.source":"Selezione delle entità","s.span":"Larghezza (colonne)","s.tap_action":"Azione al tocco","s.text":"Testo manuale","s.text_entity":"Entità per il testo","s.text_mode":"Cosa mostra il testo?","s.visibility":"Visibilità","sec.actions":"Azioni","sec.alarms":"Allarmi","sec.bar":"Clic sulla scheda (barra)","sec.buttons":"Pulsanti personalizzati","sec.design":"Aspetto","sec.general":"Generale","sec.look":"Aspetto","sec.more":"Altre spaziature e dimensioni","sec.order":"Ordine e righe","sec.roomicon":"Clic sull'icona della stanza","show.card":"Intera scheda","show.card_icon":"Intera scheda e icona","show.card_text":"Intera scheda e testo","show.card_text_icon":"Intera scheda, testo e icona","show.icon":"Icona nella griglia","show.icon_big":"Icona grande","show.text":"Solo testo","show.text_icon":"Testo e icona","sort.alpha":"Alfabetico","sort.manual":"Manuale (ordine di selezione)","sort.recent":"Usati di recente","sort.state":"Per stato","src.auto":"Automatica (dall'area)","src.manual":"Manuale (solo le entità indicate)","trig.above":"Valore superiore a","trig.below":"Valore inferiore a","trig.false":"Falso (off, false, chiuso ...)","trig.outside":"Valore non compreso tra","trig.true":"Vero (on, true, aperto ...)","vis.active":"Mostra solo se attivo","vis.always":"Mostra sempre","vis.hidden":"Nascondi","word.batteries.off":"ok","word.batteries.on":"scariche","word.covers.off":"chiuse","word.covers.on":"aperte","word.locks.off":"chiuse","word.locks.on":"aperte","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"chiusi","word.openings.on":"aperti","word.power.off":"spenti","word.power.on":"accesi","word.presence.off":"assenti","word.presence.on":"presenti","word.switches.off":"spenti","word.switches.on":"accesi"}};
+  const I18N = {"de":{"a.attribute":"Attribut (leer = Zustand der Entität)","a.color":"Alarmfarbe (leer = rot)","a.effect":"Effekt","a.entity":"Entität","a.from":"Von","a.icon":"Icon","a.show":"Anzeige bei Alarm","a.text":"Alarmtext","a.to":"Bis","a.trigger":"Alarm-Trigger","a.value":"Grenzwert","ago.day":"vor {n} Tagen","ago.hour":"vor {n} Std.","ago.min":"vor {n} Min.","ago.now":"gerade eben","align.center":"Mitte","align.left":"Links","align.right":"Rechts","b.color":"Farbe bei aktivem Zustand","b.entity":"Entität (optional, bestimmt den Zustand)","b.icon":"Icon","card.desc":"Raumkarte mit Licht-Balken, Sensoren, Fenstern/Türen, Schlössern, Schaltern, Rollos, Batterien, Offline-Geräten, Alarmen und Zusatz-Buttons","disp.icon":"Nur Icon","disp.icon_text":"Icon und Text","disp.icon_text_plain":"Icon und Text, ohne Hintergrund","disp.text":"Nur Text","disp.text_plain":"Nur Text, ohne Hintergrund","dlg.batteries":"Batterien","dlg.covers":"Rollos","dlg.locks":"Schlösser","dlg.offline":"Offline-Geräte","dlg.openings":"Fenster und Türen","dlg.power":"Ein/Aus","dlg.switches":"Schalter","ed.add_alarm":"Alarm hinzufügen","ed.add_button":"Button hinzufügen","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Alarm löschen","ed.del_button":"Button löschen","ed.donate":"RoomPilot mit einer Spende unterstützen","ed.donate_sub":"RoomPilot ist kostenlos. Wenn es dein Dashboard besser macht, freue ich mich über eine kleine Spende.","ed.no_alarm":"Noch kein Alarm. Mit „Alarm hinzufügen“ kannst du bis zu 5 anlegen.","ed.no_button":"Noch kein Button. Mit „Button hinzufügen“ kannst du bis zu 5 anlegen.","ed.order_hint":"Zeile 1 beginnt immer mit dem Raum-Icon und dem Namen und endet mit dem Ein/Aus-Button. Icons, die du in Zeile 1 legst, stehen dazwischen. Alles andere beginnt ab Zeile 2 in dieser Reihenfolge. Per Ziehen oder mit den Pfeilen änderst du die Reihenfolge. „Auto“ heißt: einfach der Reihe nach.","effect.pulse":"Pulsierend","effect.static":"Dauerhaft","el.alarmtext":"Alarmtext","el.batteries":"Batterien","el.co2":"CO2","el.covers":"Rollos","el.humidity":"Luftfeuchte","el.icon":"Raum-Icon","el.light":"Licht","el.locks":"Schlösser","el.media":"Mediaplayer","el.name":"Name","el.nowplaying":"Now Playing","el.offline":"Offline-Geräte","el.openings":"Fenster / Türen","el.power":"Ein/Aus-Button","el.presence":"Personen","el.switches":"Schalter","el.temp":"Temperatur","f.accent_fallback":"Standardfarbe Balken (R,G,B)","f.area":"Bereich","f.bar_opacity":"Deckkraft des Balkens","f.batteries_limit":"Batterie-Grenze in % (Standard 10)","f.column_width":"Spaltenbreite (px, Standard 44, 0 = Breite aufteilen)","f.columns":"Max. Spalten (0 = so viele wie passen)","f.dialog_timeout":"Dialoge automatisch schließen nach (Sekunden, 0 = nie)","f.gap":"Abstand zwischen Icons (px)","f.gap_x":"Abstand horizontal (px, leer = Abstand)","f.gap_y":"Abstand vertikal (px, leer = Abstand)","f.grid_align":"Ausrichtung bei fester Spaltenbreite","f.header_align":"Ausrichtung der Icons in Zeile 1","f.icon":"Raum-Icon (leer = Icon des Bereichs)","f.icon_hide":"Raum-Icon ausblenden","f.icon_size":"Icongröße (px)","f.media_nowplaying":"Zusätzlich Zeile „Now playing“ anzeigen","f.media_nowplaying_label":"Text vor dem Titel","f.name":"Anzeigename (leer = Name des Bereichs)","f.name_hide":"Name ausblenden","f.name_size":"Namensgröße (px)","f.name_span":"Namensbreite (Spalten)","f.padding":"Innenabstand (px)","f.power_confirm":"Bestätigungsdialog vor dem Schalten","f.power_entities":"Entitäten für Ein/Aus","f.radius":"Eckenradius (px, leer = Theme)","f.row_height":"Zeilenhöhe (px)","h.alarm_attribute":"Z. B. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Platzhalter: {value}, {limit}, {name}, {sensor.xyz} (Zustand), {sensor.xyz|attribut}","h.column_width":"Alle Icons haben diese feste Breite. Wie viele Spalten es gibt, richtet sich nach der Kartenbreite.","h.columns":"Obergrenze für die Anzahl der Spalten.","h.exclude":"Entitäten aus dem Bereich, die nicht verwendet werden sollen.","h.gap":"Fester Abstand zwischen den Icons.","h.include":"Werden zu den im Bereich gefundenen Entitäten hinzugefügt. Bei Einzelwerten haben sie Vorrang.","h.media_nowplaying_label":"Z. B. „Now playing“. Danach folgen App, Interpret und Titel.","h.name_span":"Nur bei fester Namensbreite.","mode.count_of":"Anzahl aktiv von gesamt (z. B. 2/3 an)","mode.count_off":"Anzahl inaktiv (z. B. 1 aus)","mode.count_on":"Anzahl aktiv (z. B. 2 an)","mode.entity":"Zustand einer anderen Entität","mode.manual":"Manueller Text","mode.title":"Name der Entität","mode.value":"Wert / Status","order.nowplaying":"Now Playing (eigene Zeile)","row.auto":"Auto","row.n":"Zeile {n}","rt.cancel":"Abbrechen","rt.close":"Schließen","rt.closed":"Geschlossen","rt.confirm":"Bestätigen","rt.confirm_off":"Wirklich ausschalten?","rt.confirm_on":"Wirklich einschalten?","rt.confirm_title":"Bestätigen","rt.invalid":"Ungültige Konfiguration","rt.last_seen":"zuletzt gesehen {ago}","rt.lock":"Verriegeln","rt.none":"Keine Einträge.","rt.nowplaying_label":"Now playing","rt.off":"Aus","rt.on":"An","rt.open":"Offen","rt.paused":"Pausiert","rt.unavailable":"nicht verfügbar","rt.unlock":"Entriegeln","s.display":"Darstellung","s.double_tap_action":"Aktion bei Doppeltippen","s.entities":"Entitäten","s.entity":"Entität","s.exclude":"Ausschließen (Entitäten aus dem Bereich, die nicht genutzt werden)","s.hold_action":"Aktion bei Halten","s.include":"Zusätzlich einbeziehen (weitere Entitäten)","s.sort":"Sortierung im Dialog","s.source":"Entitäten-Auswahl","s.span":"Breite (Spalten)","s.tap_action":"Aktion bei Tippen","s.text":"Manueller Text","s.text_entity":"Entität für den Text","s.text_mode":"Was steht im Text?","s.visibility":"Anzeige","sec.actions":"Aktionen","sec.alarms":"Alarme","sec.bar":"Klick auf die Karte (Balken)","sec.buttons":"Zusatz-Buttons","sec.design":"Aussehen","sec.general":"Allgemein","sec.look":"Aussehen","sec.more":"Weitere Abstände und Größen","sec.order":"Reihenfolge und Zeilen","sec.roomicon":"Klick auf das Raum-Icon","show.card":"Ganze Karte","show.card_icon":"Ganze Karte und Icon","show.card_text":"Ganze Karte und Text","show.card_text_icon":"Ganze Karte, Text und Icon","show.icon":"Icon im Raster","show.icon_big":"Großes Icon","show.text":"Nur Text","show.text_icon":"Text und Icon","sort.alpha":"Alphabetisch","sort.manual":"Manuell (Reihenfolge der Auswahl)","sort.recent":"Zuletzt benutzt","sort.state":"Nach Status","src.auto":"Automatisch (aus dem Bereich)","src.manual":"Manuell (nur die gewählten Entitäten)","trig.above":"Wert höher als","trig.below":"Wert niedriger als","trig.false":"Falsch (off, false, geschlossen …)","trig.outside":"Wert nicht zwischen","trig.true":"Wahr (on, true, offen …)","vis.active":"Nur anzeigen, wenn aktiv","vis.always":"Immer anzeigen","vis.hidden":"Ausblenden","word.batteries.off":"ok","word.batteries.on":"schwach","word.covers.off":"zu","word.covers.on":"offen","word.locks.off":"verriegelt","word.locks.on":"entriegelt","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"zu","word.openings.on":"offen","word.power.off":"aus","word.power.on":"an","word.presence.off":"abwesend","word.presence.on":"anwesend","word.switches.off":"aus","word.switches.on":"an","f.name_width":"Namensbreite","namew.auto":"Voller Name, Icons rücken bei Platzmangel weiter","namew.fixed":"Feste Spalten, Name darf abgeschnitten werden","dlg.light":"Lampen","dlg.temp":"Temperatur","dlg.humidity":"Luftfeuchte","dlg.co2":"CO₂","rt.all_lights":"Alle Lampen","rt.brightness":"Helligkeit","word.light.on":"an","word.light.off":"aus","f.power_confirm_mode":"Bestätigung","confirm.none":"Keine","confirm.dialog":"Dialog","confirm.slide":"Schieben","confirm.code":"PIN-Code","confirm.hold":"Halten","f.power_confirm_code":"PIN-Code","f.power_confirm_seconds":"Haltedauer (Sekunden)","h.power_confirm_code":"Schützt nur vor versehentlichem Tippen. Der Code steht im Klartext in der Konfiguration.","rt.slide":"Zum Bestätigen schieben","rt.enter_code":"Code eingeben","rt.code_wrong":"Falscher Code","rt.delete":"Löschen","el.vacuum":"Saugroboter","dlg.vacuum":"Saugroboter","mode.battery":"Akkustand","mode.fan":"Saugstufe","vac.cleaning":"Reinigt","vac.returning":"Kehrt zurück","vac.docked":"An Station","vac.paused":"Pausiert","vac.idle":"Bereit","vac.error":"Fehler","vac.start":"Starten","vac.pause":"Pause","vac.stop":"Stopp","vac.return_to_base":"Zur Station","vac.locate":"Orten","vac.battery":"Akku","vac.fan":"Saugstufe","word.vacuum.on":"aktiv","word.vacuum.off":"inaktiv","sec.submenus":"Untermenüs","rt.submenu":"Untermenü öffnen","ed.submenu_n":"Eintrag {n}","ed.add_submenu":"Eintrag hinzufügen","ed.del_submenu":"Eintrag löschen","sub.icon":"Symbol","sub.label":"Beschriftung","sub.entity":"Entität","sub.active_state":"Aktiver Zustand (genau, optional)","sub.color":"Aktive Farbe","sub.action":"Aktion","f.low_performance_mode":"Ressourcensparmodus","h.low_performance_mode":"Reduziert Animationen und Laufschrift. Alarme bleiben sichtbar, Steuerung und Bestätigungen bleiben vollständig aktiv.","f.light_color_control":"Farbsteuerung anzeigen","h.light_color_control":"Farbe und Farbtemperatur im Lichtdialog anzeigen, sofern unterstützt. Standard: aus.","rt.light_color":"Farbe","rt.light_kelvin":"Farbtemperatur","ed.alarmtext_submenu":"Alarmtext-Untermenü","mode.average":"Durchschnitt","s.value_entity":"Entität für Wert / Status","h.temp_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","h.humidity_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","h.co2_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","mode.average_battery":"Durchschnittlicher Akkustand","mode.group_summary":"Gruppenstatus","s.average_entities":"Entitäten für Durchschnitt","rt.light_saturation":"Sättigung","f.light_show_brightness":"Helligkeit anzeigen","h.light_show_brightness":"Standard: an. Zeigt den Helligkeitsregler, sofern unterstützt.","f.light_show_color":"Farbe anzeigen","h.light_show_color":"Standard: aus. Zeigt den Regenbogen-Farbregler, sofern unterstützt.","f.light_show_saturation":"Sättigung anzeigen","h.light_show_saturation":"Standard: aus. Zeigt den Sättigungsregler, sofern unterstützt.","f.light_show_color_temperature":"Farbtemperatur anzeigen","h.light_show_color_temperature":"Standard: aus. Zeigt den Warmweiß-Kaltweiß-Regler, sofern unterstützt.","s.groups_expanded":"Gruppen aufgeklappt anzeigen","h.groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","rt.group_expand":"Gruppe aufklappen: {name} ({count})","rt.group_collapse":"Gruppe zuklappen: {name} ({count})","dlg.groups":"Gruppe","h.power_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.light_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.temp_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.humidity_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.co2_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.openings_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.locks_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.switches_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.covers_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.batteries_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.offline_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.vacuum_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.media_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.presence_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus."},"en":{"a.attribute":"Attribute (empty = state of the entity)","a.color":"Alarm color (empty = red)","a.effect":"Effect","a.entity":"Entity","a.from":"From","a.icon":"Icon","a.show":"Display on alarm","a.text":"Alarm text","a.to":"To","a.trigger":"Alarm trigger","a.value":"Limit","ago.day":"{n} days ago","ago.hour":"{n} h ago","ago.min":"{n} min ago","ago.now":"just now","align.center":"Center","align.left":"Left","align.right":"Right","b.color":"Color when active","b.entity":"Entity (optional, sets the state)","b.icon":"Icon","card.desc":"Room card with light bar, sensors, windows/doors, locks, switches, covers, batteries, offline devices, alarms and custom buttons","disp.icon":"Icon only","disp.icon_text":"Icon and text","disp.icon_text_plain":"Icon and text, without background","disp.text":"Text only","disp.text_plain":"Text only, without background","dlg.batteries":"Batteries","dlg.covers":"Shutters / covers","dlg.locks":"Locks","dlg.offline":"Offline devices","dlg.openings":"Windows and doors","dlg.power":"On/Off","dlg.switches":"Switches","ed.add_alarm":"Add alarm","ed.add_button":"Add button","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Delete alarm","ed.del_button":"Delete button","ed.donate":"Support RoomPilot with a donation","ed.donate_sub":"RoomPilot is free. If it makes your dashboard better, a small donation is very welcome.","ed.no_alarm":"No alarm yet. Use \"Add alarm\" to create up to 5.","ed.no_button":"No button yet. Use \"Add button\" to create up to 5.","ed.order_hint":"Row 1 always starts with the room icon and the name and ends with the On/Off button. Icons you put in row 1 sit in between. Everything else starts at row 2 in this order. Drag or use the arrows to change the order. \"Auto\" means: simply one after the other.","effect.pulse":"Pulsing","effect.static":"Steady","el.alarmtext":"Alarm text","el.batteries":"Batteries","el.co2":"CO2","el.covers":"Shutters / covers","el.humidity":"Humidity","el.icon":"Room icon","el.light":"Light","el.locks":"Locks","el.media":"Media player","el.name":"Name","el.nowplaying":"Now playing","el.offline":"Offline devices","el.openings":"Windows / doors","el.power":"On/Off button","el.presence":"People","el.switches":"Switches","el.temp":"Temperature","f.accent_fallback":"Default bar color (R,G,B)","f.area":"Area","f.bar_opacity":"Bar opacity","f.batteries_limit":"Battery limit in % (default 10)","f.column_width":"Column width (px, default 44, 0 = share the width)","f.columns":"Max. columns (0 = as many as fit)","f.dialog_timeout":"Close dialogs automatically after (seconds, 0 = never)","f.gap":"Spacing between icons (px)","f.gap_x":"Horizontal spacing (px, empty = spacing)","f.gap_y":"Vertical spacing (px, empty = spacing)","f.grid_align":"Alignment with fixed column width","f.header_align":"Alignment of the icons in row 1","f.icon":"Room icon (empty = area icon)","f.icon_hide":"Hide room icon","f.icon_size":"Icon size (px)","f.media_nowplaying":"Also show a \"Now playing\" row","f.media_nowplaying_label":"Text before the title","f.name":"Display name (empty = area name)","f.name_hide":"Hide name","f.name_size":"Name size (px)","f.name_span":"Name width (columns)","f.padding":"Inner padding (px)","f.power_confirm":"Ask for confirmation before switching","f.power_entities":"Entities for On/Off","f.radius":"Corner radius (px, empty = theme)","f.row_height":"Row height (px)","h.alarm_attribute":"E.g. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Placeholders: {value}, {limit}, {name}, {sensor.xyz} (state), {sensor.xyz|attribute}","h.column_width":"All icons have this fixed width. The number of columns follows the card width.","h.columns":"Upper limit for the number of columns.","h.exclude":"Entities from the area that should not be used.","h.gap":"Fixed spacing between the icons.","h.include":"Added to the entities found in the area. For single values, included entities are preferred.","h.media_nowplaying_label":"E.g. \"Now playing\". App, artist and title follow.","h.name_span":"Only used with fixed name width.","mode.count_of":"Active of total (e.g. 2/3 on)","mode.count_off":"Inactive count (e.g. 1 off)","mode.count_on":"Active count (e.g. 2 on)","mode.entity":"State of another entity","mode.manual":"Manual text","mode.title":"Entity name","mode.value":"Value / state","order.nowplaying":"Now playing (own row)","row.auto":"Auto","row.n":"Row {n}","rt.cancel":"Cancel","rt.close":"Close","rt.closed":"Closed","rt.confirm":"Confirm","rt.confirm_off":"Really switch off?","rt.confirm_on":"Really switch on?","rt.confirm_title":"Confirm","rt.invalid":"Invalid configuration","rt.last_seen":"last seen {ago}","rt.lock":"Lock","rt.none":"No entries.","rt.nowplaying_label":"Now playing","rt.off":"Off","rt.on":"On","rt.open":"Open","rt.paused":"Paused","rt.unavailable":"unavailable","rt.unlock":"Unlock","s.display":"Display","s.double_tap_action":"Double tap action","s.entities":"Entities","s.entity":"Entity","s.exclude":"Exclude (entities from the area to ignore)","s.hold_action":"Hold action","s.include":"Also include (additional entities)","s.sort":"Sorting in the dialog","s.source":"Entity selection","s.span":"Width (columns)","s.tap_action":"Tap action","s.text":"Manual text","s.text_entity":"Entity for the text","s.text_mode":"What does the text show?","s.visibility":"Visibility","sec.actions":"Actions","sec.alarms":"Alarms","sec.bar":"Click on the card (bar)","sec.buttons":"Custom buttons","sec.design":"Appearance","sec.general":"General","sec.look":"Appearance","sec.more":"More spacing and sizes","sec.order":"Order and rows","sec.roomicon":"Click on the room icon","show.card":"Whole card","show.card_icon":"Whole card and icon","show.card_text":"Whole card and text","show.card_text_icon":"Whole card, text and icon","show.icon":"Icon in the grid","show.icon_big":"Large icon","show.text":"Text only","show.text_icon":"Text and icon","sort.alpha":"Alphabetical","sort.manual":"Manual (order of selection)","sort.recent":"Recently used","sort.state":"By state","src.auto":"Automatic (from the area)","src.manual":"Manual (only the entities listed)","trig.above":"Value higher than","trig.below":"Value lower than","trig.false":"False (off, false, closed ...)","trig.outside":"Value not between","trig.true":"True (on, true, open ...)","vis.active":"Only show when active","vis.always":"Always show","vis.hidden":"Hide","word.batteries.off":"ok","word.batteries.on":"low","word.covers.off":"closed","word.covers.on":"open","word.locks.off":"locked","word.locks.on":"unlocked","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"closed","word.openings.on":"open","word.power.off":"off","word.power.on":"on","word.presence.off":"absent","word.presence.on":"present","word.switches.off":"off","word.switches.on":"on","f.name_width":"Name width","namew.auto":"Full name, icons move to the next row if needed","namew.fixed":"Fixed columns, name may be truncated","dlg.light":"Lights","dlg.temp":"Temperature","dlg.humidity":"Humidity","dlg.co2":"CO₂","rt.all_lights":"All lights","rt.brightness":"Brightness","word.light.on":"on","word.light.off":"off","f.power_confirm_mode":"Confirmation","confirm.none":"None","confirm.dialog":"Dialog","confirm.slide":"Slide","confirm.code":"PIN code","confirm.hold":"Hold","f.power_confirm_code":"PIN code","f.power_confirm_seconds":"Hold time (seconds)","h.power_confirm_code":"Only prevents accidental taps. The code is stored in plain text in the configuration.","rt.slide":"Slide to confirm","rt.enter_code":"Enter code","rt.code_wrong":"Incorrect code","rt.delete":"Delete","el.vacuum":"Vacuum","dlg.vacuum":"Robot vacuums","mode.battery":"Battery level","mode.fan":"Fan speed","vac.cleaning":"Cleaning","vac.returning":"Returning","vac.docked":"Docked","vac.paused":"Paused","vac.idle":"Idle","vac.error":"Error","vac.start":"Start","vac.pause":"Pause","vac.stop":"Stop","vac.return_to_base":"Dock","vac.locate":"Locate","vac.battery":"Battery","vac.fan":"Fan speed","word.vacuum.on":"active","word.vacuum.off":"inactive","sec.submenus":"Submenus","rt.submenu":"Open submenu","ed.submenu_n":"Entry {n}","ed.add_submenu":"Add entry","ed.del_submenu":"Delete entry","sub.icon":"Icon","sub.label":"Label","sub.entity":"Entity","sub.active_state":"Active state (exact match, optional)","sub.color":"Active color","sub.action":"Action","f.low_performance_mode":"Low performance mode","h.low_performance_mode":"Reduces animations and scrolling text. Alarms remain visible and controls and confirmations remain fully functional.","f.light_color_control":"Show color controls","h.light_color_control":"Show supported color and color temperature controls in the light dialog. Default: off.","rt.light_color":"Color","rt.light_kelvin":"Color temperature","ed.alarmtext_submenu":"Alarm text submenu","mode.average":"Average","s.value_entity":"Entity for value / status","h.temp_value_entity":"Displays the reading of one of the selected sensor entities.","h.humidity_value_entity":"Displays the reading of one of the selected sensor entities.","h.co2_value_entity":"Displays the reading of one of the selected sensor entities.","mode.average_battery":"Average battery level","mode.group_summary":"Group summary","s.average_entities":"Entities for average","rt.light_saturation":"Saturation","f.light_show_brightness":"Show brightness","h.light_show_brightness":"Default: on. Shows the brightness slider where supported.","f.light_show_color":"Show color","h.light_show_color":"Default: off. Shows the rainbow hue slider where supported.","f.light_show_saturation":"Show saturation","h.light_show_saturation":"Default: off. Shows the saturation slider where supported.","f.light_show_color_temperature":"Show color temperature","h.light_show_color_temperature":"Default: off. Shows the warm-to-cool white slider where supported.","s.groups_expanded":"Show groups expanded","h.groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","rt.group_expand":"Expand group: {name} ({count})","rt.group_collapse":"Collapse group: {name} ({count})","dlg.groups":"Group","h.power_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.light_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.temp_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.humidity_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.co2_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.openings_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.locks_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.switches_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.covers_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.batteries_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.offline_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.vacuum_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.media_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.presence_groups_expanded":"Automatically expand groups when opening the dialog. Default: off."},"es":{"a.attribute":"Atributo (vacío = estado de la entidad)","a.color":"Color de alarma (vacío = rojo)","a.effect":"Efecto","a.entity":"Entidad","a.from":"Desde","a.icon":"Icono","a.show":"Visualización en alarma","a.text":"Texto de alarma","a.to":"Hasta","a.trigger":"Disparador de la alarma","a.value":"Límite","ago.day":"hace {n} días","ago.hour":"hace {n} h","ago.min":"hace {n} min","ago.now":"ahora mismo","align.center":"Centro","align.left":"Izquierda","align.right":"Derecha","b.color":"Color cuando está activo","b.entity":"Entidad (opcional, define el estado)","b.icon":"Icono","card.desc":"Tarjeta de habitación con barra de luz, sensores, ventanas/puertas, cerraduras, interruptores, persianas, baterías, dispositivos sin conexión, alarmas y botones personalizados","disp.icon":"Solo icono","disp.icon_text":"Icono y texto","disp.icon_text_plain":"Icono y texto, sin fondo","disp.text":"Solo texto","disp.text_plain":"Solo texto, sin fondo","dlg.batteries":"Baterías","dlg.covers":"Persianas","dlg.locks":"Cerraduras","dlg.offline":"Dispositivos sin conexión","dlg.openings":"Ventanas y puertas","dlg.power":"Encendido/apagado","dlg.switches":"Interruptores","ed.add_alarm":"Añadir alarma","ed.add_button":"Añadir botón","ed.alarm_n":"Alarma {n}","ed.button_n":"Botón {n}","ed.del_alarm":"Eliminar alarma","ed.del_button":"Eliminar botón","ed.donate":"Apoya RoomPilot con una donación","ed.donate_sub":"RoomPilot es gratuito. Si mejora tu panel, una pequeña donación es muy bienvenida.","ed.no_alarm":"Aún no hay alarmas. Con \"Añadir alarma\" puedes crear hasta 5.","ed.no_button":"Aún no hay botones. Con \"Añadir botón\" puedes crear hasta 5.","ed.order_hint":"La fila 1 siempre empieza con el icono de la habitación y el nombre y termina con el botón de encendido/apagado. Los iconos que pongas en la fila 1 quedan en medio. Todo lo demás empieza en la fila 2 en este orden. Arrastra o usa las flechas para cambiar el orden. \"Auto\" significa: uno tras otro.","effect.pulse":"Pulsante","effect.static":"Fijo","el.alarmtext":"Texto de alarma","el.batteries":"Baterías","el.co2":"CO2","el.covers":"Persianas","el.humidity":"Humedad","el.icon":"Icono de la habitación","el.light":"Luz","el.locks":"Cerraduras","el.media":"Reproductor multimedia","el.name":"Nombre","el.nowplaying":"Reproduciendo","el.offline":"Dispositivos sin conexión","el.openings":"Ventanas / puertas","el.power":"Botón encendido/apagado","el.presence":"Personas","el.switches":"Interruptores","el.temp":"Temperatura","f.accent_fallback":"Color de barra por defecto (R,G,B)","f.area":"Área","f.bar_opacity":"Opacidad de la barra","f.batteries_limit":"Límite de batería en % (por defecto 10)","f.column_width":"Ancho de columna (px, por defecto 44, 0 = repartir el ancho)","f.columns":"Máx. columnas (0 = todas las que quepan)","f.dialog_timeout":"Cerrar diálogos automáticamente tras (segundos, 0 = nunca)","f.gap":"Espacio entre iconos (px)","f.gap_x":"Espacio horizontal (px, vacío = espacio)","f.gap_y":"Espacio vertical (px, vacío = espacio)","f.grid_align":"Alineación con ancho de columna fijo","f.header_align":"Alineación de los iconos de la fila 1","f.icon":"Icono de la habitación (vacío = icono del área)","f.icon_hide":"Ocultar icono de la habitación","f.icon_size":"Tamaño del icono (px)","f.media_nowplaying":"Mostrar también una fila \"Reproduciendo\"","f.media_nowplaying_label":"Texto antes del título","f.name":"Nombre mostrado (vacío = nombre del área)","f.name_hide":"Ocultar nombre","f.name_size":"Tamaño del nombre (px)","f.name_span":"Anchura del nombre (columnas)","f.padding":"Margen interior (px)","f.power_confirm":"Pedir confirmación antes de cambiar","f.power_entities":"Entidades para encender/apagar","f.radius":"Radio de las esquinas (px, vacío = tema)","f.row_height":"Altura de fila (px)","h.alarm_attribute":"P. ej. temperature, current_temperature, volume_level (en %)","h.alarm_text":"Marcadores: {value}, {limit}, {name}, {sensor.xyz} (estado), {sensor.xyz|atributo}","h.column_width":"Todos los iconos tienen este ancho fijo. El número de columnas depende del ancho de la tarjeta.","h.columns":"Límite superior del número de columnas.","h.exclude":"Entidades del área que no se deben usar.","h.gap":"Espacio fijo entre los iconos.","h.include":"Se añaden a las entidades encontradas en el área. En valores únicos, las incluidas tienen prioridad.","h.media_nowplaying_label":"P. ej. \"Reproduciendo\". Después vienen app, artista y título.","h.name_span":"Solo con anchura fija.","mode.count_of":"Activos de total (p. ej. 2/3 encendidos)","mode.count_off":"Cantidad inactiva (p. ej. 1 apagado)","mode.count_on":"Cantidad activa (p. ej. 2 encendidos)","mode.entity":"Estado de otra entidad","mode.manual":"Texto manual","mode.title":"Nombre de la entidad","mode.value":"Valor / estado","order.nowplaying":"Reproduciendo (fila propia)","row.auto":"Auto","row.n":"Fila {n}","rt.cancel":"Cancelar","rt.close":"Cerrar","rt.closed":"Cerrado","rt.confirm":"Confirmar","rt.confirm_off":"¿Apagar de verdad?","rt.confirm_on":"¿Encender de verdad?","rt.confirm_title":"Confirmar","rt.invalid":"Configuración no válida","rt.last_seen":"visto por última vez {ago}","rt.lock":"Cerrar con llave","rt.none":"Sin entradas.","rt.nowplaying_label":"Reproduciendo","rt.off":"Apagado","rt.on":"Encendido","rt.open":"Abierto","rt.paused":"En pausa","rt.unavailable":"no disponible","rt.unlock":"Abrir con llave","s.display":"Visualización","s.double_tap_action":"Acción al tocar dos veces","s.entities":"Entidades","s.entity":"Entidad","s.exclude":"Excluir (entidades del área que se ignoran)","s.hold_action":"Acción al mantener","s.include":"Incluir además (entidades adicionales)","s.sort":"Orden en el diálogo","s.source":"Selección de entidades","s.span":"Ancho (columnas)","s.tap_action":"Acción al tocar","s.text":"Texto manual","s.text_entity":"Entidad para el texto","s.text_mode":"¿Qué muestra el texto?","s.visibility":"Visibilidad","sec.actions":"Acciones","sec.alarms":"Alarmas","sec.bar":"Clic en la tarjeta (barra)","sec.buttons":"Botones personalizados","sec.design":"Apariencia","sec.general":"General","sec.look":"Apariencia","sec.more":"Más espacios y tamaños","sec.order":"Orden y filas","sec.roomicon":"Clic en el icono de la habitación","show.card":"Toda la tarjeta","show.card_icon":"Toda la tarjeta e icono","show.card_text":"Toda la tarjeta y texto","show.card_text_icon":"Toda la tarjeta, texto e icono","show.icon":"Icono en la cuadrícula","show.icon_big":"Icono grande","show.text":"Solo texto","show.text_icon":"Texto e icono","sort.alpha":"Alfabético","sort.manual":"Manual (orden de selección)","sort.recent":"Usados recientemente","sort.state":"Por estado","src.auto":"Automática (del área)","src.manual":"Manual (solo las entidades indicadas)","trig.above":"Valor mayor que","trig.below":"Valor menor que","trig.false":"Falso (off, false, cerrado ...)","trig.outside":"Valor fuera del rango","trig.true":"Verdadero (on, true, abierto ...)","vis.active":"Mostrar solo si está activo","vis.always":"Mostrar siempre","vis.hidden":"Ocultar","word.batteries.off":"ok","word.batteries.on":"bajas","word.covers.off":"cerradas","word.covers.on":"abiertas","word.locks.off":"cerradas","word.locks.on":"abiertas","word.offline.off":"en línea","word.offline.on":"sin conexión","word.openings.off":"cerrados","word.openings.on":"abiertos","word.power.off":"apagados","word.power.on":"encendidos","word.presence.off":"ausentes","word.presence.on":"presentes","word.switches.off":"apagados","word.switches.on":"encendidos","f.name_width":"Anchura del nombre","namew.auto":"Nombre completo, los iconos pasan a la siguiente fila si es necesario","namew.fixed":"Columnas fijas, el nombre puede truncarse","dlg.light":"Luces","dlg.temp":"Temperatura","dlg.humidity":"Humedad","dlg.co2":"CO₂","rt.all_lights":"Todas las luces","rt.brightness":"Brillo","word.light.on":"encendidas","word.light.off":"apagadas","f.power_confirm_mode":"Confirmación","confirm.none":"Ninguna","confirm.dialog":"Diálogo","confirm.slide":"Deslizar","confirm.code":"Código PIN","confirm.hold":"Mantener pulsado","f.power_confirm_code":"Código PIN","f.power_confirm_seconds":"Duración de pulsación (segundos)","h.power_confirm_code":"Solo evita pulsaciones accidentales. El código se guarda en texto plano en la configuración.","rt.slide":"Desliza para confirmar","rt.enter_code":"Introduce el código","rt.code_wrong":"Código incorrecto","rt.delete":"Borrar","el.vacuum":"Robot aspirador","dlg.vacuum":"Robots aspiradores","mode.battery":"Nivel de batería","mode.fan":"Potencia de aspiración","vac.cleaning":"Limpiando","vac.returning":"Regresando","vac.docked":"En la base","vac.paused":"En pausa","vac.idle":"En espera","vac.error":"Error","vac.start":"Iniciar","vac.pause":"Pausar","vac.stop":"Detener","vac.return_to_base":"A la base","vac.locate":"Localizar","vac.battery":"Batería","vac.fan":"Potencia de aspiración","word.vacuum.on":"activos","word.vacuum.off":"inactivos","sec.submenus":"Submenús","rt.submenu":"Abrir submenú","ed.submenu_n":"Entrada {n}","ed.add_submenu":"Añadir entrada","ed.del_submenu":"Eliminar entrada","sub.icon":"Icono","sub.label":"Etiqueta","sub.entity":"Entidad","sub.active_state":"Estado activo (exacto, opcional)","sub.color":"Color activo","sub.action":"Acción","f.low_performance_mode":"Modo de bajo consumo de recursos","h.low_performance_mode":"Reduce las animaciones y el texto desplazable. Las alarmas siguen visibles y los controles y confirmaciones funcionan normalmente.","f.light_color_control":"Mostrar controles de color","h.light_color_control":"Muestra los controles compatibles de color y temperatura de color. Desactivado por defecto.","rt.light_color":"Color","rt.light_kelvin":"Temperatura de color","ed.alarmtext_submenu":"Submenú del texto de alarma","mode.average":"Promedio","s.value_entity":"Entidad para valor / estado","h.temp_value_entity":"Muestra el valor de una de las entidades seleccionadas.","h.humidity_value_entity":"Muestra el valor de una de las entidades seleccionadas.","h.co2_value_entity":"Muestra el valor de una de las entidades seleccionadas.","mode.average_battery":"Nivel medio de batería","mode.group_summary":"Resumen del grupo","s.average_entities":"Entidades para el promedio","rt.light_saturation":"Saturación","f.light_show_brightness":"Mostrar brillo","h.light_show_brightness":"Activado por defecto. Muestra el control de brillo si es compatible.","f.light_show_color":"Mostrar color","h.light_show_color":"Desactivado por defecto. Muestra el control de tono si es compatible.","f.light_show_saturation":"Mostrar saturación","h.light_show_saturation":"Desactivado por defecto. Muestra el control de saturación si es compatible.","f.light_show_color_temperature":"Mostrar temperatura de color","h.light_show_color_temperature":"Desactivado por defecto. Muestra el control de blanco cálido a frío si es compatible.","s.groups_expanded":"Mostrar grupos expandidos","h.groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","rt.group_expand":"Expandir grupo: {name} ({count})","rt.group_collapse":"Contraer grupo: {name} ({count})","dlg.groups":"Grupo","h.power_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.light_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.temp_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.humidity_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.co2_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.openings_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.locks_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.switches_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.covers_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.batteries_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.offline_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.vacuum_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.media_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.presence_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto."},"it":{"a.attribute":"Attributo (vuoto = stato dell'entità)","a.color":"Colore dell'allarme (vuoto = rosso)","a.effect":"Effetto","a.entity":"Entità","a.from":"Da","a.icon":"Icona","a.show":"Visualizzazione in allarme","a.text":"Testo dell'allarme","a.to":"A","a.trigger":"Trigger dell'allarme","a.value":"Limite","ago.day":"{n} giorni fa","ago.hour":"{n} h fa","ago.min":"{n} min fa","ago.now":"proprio ora","align.center":"Centro","align.left":"Sinistra","align.right":"Destra","b.color":"Colore quando attivo","b.entity":"Entità (facoltativa, determina lo stato)","b.icon":"Icona","card.desc":"Scheda stanza con barra luce, sensori, finestre/porte, serrature, interruttori, tapparelle, batterie, dispositivi offline, allarmi e pulsanti personalizzati","disp.icon":"Solo icona","disp.icon_text":"Icona e testo","disp.icon_text_plain":"Icona e testo, senza sfondo","disp.text":"Solo testo","disp.text_plain":"Solo testo, senza sfondo","dlg.batteries":"Batterie","dlg.covers":"Tapparelle","dlg.locks":"Serrature","dlg.offline":"Dispositivi offline","dlg.openings":"Finestre e porte","dlg.power":"Acceso/spento","dlg.switches":"Interruttori","ed.add_alarm":"Aggiungi allarme","ed.add_button":"Aggiungi pulsante","ed.alarm_n":"Allarme {n}","ed.button_n":"Pulsante {n}","ed.del_alarm":"Elimina allarme","ed.del_button":"Elimina pulsante","ed.donate":"Sostieni RoomPilot con una donazione","ed.donate_sub":"RoomPilot è gratuito. Se migliora la tua dashboard, una piccola donazione è molto gradita.","ed.no_alarm":"Nessun allarme. Con \"Aggiungi allarme\" puoi crearne fino a 5.","ed.no_button":"Nessun pulsante. Con \"Aggiungi pulsante\" puoi crearne fino a 5.","ed.order_hint":"La riga 1 inizia sempre con l'icona della stanza e il nome e termina con il pulsante acceso/spento. Le icone che metti nella riga 1 stanno in mezzo. Tutto il resto inizia dalla riga 2 in questo ordine. Trascina o usa le frecce per cambiare l'ordine. \"Auto\" significa: una dopo l'altra.","effect.pulse":"Pulsante","effect.static":"Fisso","el.alarmtext":"Testo dell'allarme","el.batteries":"Batterie","el.co2":"CO2","el.covers":"Tapparelle","el.humidity":"Umidità","el.icon":"Icona della stanza","el.light":"Luce","el.locks":"Serrature","el.media":"Lettore multimediale","el.name":"Nome","el.nowplaying":"In riproduzione","el.offline":"Dispositivi offline","el.openings":"Finestre / porte","el.power":"Pulsante acceso/spento","el.presence":"Persone","el.switches":"Interruttori","el.temp":"Temperatura","f.accent_fallback":"Colore barra predefinito (R,G,B)","f.area":"Area","f.bar_opacity":"Opacità della barra","f.batteries_limit":"Limite batteria in % (predefinito 10)","f.column_width":"Larghezza colonna (px, predefinito 44, 0 = distribuisci la larghezza)","f.columns":"Max. colonne (0 = quante ne entrano)","f.dialog_timeout":"Chiudi i dialoghi automaticamente dopo (secondi, 0 = mai)","f.gap":"Spazio tra le icone (px)","f.gap_x":"Spazio orizzontale (px, vuoto = spazio)","f.gap_y":"Spazio verticale (px, vuoto = spazio)","f.grid_align":"Allineamento con larghezza colonna fissa","f.header_align":"Allineamento delle icone nella riga 1","f.icon":"Icona della stanza (vuoto = icona dell'area)","f.icon_hide":"Nascondi icona della stanza","f.icon_size":"Dimensione icona (px)","f.media_nowplaying":"Mostra anche una riga \"In riproduzione\"","f.media_nowplaying_label":"Testo prima del titolo","f.name":"Nome visualizzato (vuoto = nome dell'area)","f.name_hide":"Nascondi nome","f.name_size":"Dimensione nome (px)","f.name_span":"Larghezza del nome (colonne)","f.padding":"Margine interno (px)","f.power_confirm":"Chiedi conferma prima di commutare","f.power_entities":"Entità per acceso/spento","f.radius":"Raggio degli angoli (px, vuoto = tema)","f.row_height":"Altezza riga (px)","h.alarm_attribute":"Ad es. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Segnaposto: {value}, {limit}, {name}, {sensor.xyz} (stato), {sensor.xyz|attributo}","h.column_width":"Tutte le icone hanno questa larghezza fissa. Il numero di colonne dipende dalla larghezza della scheda.","h.columns":"Limite massimo del numero di colonne.","h.exclude":"Entità dell'area da non utilizzare.","h.gap":"Spazio fisso tra le icone.","h.include":"Vengono aggiunte alle entità trovate nell'area. Per i valori singoli hanno la precedenza.","h.media_nowplaying_label":"Ad es. \"In riproduzione\". Seguono app, artista e titolo.","h.name_span":"Solo con larghezza fissa.","mode.count_of":"Attivi su totale (es. 2/3 accesi)","mode.count_off":"Numero inattivi (es. 1 spento)","mode.count_on":"Numero attivi (es. 2 accesi)","mode.entity":"Stato di un'altra entità","mode.manual":"Testo manuale","mode.title":"Nome dell'entità","mode.value":"Valore / stato","order.nowplaying":"In riproduzione (riga propria)","row.auto":"Auto","row.n":"Riga {n}","rt.cancel":"Annulla","rt.close":"Chiudi","rt.closed":"Chiuso","rt.confirm":"Conferma","rt.confirm_off":"Spegnere davvero?","rt.confirm_on":"Accendere davvero?","rt.confirm_title":"Conferma","rt.invalid":"Configurazione non valida","rt.last_seen":"visto l'ultima volta {ago}","rt.lock":"Chiudi a chiave","rt.none":"Nessuna voce.","rt.nowplaying_label":"In riproduzione","rt.off":"Spento","rt.on":"Acceso","rt.open":"Aperto","rt.paused":"In pausa","rt.unavailable":"non disponibile","rt.unlock":"Apri","s.display":"Visualizzazione","s.double_tap_action":"Azione al doppio tocco","s.entities":"Entità","s.entity":"Entità","s.exclude":"Escludi (entità dell'area da ignorare)","s.hold_action":"Azione alla pressione prolungata","s.include":"Includi anche (entità aggiuntive)","s.sort":"Ordinamento nel dialogo","s.source":"Selezione delle entità","s.span":"Larghezza (colonne)","s.tap_action":"Azione al tocco","s.text":"Testo manuale","s.text_entity":"Entità per il testo","s.text_mode":"Cosa mostra il testo?","s.visibility":"Visibilità","sec.actions":"Azioni","sec.alarms":"Allarmi","sec.bar":"Clic sulla scheda (barra)","sec.buttons":"Pulsanti personalizzati","sec.design":"Aspetto","sec.general":"Generale","sec.look":"Aspetto","sec.more":"Altre spaziature e dimensioni","sec.order":"Ordine e righe","sec.roomicon":"Clic sull'icona della stanza","show.card":"Intera scheda","show.card_icon":"Intera scheda e icona","show.card_text":"Intera scheda e testo","show.card_text_icon":"Intera scheda, testo e icona","show.icon":"Icona nella griglia","show.icon_big":"Icona grande","show.text":"Solo testo","show.text_icon":"Testo e icona","sort.alpha":"Alfabetico","sort.manual":"Manuale (ordine di selezione)","sort.recent":"Usati di recente","sort.state":"Per stato","src.auto":"Automatica (dall'area)","src.manual":"Manuale (solo le entità indicate)","trig.above":"Valore superiore a","trig.below":"Valore inferiore a","trig.false":"Falso (off, false, chiuso ...)","trig.outside":"Valore non compreso tra","trig.true":"Vero (on, true, aperto ...)","vis.active":"Mostra solo se attivo","vis.always":"Mostra sempre","vis.hidden":"Nascondi","word.batteries.off":"ok","word.batteries.on":"scariche","word.covers.off":"chiuse","word.covers.on":"aperte","word.locks.off":"chiuse","word.locks.on":"aperte","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"chiusi","word.openings.on":"aperti","word.power.off":"spenti","word.power.on":"accesi","word.presence.off":"assenti","word.presence.on":"presenti","word.switches.off":"spenti","word.switches.on":"accesi","f.name_width":"Larghezza del nome","namew.auto":"Nome completo, le icone passano alla riga successiva se necessario","namew.fixed":"Colonne fisse, il nome può essere troncato","dlg.light":"Luci","dlg.temp":"Temperatura","dlg.humidity":"Umidità","dlg.co2":"CO₂","rt.all_lights":"Tutte le luci","rt.brightness":"Luminosità","word.light.on":"accese","word.light.off":"spente","f.power_confirm_mode":"Conferma","confirm.none":"Nessuna","confirm.dialog":"Finestra di conferma","confirm.slide":"Scorri","confirm.code":"Codice PIN","confirm.hold":"Tieni premuto","f.power_confirm_code":"Codice PIN","f.power_confirm_seconds":"Durata pressione (secondi)","h.power_confirm_code":"Evita solo tocchi accidentali. Il codice è salvato in chiaro nella configurazione.","rt.slide":"Scorri per confermare","rt.enter_code":"Inserisci il codice","rt.code_wrong":"Codice errato","rt.delete":"Cancella","el.vacuum":"Robot aspirapolvere","dlg.vacuum":"Robot aspirapolvere","mode.battery":"Livello batteria","mode.fan":"Potenza di aspirazione","vac.cleaning":"Pulizia","vac.returning":"Ritorno alla base","vac.docked":"Alla base","vac.paused":"In pausa","vac.idle":"Inattivo","vac.error":"Errore","vac.start":"Avvia","vac.pause":"Pausa","vac.stop":"Arresta","vac.return_to_base":"Alla base","vac.locate":"Localizza","vac.battery":"Batteria","vac.fan":"Potenza di aspirazione","word.vacuum.on":"attivi","word.vacuum.off":"inattivi","sec.submenus":"Sottomenu","rt.submenu":"Apri sottomenu","ed.submenu_n":"Voce {n}","ed.add_submenu":"Aggiungi voce","ed.del_submenu":"Elimina voce","sub.icon":"Icona","sub.label":"Etichetta","sub.entity":"Entità","sub.active_state":"Stato attivo (esatto, facoltativo)","sub.color":"Colore attivo","sub.action":"Azione","f.low_performance_mode":"Modalità a basso consumo di risorse","h.low_performance_mode":"Riduce animazioni e testo scorrevole. Gli allarmi restano visibili e i comandi e le conferme funzionano normalmente.","f.light_color_control":"Mostra controlli colore","h.light_color_control":"Mostra i controlli supportati di colore e temperatura colore. Disattivato per impostazione predefinita.","rt.light_color":"Colore","rt.light_kelvin":"Temperatura colore","ed.alarmtext_submenu":"Sottomenu testo allarme","mode.average":"Media","s.value_entity":"Entità per valore / stato","h.temp_value_entity":"Mostra il valore di una delle entità selezionate.","h.humidity_value_entity":"Mostra il valore di una delle entità selezionate.","h.co2_value_entity":"Mostra il valore di una delle entità selezionate.","mode.average_battery":"Livello medio batteria","mode.group_summary":"Riepilogo gruppo","s.average_entities":"Entità per la media","rt.light_saturation":"Saturazione","f.light_show_brightness":"Mostra luminosità","h.light_show_brightness":"Attivo per impostazione predefinita. Mostra il cursore luminosità se supportato.","f.light_show_color":"Mostra colore","h.light_show_color":"Disattivato per impostazione predefinita. Mostra il cursore tonalità se supportato.","f.light_show_saturation":"Mostra saturazione","h.light_show_saturation":"Disattivato per impostazione predefinita. Mostra il cursore saturazione se supportato.","f.light_show_color_temperature":"Mostra temperatura colore","h.light_show_color_temperature":"Disattivato per impostazione predefinita. Mostra il cursore da bianco caldo a freddo se supportato.","s.groups_expanded":"Mostra gruppi espansi","h.groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","rt.group_expand":"Espandi gruppo: {name} ({count})","rt.group_collapse":"Comprimi gruppo: {name} ({count})","dlg.groups":"Gruppo","h.power_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.light_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.temp_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.humidity_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.co2_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.openings_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.locks_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.switches_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.covers_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.batteries_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.offline_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.vacuum_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.media_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.presence_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita."}};
   let LANG = "en";
   const setLang = (l) => {
     const k = String(l || "en").toLowerCase().slice(0, 2);
@@ -80,6 +86,20 @@
     const k = (n) => (n + h / 60) % 6;
     const f = (n) => 1 - s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
     return [Math.round(255 * f(5)), Math.round(255 * f(3)), Math.round(255 * f(1))];
+  }
+  const LIGHT_CONTROLS={light_show_brightness:true,light_show_color:false,light_show_saturation:false,light_show_color_temperature:false};
+  function lightControls(c) {
+    const result={...LIGHT_CONTROLS};
+    if(c.light_color_control===true)for(const k of Object.keys(result))if(k!=="light_show_brightness")result[k]=true;
+    for(const k of Object.keys(result))if(typeof c[k]==="boolean")result[k]=c[k];
+    return result;
+  }
+  function rgb2hs(rgb) {
+    const [r,g,b]=rgb.map(v=>clamp(num(v,255),0,255)/255);
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+    let h=0;
+    if(d)h=max===r?60*((g-b)/d):max===g?60*((b-r)/d+2):60*((r-g)/d+4);
+    return [Math.round((h+360)%360)%360,Math.round(max?100*d/max:0)];
   }
   function k2rgb(kelvin) {
     const t = clamp(kelvin, 1000, 40000) / 100;
@@ -155,20 +175,21 @@
   const AREA_IDX = new WeakMap();
   function areaIds(h, area) {
     if (!h.entities || typeof h.entities !== "object") return [];
-    let idx = AREA_IDX.get(h.entities);
+    let cached = AREA_IDX.get(h.entities);
+    let idx = cached?.devices === h.devices ? cached?.idx : undefined;
     if (!idx) {
       idx = new Map();
-      Object.keys(h.states).forEach((id) => {
+      Object.keys(h.entities).forEach((id) => {
         const reg = h.entities[id];
-        if (!reg || reg.hidden) return;
+        if (!reg || reg.hidden || reg.hidden_by || reg.disabled_by) return;
         const a = reg.area_id || (reg.device_id && h.devices?.[reg.device_id]?.area_id);
         if (!a) return;
         if (!idx.has(a)) idx.set(a, []);
         idx.get(a).push(id);
       });
-      AREA_IDX.set(h.entities, idx);
+      AREA_IDX.set(h.entities, {devices:h.devices,idx});
     }
-    return idx.get(area) || [];
+    return (idx.get(area) || []).filter(id=>h.states?.[id]);
   }
 
   const CSS = `
@@ -182,14 +203,16 @@
     @keyframes rsc-flash{0%,100%{opacity:.08}50%{opacity:.5}}
     @keyframes rsc-pulse{0%,100%{opacity:1}50%{opacity:.25}}
     .grid{position:relative;display:grid;grid-auto-flow:row;gap:var(--gapy) var(--gapx);padding:var(--pad);
-      align-items:stretch;justify-items:stretch;pointer-events:none}
-    .cell{contain:layout;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;
+      align-items:stretch;justify-items:start;pointer-events:none;column-gap:0}
+    .cell{contain:layout;pointer-events:auto;display:flex;align-items:center;justify-content:flex-start;gap:4px;max-width:100%;
       box-sizing:border-box;overflow:hidden;height:var(--rowh);min-width:0;padding:0 8px;
       border-radius:999px;cursor:pointer;
       background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
-    .cell ha-icon{--mdc-icon-size:var(--isize);color:var(--c,var(--secondary-text-color));flex:none;display:flex}
+    .cell ha-icon{--mdc-icon-size:var(--isize);color:var(--c,var(--secondary-text-color));flex:none;display:flex;width:var(--mdc-icon-size);height:var(--mdc-icon-size);min-width:var(--mdc-icon-size);min-height:var(--mdc-icon-size);max-width:none;max-height:none}
     .cell .t{font-size:12px;font-weight:500;color:var(--primary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     .cell .t:empty{display:none}
+    .cell:not(.name):not(.power):not(.wide):not(:has(.t:not(:empty))){justify-content:center}
+    .cell.textonly:not(.name):not(.power):not(.wide){justify-content:flex-start}
     .cell.textonly ha-icon{display:none}
     .cell.pulse ha-icon{animation:rsc-pulse 1.2s ease-in-out infinite}
     .cell.icon{padding:0}
@@ -197,6 +220,26 @@
     .cell.name ha-icon{display:none}
     .cell.name .t{font-size:var(--nsize);font-weight:600;overflow:hidden;text-overflow:ellipsis}
     .cell.hidden{display:none}
+    .cell.has-submenu{padding-right:3px;gap:4px}
+    .cell.has-submenu:not(.power):not(.wide):not(.name){padding-left:6px;justify-content:flex-start}
+    .rsc-sub-arrow{flex:0 0 24px;min-width:24px;height:100%;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);font-size:16px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0}
+    .cell.has-submenu .t{flex:0 1 auto;min-width:0}
+    .cell.has-submenu.name{justify-self:start;max-width:100%}
+    .rsc-sub-arrow svg{display:block;width:16px;height:16px}
+    .cell.has-submenu.power{gap:2px}
+    .cell.has-submenu .rsc-sub-arrow span{transition:transform .18s ease}
+    .cell.has-submenu .rsc-sub-arrow[aria-expanded=true] span{transform:rotate(180deg)}
+    .cell.has-submenu:has(.rsc-sub-arrow[aria-expanded=true]){background:color-mix(in srgb,var(--primary-color,#03a9f4) 15%,transparent)}
+    .rsc-sub-arrow:focus-visible,.rsc-sub-item:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:-2px}
+    .rsc-inline-menu{grid-column:1/-1;min-width:0;width:100%;max-width:440px;box-sizing:border-box;pointer-events:auto;position:relative;align-self:start;justify-self:start;padding:8px;border:1px solid var(--divider-color,#8883);border-radius:18px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#222);box-shadow:0 4px 14px #0002;animation:rsc-menu-in .18s ease-out;cursor:default}
+    .rsc-inline-menu[data-align=end]{justify-self:end}.rsc-inline-menu[data-align=center]{justify-self:center}
+    .rsc-sub-heading{display:flex;align-items:center;gap:8px;padding:2px 6px 6px;font-size:12px;font-weight:650;color:var(--secondary-text-color,#777)}
+    .rsc-sub-item{display:flex;align-items:center;width:100%;box-sizing:border-box;min-height:44px;gap:8px;padding:8px 10px;margin:4px 0;border-radius:999px;border:1px solid var(--divider-color,#8883);background:color-mix(in srgb,var(--primary-text-color,#777) 5%,transparent);color:var(--primary-text-color,#222);text-align:left;cursor:pointer;font:inherit;font-size:13px;touch-action:manipulation}
+    .rsc-sub-item ha-icon{color:var(--sub-c);flex:none;--mdc-icon-size:20px;display:flex}
+    .rsc-sub-item.active{border-color:var(--sub-c);background:color-mix(in srgb,var(--sub-c) 15%,transparent)}
+    .rsc-sub-label{flex:1;overflow-wrap:anywhere;min-width:0}.rsc-sub-value{color:var(--secondary-text-color,#777);font-size:12px;text-align:right;max-width:45%;overflow-wrap:anywhere}
+    @keyframes rsc-menu-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+    @media(prefers-reduced-motion:reduce){.rsc-inline-menu{animation:none}.rsc-sub-arrow span{transition:none}}
     .cell.plain{background:none;justify-content:flex-start;padding:0 4px}
     .cell.plain .t{font-size:13px;font-weight:600}
     .cell.power{background:none;padding:0;gap:8px;justify-content:flex-end;overflow:visible;pointer-events:none}
@@ -204,6 +247,8 @@
     .cell.power .t{flex:0 1 auto;min-width:0;text-align:right}
     .cell.power .pbtn{flex:none;display:flex;align-items:center;justify-content:center;height:100%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
     .cell.power.textonly .pbtn{display:none}
+    .cell.power .pbtn{position:relative;touch-action:none}
+    .pbtn.rsc-holding::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--primary-color,#03a9f4) var(--hold-progress,0%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);pointer-events:none}
     .cell.wide{justify-content:flex-start;padding:0 12px}
     .cell.wide .t{flex:1;min-width:0;overflow:hidden;font-size:13px}
     .cell.big{height:auto}
@@ -219,6 +264,14 @@
       .cell.alarmtext{background:rgba(244,67,54,.28)}
     }
     @keyframes rsc-marq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(var(--d) * -1))}}
+    /* Optional low-cost rendering: keep state colors and all functional controls. */
+    :host([data-low-performance]) .fill{transition:none;will-change:auto}
+    :host([data-low-performance]) .alarm-card,:host([data-low-performance]) .pulse,
+    :host([data-low-performance]) .pulse ha-icon,:host([data-low-performance]) .mq,
+    :host([data-low-performance]) .rsc-inline-menu{animation:none!important;transition:none!important}
+    :host([data-low-performance]) .rsc-sub-arrow span{transition:none}
+    :host([data-low-performance]) .rsc-inline-menu{box-shadow:none}
+    :host([data-low-performance]) .mq{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;transform:none}
   `;
 
   const DLG_CSS = `
@@ -230,6 +283,12 @@
     .rsc-r{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--divider-color,#8883)}
     .rsc-r:first-of-type{border-top:none}
     .rsc-r ha-icon{flex:none}
+    .rsc-group-arrow{display:grid;place-items:center;flex:0 0 32px;width:32px;min-height:36px;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:inherit;cursor:pointer;padding:0;touch-action:manipulation}
+    .rsc-group-arrow svg{width:20px;height:20px;transition:transform .15s}
+    .rsc-group-arrow[aria-expanded=true] svg{transform:rotate(180deg)}
+    .rsc-group-children{margin:0 0 6px 6px;padding-left:9px;border-left:2px solid var(--divider-color,#8883);min-width:0}
+    .rsc-group-children .rsc-dim{padding-left:4px}
+    .rsc-low .rsc-group-arrow svg{transition:none}
     .rsc-n{flex:1;min-width:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .rsc-s{font-size:13px;color:var(--secondary-text-color,#777);white-space:nowrap}
     .rsc-b{cursor:pointer;border:1px solid var(--divider-color,#8886);background:none;color:inherit;border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px}
@@ -240,6 +299,45 @@
     .rsc-cv ha-icon{--mdc-icon-size:18px;display:flex}
     .rsc-bar{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
     .rsc-e{padding:12px 2px;color:var(--secondary-text-color,#777)}
+    .rsc-vac-row{padding:6px 0 14px;border-bottom:1px solid var(--divider-color,#8883)}.rsc-vac-controls{display:flex;flex-wrap:wrap;gap:6px}.rsc-vac-controls button{display:flex;align-items:center;gap:5px;min-height:44px}.rsc-vac-controls ha-icon{--mdc-icon-size:18px}.rsc-vac-fan{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.rsc-vac-fan select{min-height:42px;max-width:65%;color:inherit;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,#8886);border-radius:8px;padding:6px}
+    .rsc-light-row{padding:4px 0;border-bottom:1px solid var(--divider-color,#8883)}
+    .rsc-light-row .rsc-r{border:0}
+    .rsc-light-all{position:sticky;top:-14px;background:var(--card-background-color,#fff);z-index:1}
+    .rsc-dim{display:flex;align-items:center;gap:8px;font-size:12px;padding:2px 6px 10px 24px;color:var(--secondary-text-color,#777)}
+    .rsc-dim input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4);touch-action:none}
+    .rsc-dim span:last-child{min-width:36px;text-align:right}
+    .rsc-color{--rsc-hue:0;--rsc-sat:100%}
+    .rsc-color .rsc-dim span:last-child{min-width:36px}
+    .rsc-color input,.rsc-color-temp input{appearance:none;-webkit-appearance:none;height:28px;background:transparent;cursor:pointer;margin:0;touch-action:none}
+    .rsc-color input::-webkit-slider-runnable-track,.rsc-color-temp input::-webkit-slider-runnable-track{height:12px;border-radius:999px;background:var(--rsc-track);border:1px solid #8885;box-sizing:border-box}
+    .rsc-color input::-moz-range-track,.rsc-color-temp input::-moz-range-track{height:12px;border-radius:999px;background:var(--rsc-track);border:1px solid #8885;box-sizing:border-box}
+    .rsc-color input::-webkit-slider-thumb,.rsc-color-temp input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border:3px solid white;border-radius:50%;background:var(--rsc-thumb,#eee);box-shadow:0 1px 4px #0008;margin-top:-7px}
+    .rsc-color input::-moz-range-thumb,.rsc-color-temp input::-moz-range-thumb{width:18px;height:18px;border:3px solid white;border-radius:50%;background:var(--rsc-thumb,#eee);box-shadow:0 1px 4px #0008}
+    .rsc-color input:focus-visible,.rsc-color-temp input:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;border-radius:8px}
+    .rsc-color [data-light-color]{--rsc-track:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);--rsc-thumb:hsl(var(--rsc-hue),100%,50%)}
+    .rsc-color [data-light-saturation]{--rsc-track:linear-gradient(to right,#fff,hsl(var(--rsc-hue),100%,50%));--rsc-thumb:hsl(var(--rsc-hue),var(--rsc-sat),calc(100% - var(--rsc-sat) / 2))}
+    .rsc-color-temp input{--rsc-track:linear-gradient(to right,#ffac50,#fff1d6,#c6deff);--rsc-thumb:#fff1d6}
+    .rsc-p:focus{outline:none}
+    .rsc-ov.rsc-low .rsc-slide-label::after,.rsc-ov.rsc-low .rsc-wrong{animation:none!important}
+    .rsc-ov.rsc-low .rsc-slide-fill,.rsc-ov.rsc-low .rsc-slide-grip,.rsc-ov.rsc-low .rsc-slide-label{transition:none}
+    .rsc-slide{height:56px;position:relative;overflow:hidden;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color,#777) 10%,transparent);touch-action:none;--slide-x:0px;--slide-progress:0;--slide-label:1}
+    .rsc-slide-fill{position:absolute;inset:0;border-radius:999px;background:var(--primary-color,#03a9f4);opacity:.65;transform:scaleX(var(--slide-progress));transform-origin:left;transition:transform .22s}
+    .rsc-slide-label{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:600;opacity:var(--slide-label);transition:opacity .22s;pointer-events:none}
+    .rsc-slide-label::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff3 50%,transparent 65%);animation:rsc-slide-glow 3s ease-in-out infinite;pointer-events:none}
+    @keyframes rsc-slide-glow{0%,30%{transform:translateX(-100%)}75%,100%{transform:translateX(100%)}}
+    .rsc-slide-grip{position:absolute;left:4px;top:4px;display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff);transform:translateX(var(--slide-x));transition:transform .22s;touch-action:none;cursor:grab}
+    .rsc-slide.dragging .rsc-slide-grip,.rsc-slide.dragging .rsc-slide-fill,.rsc-slide.dragging .rsc-slide-label{transition:none}
+    .rsc-pin-label{text-align:center;font-size:15px;font-weight:600}
+    .rsc-pin-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+    .rsc-pin-dots span{width:12px;height:12px;border:2px solid currentColor;border-radius:50%;box-sizing:border-box}
+    .rsc-pin-dots .filled{background:currentColor}
+    .rsc-pin-error{height:22px;text-align:center;color:var(--error-color,#f44336);font-size:13px}
+    .rsc-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:290px;margin:auto}
+    .rsc-keypad button{display:grid;place-items:center;height:50px;border:1px solid var(--divider-color,#8886);border-radius:16px;background:color-mix(in srgb,var(--primary-text-color,#888) 6%,transparent);color:inherit;font-size:22px;cursor:pointer}
+    .rsc-keypad button:active{transform:scale(.96)}
+    .rsc-wrong{animation:rsc-shake .35s ease}
+    @keyframes rsc-shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+    @media(prefers-reduced-motion:reduce){.rsc-slide-label::after,.rsc-wrong{animation:none}}
   `;
 
   /* ====================================================================== */
@@ -252,6 +350,7 @@
       this._disc = {};
       this._dlg = null;
       this._dlgEl = null;
+      this._subOwner = null;
       this._accent = "var(--primary-color)";
       this._prev = {};
       this._ro =
@@ -282,11 +381,18 @@
 
     setConfig(config) {
       if (!config) throw new Error(t("rt.invalid"));
+      this._cancelPowerHold?.();
+      this._closeDlg();
       this._cfg = this._normalize(config);
+      this.toggleAttribute("data-low-performance",this._cfg.low_performance_mode === true);
+      this._subCache = {};
+      if(this._marqueeRaf) cancelAnimationFrame(this._marqueeRaf);
+      this._marqueeRaf=null;
       this._build();
       this._force = true;
       this._watch = null;
       this._discKey = null;
+      this._discDevices = null;
       this._cc = {};
       if (this._hass) this.hass = this._hass;
     }
@@ -309,6 +415,10 @@
       }
     }
     disconnectedCallback() {
+      this._cancelPowerHold?.();
+      this._closeSubmenu();
+      if(this._marqueeRaf) cancelAnimationFrame(this._marqueeRaf);
+      this._marqueeRaf=null;
       if (this._ro) this._ro.disconnect();
       // Dialog nicht sofort schließen: HA baut Ansichten gelegentlich um (z. B. bei kleinen Displays)
       clearTimeout(this._dcTimer);
@@ -325,12 +435,13 @@
       const card = root.querySelector("ha-card");
       this._bar = root.querySelector(".bar");
       this._fill = root.querySelector(".fill");
+      this._fw = this._fc = undefined;
       this._alarmCard = root.querySelector(".alarm-card");
       this._w = 0;
       this._cols = this._calcCols();
       const grid = root.querySelector(".grid");
       this._grid = grid;
-      grid.style.setProperty("--rowh", `${num(c.row_height, 40)}px`);
+      grid.style.setProperty("--rowh", `${num(c.row_height, 32)}px`);
       grid.style.setProperty("--gapx", `${num(c.gap_x, num(c.gap, 6))}px`);
       grid.style.setProperty("--gapy", `${num(c.gap_y, num(c.gap, 6))}px`);
       grid.style.setProperty("--pad", `${this._pad()}px`);
@@ -355,9 +466,14 @@
           this._bind(el.querySelector(".pbtn"), "power");
           bindGestures(el.querySelector(".t"), { tap: () => this._openDlg("power") });
         } else if (id !== "name" && id !== "alarmtext") this._bind(el, id);
+        if (this._submenu(id).length) this._attachSubmenu(el, id);
       });
       this._bind(this._bar, "bar");
       this._lk = null;
+      this._layoutDirty = true;
+      this._nameFont = null;
+      this._measureFonts = null;
+      this._measureCache = new Map();
       this._built = true;
       if (this.isConnected && this._ro) {
         this._ro.disconnect();
@@ -389,20 +505,67 @@
       this._raf = requestAnimationFrame(() => {
         this._raf = null;
         if (!this._built || !this._hass) return;
-        if (this._calcCols() !== this._cols) {
+        if (this._calcCols() !== this._cols || this._layoutWidth !== this._w) {
           this._lk = null;
           this._layout();
-          this._marquee();
         }
       });
     }
 
+    _confirmMode() {
+      const mode = this._cfg.power_confirm_mode || (this._cfg.power_confirm ? "dialog" : "none");
+      return mode === "code" && !/^\d+$/.test(String(this._cfg.power_confirm_code ?? "")) ? "dialog" : mode;
+    }
+
+    _bindPowerHold(el) {
+      let pointer = null, frame = 0, start = 0;
+      const duration = clamp(num(this._cfg.power_confirm_seconds, 3), 1, 30) * 1000;
+      const reset = () => {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+        pointer = null;
+        el.style.setProperty("--hold-progress", "0%");
+        el.classList.remove("rsc-holding");
+      };
+      this._cancelPowerHold = reset;
+      const tick = now => {
+        if (pointer === null) return;
+        const progress = clamp((now - start) / duration, 0, 1);
+        el.style.setProperty("--hold-progress", progress * 100 + "%");
+        if (progress === 1) {
+          reset();
+          const action = this._actionFor("power", "tap");
+          if (action) this._run({ ...action, confirmed: true }, "power");
+        } else frame = requestAnimationFrame(tick);
+      };
+      el.addEventListener("pointerdown", e => {
+        e.stopPropagation();
+        if (pointer !== null || e.button !== 0) return;
+        pointer = e.pointerId;
+        try { el.setPointerCapture(pointer); } catch {}
+        start = performance.now();
+        el.classList.add("rsc-holding");
+        frame = requestAnimationFrame(tick);
+      });
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(event, e => {
+        e.stopPropagation();
+        if (pointer === e.pointerId) reset();
+      });
+      el.addEventListener("contextmenu", e => e.preventDefault());
+    }
+
     _bind(el, id) {
       const c = this._cfg;
+      if (id === "power" && this._confirmMode() === "hold") {
+        this._bindPowerHold(el);
+        return;
+      }
+      const dbl = c[`${id}_double_tap_action`]?.action;
+      const hold = c[`${id}_hold_action`]?.action;
       bindGestures(el, {
         tap: () => this._run(this._actionFor(id, "tap"), id),
-        dbl: c[`${id}_double_tap_action`]?.action || id === "light" ? () => this._run(this._actionFor(id, "double_tap"), id) : undefined,
-        hold: c[`${id}_hold_action`]?.action ? () => this._run(this._actionFor(id, "hold"), id) : undefined,
+        dbl: (dbl ? dbl !== "none" : id === "light") ? () => this._run(this._actionFor(id, "double_tap"), id) : undefined,
+        hold: hold && hold !== "none" ? () => this._run(this._actionFor(id, "hold"), id) : undefined,
       });
     }
 
@@ -413,163 +576,215 @@
       return [...o, ...FLOW.filter((id) => !o.includes(id))];
     }
 
-    _spec(id, hasText) {
-      const c = this._cfg;
-      const cols = this._cols;
-      let s;
-      if (id === "nowplaying" || id === "alarmtext") s = cols;
-      else s = num(c[`${id}_span`], hasText ? 2 : 1);
-      s = clamp(Math.round(s), 1, cols);
-      let rs = 1;
-      if (id.startsWith("alarm") && c[`${id}_show`] === "icon_big") {
-        s = Math.min(2, cols);
-        rs = 2;
+    _submenu(id) {
+      const cache=this._subCache || (this._subCache={});
+      return cache[id] || (cache[id]=arr(this._cfg?.[`${id}_submenu`]).filter(e=>e&&typeof e==="object").slice(0,5));
+    }
+
+    _attachSubmenu(el, id) {
+      el.classList.add("has-submenu");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "rsc-sub-arrow";
+      button.dataset.submenu = id;
+      button.setAttribute("aria-label", t("rt.submenu"));
+      button.setAttribute("aria-controls", "rsc-inline-"+id);
+      button.setAttribute("aria-expanded", "false");
+      button.innerHTML = `<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>`;
+      for (const ev of ["pointerdown", "pointerup", "pointercancel", "dblclick"]) button.addEventListener(ev, e => e.stopPropagation());
+      button.addEventListener("click", e => { e.stopPropagation(); this._openSubmenu(id); });
+      el.appendChild(button);
+    }
+
+    _nameMode() {
+      return this._cfg.name_width || (this._cfg.name_span != null ? "fixed" : "auto");
+    }
+
+    _textPixels(id, text) {
+      if(!text)return 0;
+      if(!this._measureFonts){
+        const family=getComputedStyle(this._els.temp.t).fontFamily||"sans-serif";
+        this._measureFonts={regular:"500 12px "+family,plain:"600 13px "+family,name:"600 "+num(this._cfg.name_size,15)+"px "+family};
       }
-      return { s, rs };
+      const mode=this._cfg[id+"_display"];
+      const type=id==="name"?"name":mode==="text_plain"||mode==="icon_text_plain"?"plain":"regular";
+      const key=type+"|"+text;
+      if(this._measureCache.has(key))return this._measureCache.get(key);
+      this._measureCanvas ||= document.createElement("canvas").getContext("2d");
+      this._measureCanvas.font=this._measureFonts[type];
+      const width=Math.ceil(this._measureCanvas.measureText(text).width)+1;
+      if(this._measureCache.size>=256)this._measureCache.clear();
+      this._measureCache.set(key,width);
+      return width;
+    }
+
+    _chipSpec(id, text, unit, gap, limit) {
+      const c=this._cfg,sub=this._submenu(id).length>0;
+      const rowh=num(c.row_height,32), icon=num(c.icon_size,22);
+      const disp=c[id+"_display"];
+      const textOnly=!!text&&(disp==="text"||disp==="text_plain");
+      const plain=disp==="text_plain"&&!!text||disp==="icon_text_plain";
+      const explicit=c[id+"_span"]!=null&&c[id+"_span"]!=="";
+      const spanWidth=n=>Math.max(1,Math.round(n*unit+(n-1)*gap));
+      const textW=this._textPixels(id,text);
+      let w,rs=1;
+      if(id==="name"){
+        w=this._nameMode()==="fixed"?spanWidth(Math.max(1,num(c.name_span,3))):textW+8+(sub?28:0);
+      }else if(id==="icon"){
+        w=Math.max(rowh,icon+2)+(sub?28:0);
+      }else if(id==="power"){
+        w=(textOnly?0:rowh)+(text?textW+(textOnly?0:8):0)+(sub?28:0);
+        if(explicit)w=Math.max(w,spanWidth(num(c.power_span,1)));
+      }else if(id==="nowplaying"||id==="alarmtext"){
+        w=limit;
+      }else if(id.startsWith("alarm")&&c[id+"_show"]==="icon_big"){
+        rs=2;w=Math.max(rowh*2+gap,icon*1.9+16+(sub?28:0));
+      }else if(explicit||this._colw()<=0){
+        w=spanWidth(Math.max(1,num(c[id+"_span"],text?2:1)));
+        if(sub)w=Math.max(w,24+icon+12);
+      }else{
+        const pad=plain?8:sub?9:16;
+        w=Math.max(rowh,pad+(textOnly?0:icon)+(text?textW+(textOnly?0:4):0)+(sub?28:0));
+      }
+      return {w:clamp(Math.ceil(w),1,limit),rs};
     }
 
     _layout() {
-      this._cols = this._calcCols();
-      const cols = this._cols;
-      const vis = IDS.filter((id) => !this._els[id].el.classList.contains("hidden"));
-      const txtOf = (id) => (this._els[id].mq || this._els[id].t).textContent;
-      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",");
-      if (key === this._lk) return;
-      this._lk = key;
-      const isV = (id) => vis.includes(id);
-      const occ = new Set();
-      const fits = (r, c0, s, rs) => {
-        if (c0 + s - 1 > cols) return false;
-        for (let y = 0; y < rs; y++) for (let i = 0; i < s; i++) if (occ.has(`${r + y},${c0 + i}`)) return false;
-        return true;
-      };
-      const pos = {};
-      const put = (id, r, c0, s, rs) => {
-        pos[id] = { r, c: c0, s, rs };
-        for (let y = 0; y < rs; y++) for (let i = 0; i < s; i++) occ.add(`${r + y},${c0 + i}`);
-      };
-      const slot = (r0, s, rs) => {
-        for (let r = r0; r < r0 + 300; r++) for (let c0 = 1; c0 <= cols - s + 1; c0++) if (fits(r, c0, s, rs)) return [r, c0];
-        return [r0, 1];
-      };
-      const rowsMap = this._cfg.layout_rows || {};
-      const rowOf = (id) => {
-        const r = Math.round(num(rowsMap[id], 0));
-        return r >= 1 ? Math.min(r, 40) : 0;
-      };
-      const seq = this._orderIds().filter(isV);
-      const specs = {};
-      seq.forEach((id) => (specs[id] = this._spec(id, !!txtOf(id))));
-      // Zeile 1: Raum-Icon, Name, gewählte Icons (Ausrichtung einstellbar), Ein/Aus-Button
-      if (isV("icon")) put("icon", 1, 1, 1, 1);
-      let powerCol = cols + 1;
-      if (isV("power")) {
-        const ps = Math.min(this._spec("power", !!txtOf("power")).s, Math.max(1, cols - (isV("icon") ? 1 : 0)));
-        if (fits(1, cols - ps + 1, ps, 1)) {
-          put("power", 1, cols - ps + 1, ps, 1);
-          powerCol = cols - ps + 1;
-        } else {
-          const [r, c0] = slot(2, 1, 1);
-          put("power", r, c0, 1, 1);
+      this._layoutDirty=false;
+      this._cols=this._calcCols();
+      const c=this._cfg,cols=this._cols,gap=Math.max(0,num(c.gap_x,num(c.gap,6)));
+      const gapY=Math.max(0,num(c.gap_y,num(c.gap,6)));
+      const raw=this._w||this._bar?.clientWidth||((this._colw()||44)*cols+gap*(cols-1)+2*this._pad());
+      const width=Math.max(1,Math.floor(raw-2*this._pad()));
+      const unit=this._colw()>0?Math.min(this._colw(),width):Math.max(1,(width-(cols-1)*gap)/cols);
+      const capacity=this._colw()>0&&num(c.columns,0)>0?Math.min(width,Math.round(cols*unit+(cols-1)*gap)):width;
+      const vis=IDS.filter(id=>!this._els[id].el.classList.contains("hidden"));
+      const isV=id=>vis.includes(id);
+      const txtOf=id=>(this._els[id].mq||this._els[id].t).textContent;
+      const specs={};
+      vis.forEach(id=>specs[id]=this._chipSpec(id,txtOf(id),unit,gap,width));
+      const key=width+"|"+capacity+"|"+vis.map(id=>id+":"+specs[id].w).join(",")+"|"+(this._subOwner||"");
+      this._layoutWidth=this._w;
+      if(key===this._lk)return;
+      this._lk=key;
+      const pos={},rows=new Map();
+      const rowOf=id=>clamp(Math.round(num(c.layout_rows?.[id],0)),0,40);
+      const put=(id,r,x,w,rs=1)=>{
+        pos[id]={r,x,w,rs};
+        for(let y=r;y<r+rs;y++){
+          if(!rows.has(y))rows.set(y,[]);
+          rows.get(y).push(pos[id]);
         }
-      }
-      const midStart = isV("icon") && pos.icon ? 2 : 1;
-      const midEnd = powerCol - 1;
-      const M = midEnd - midStart + 1;
-      const nameV = isV("name");
-      const hdr = seq.filter((id) => rowOf(id) === 1 && specs[id].rs === 1);
-      const npIn = hdr.includes("nowplaying");
-      const fitted = [];
-      let k = 0;
-      const avail = M - (nameV ? 1 : 0) - (npIn ? 1 : 0);
-      hdr
-        .filter((id) => id !== "nowplaying")
-        .forEach((id) => {
-          const s = Math.min(specs[id].s, Math.max(1, avail));
-          if (avail > 0 && k + s <= avail) {
-            fitted.push(id);
-            k += s;
-            specs[id].s = s;
+      };
+      // Pack exact visible widths, maintaining the configured gap across every occupied row.
+      const place=(id,start)=>{
+        const rs=specs[id].rs,w=Math.min(capacity,specs[id].w);
+        for(let r=start;r<start+300;r++){
+          let intervals=[];
+          for(let y=r;y<r+rs;y++)intervals.push(...(rows.get(y)||[]));
+          intervals.sort((a,b)=>a.x-b.x);
+          let x=0;
+          for(const p of intervals){
+            if(x+w+gap<=p.x)break;
+            x=Math.max(x,p.x+p.w+gap);
           }
-        });
-      const npFit = npIn && M - (nameV ? 1 : 0) - k >= 1;
-      let n = 0;
-      if (nameV) {
-        if (M >= 1) {
-          n = !fitted.length && !npFit ? M : clamp(Math.round(num(this._cfg.name_span, 3)), 1, M - k - (npFit ? 1 : 0));
-          put("name", 1, midStart, n, 1);
-        } else {
-          const w = Math.min(3, cols);
-          const [r, c0] = slot(2, w, 1);
-          put("name", r, c0, w, 1);
+          if(x+w<=capacity+.01){put(id,r,x,w,rs);return;}
+        }
+      };
+      // Header stays anchored: room icon/name left, power right, optional header elements in between.
+      let left=0,right=width;
+      if(isV("icon")){const w=specs.icon.w;put("icon",1,0,w);left=w+gap;}
+      if(isV("power")){
+        const w=specs.power.w;
+        if(left+w<=width){put("power",1,width-w,w);right=width-w-gap;}
+        else place("power",2);
+      }
+      const seq=this._orderIds().filter(isV);
+      const hdr=seq.filter(id=>rowOf(id)===1&&specs[id].rs===1);
+      const mid=Math.max(0,right-left);
+      if(isV("name")){
+        const w=Math.min(mid,specs.name.w);
+        if(w>=Math.min(16,specs.name.w)){put("name",1,left,w);left+=w+gap;}
+        else place("name",2);
+      }
+      const fitted=[];
+      let avail=Math.max(0,right-left),used=0;
+      const np=hdr.includes("nowplaying");
+      const minNP=Math.min(70,avail);
+      for(const id of hdr){
+        if(id==="nowplaying")continue;
+        const w=specs[id].w;
+        if(used+w+(fitted.length?gap:0)+(np?minNP+gap:0)<=avail){used+=w+(fitted.length?gap:0);fitted.push(id);}
+      }
+      const npW=np?avail-used-(fitted.length?gap:0):0;
+      const npFit=np&&npW>=Math.min(40,minNP)&&npW>0;
+      const align=c.header_align||"right";
+      let x=left+(npFit?0:align==="left"?0:align==="center"?Math.max(0,(avail-used)/2):Math.max(0,avail-used));
+      for(const id of hdr.filter(id=>fitted.includes(id)||(id==="nowplaying"&&npFit))){
+        const w=id==="nowplaying"?npW:specs[id].w;
+        put(id,1,x,w);x+=w+gap;
+      }
+      if(isV("alarmtext"))place("alarmtext",2);
+      const rest=seq.filter(id=>!pos[id]);
+      rest.filter(id=>rowOf(id)>=2).forEach(id=>place(id,rowOf(id)));
+      rest.filter(id=>rowOf(id)<2).forEach(id=>place(id,2));
+      // Body row alignment, with multi-row alarms kept at their original coordinates.
+      const gridAlign=c.grid_align||"start";
+      if(gridAlign!=="start"){
+        const visited=new Set();
+        for(const [r,items] of rows){
+          if(r===1||items.some(p=>p.rs>1))continue;
+          const end=Math.max(...items.map(p=>p.x+p.w));
+          const shift=Math.max(0,width-end)*(gridAlign==="center"?.5:1);
+          for(const p of items)if(!visited.has(p)){p.x+=shift;visited.add(p);}
         }
       }
-      const areaStart = midStart + n;
-      const W = midEnd - areaStart + 1;
-      if (W > 0 && (fitted.length || npFit)) {
-        const npSpan = npFit ? W - k : 0;
-        const align = this._cfg.header_align || "right";
-        let cur = areaStart + (npFit ? 0 : align === "left" ? 0 : align === "center" ? Math.floor((W - k) / 2) : W - k);
-        hdr
-          .filter((id) => fitted.includes(id) || (id === "nowplaying" && npFit))
-          .forEach((id) => {
-            const s = id === "nowplaying" ? npSpan : specs[id].s;
-            put(id, 1, cur, s, 1);
-            cur += s;
-          });
+      const usedRows=[...rows.keys()].sort((a,b)=>a-b),rm=new Map(usedRows.map((r,i)=>[r,i+1]));
+      let subRow=0;
+      const owner=pos[this._subOwner];
+      if(this._subPanel&&owner){
+        let boundary=rm.get(owner.r)+owner.rs-1;
+        for(let changed=true;changed;){
+          changed=false;
+          for(const p of Object.values(pos)){
+            const first=rm.get(p.r),last=first+p.rs-1;
+            if(first<=boundary&&last>boundary){boundary=last;changed=true;}
+          }
+        }
+        subRow=boundary+1;
+        this._subPanel.style.gridRow=String(subRow);
+        const mid=owner.x+owner.w/2;
+        this._subPanel.dataset.align=mid>width*2/3?"end":mid<width/3?"start":"center";
       }
-      if (isV("alarmtext")) {
-        const [r, c0] = slot(2, cols, 1);
-        put("alarmtext", r, c0, cols, 1);
+      const g=this._grid;
+      g.style.gridTemplateColumns="minmax(0, 1fr)";
+      g.style.justifyContent="stretch";
+      g.style.gridTemplateRows=subRow?[...Array(subRow-1).fill("var(--rowh)"),"auto",...Array(Math.max(0,usedRows.length-subRow+1)).fill("var(--rowh)")].join(" "):`repeat(${Math.max(1,usedRows.length)}, var(--rowh))`;
+      for(const id of vis){
+        const p=pos[id];if(!p)continue;
+        const el=this._els[id].el,r=rm.get(p.r);
+        el.style.gridColumn="1";
+        el.style.gridRow=`${r+(subRow&&r>=subRow?1:0)} / span ${p.rs}`;
+        el.style.marginInlineStart=p.x+"px";
+        el.style.width=p.w+"px";
+        el.style.justifySelf="start";
+        el.classList.toggle("big",p.rs>1);
       }
-      // Rest ab Zeile 2: erst Elemente mit fester Zeile, dann der Reihe nach
-      const rest = seq.filter((id) => !pos[id]);
-      rest.filter((id) => rowOf(id) >= 2).forEach((id) => {
-        const { s, rs } = specs[id];
-        const [r, c0] = slot(rowOf(id), s, rs);
-        put(id, r, c0, s, rs);
-      });
-      rest.filter((id) => rowOf(id) < 2).forEach((id) => {
-        const { s, rs } = specs[id];
-        const [r, c0] = slot(2, s, rs);
-        put(id, r, c0, s, rs);
-      });
-      // leere Zeilen entfernen
-      const used = new Set();
-      let usedC = 1;
-      Object.values(pos).forEach((p) => {
-        for (let y = 0; y < p.rs; y++) used.add(p.r + y);
-        usedC = Math.max(usedC, p.c + p.s - 1);
-      });
-      const rowsSorted = [...used].sort((a, b) => a - b);
-      const rm = {};
-      rowsSorted.forEach((r, i) => (rm[r] = i + 1));
-      vis.forEach((id) => {
-        const p = pos[id];
-        if (!p) return;
-        const el = this._els[id].el;
-        el.style.gridColumn = `${p.c} / span ${p.s}`;
-        el.style.gridRow = `${rm[p.r]} / span ${p.rs}`;
-        el.classList.toggle("big", p.rs > 1);
-      });
-      const colw = this._colw();
-      const g = this._grid;
-      if (colw > 0) {
-        // Belegt die Kopfzeile die letzte Spalte, füllen die Spalten die ganze Breite (Abstände bleiben fest, Button sitzt bündig rechts)
-        g.style.gridTemplateColumns = usedC === cols ? `repeat(${usedC}, minmax(0, 1fr))` : `repeat(${usedC}, minmax(0, ${colw}px))`;
-        g.style.justifyContent = this._cfg.grid_align || "start";
-      } else {
-        g.style.gridTemplateColumns = `repeat(${usedC}, minmax(0, 1fr))`;
-      }
-      g.style.gridTemplateRows = `repeat(${Math.max(1, rowsSorted.length)}, var(--rowh))`;
+      this._queueMarquee();
     }
 
     // Laufschrift für zu lange Texte (Now Playing, Alarmtext)
+    _queueMarquee() {
+      if(this._cfg.low_performance_mode===true || this._marqueeRaf || !this.isConnected) return;
+      if(!["nowplaying","alarmtext"].some(id=>!this._els[id].el.classList.contains("hidden")))return;
+      this._marqueeRaf=requestAnimationFrame(()=>{this._marqueeRaf=null;this._marquee();});
+    }
     _marquee() {
+      if(this._cfg.low_performance_mode===true)return;
       ["nowplaying", "alarmtext"].forEach((id) => {
         const e = this._els[id];
         if (!e.mq || e.el.classList.contains("hidden")) return;
-        const key = `${e.mq.textContent}|${this._cols}|${this._w}`;
+        const key = `${e.mq.textContent}|${this._lk}|${this._w}`;
         if (e._mk === key) return;
         e._mk = key;
         const over = e.mq.scrollWidth - e.t.clientWidth;
@@ -590,8 +805,9 @@
         this._disc = {};
         return had;
       }
-      if (this._discKey === h.entities && this._discArea === area) return false;
+      if (this._discKey === h.entities && this._discDevices === h.devices && this._discArea === area) return false;
       this._discKey = h.entities;
+      this._discDevices = h.devices;
       this._discArea = area;
       const S = h.states;
       const regOf = (id) => h.entities?.[id];
@@ -606,7 +822,7 @@
       });
       const lights = main
         .filter((i) => dom(i) === "light")
-        .sort((a, b) => (S[b].attributes.entity_id?.length || 0) - (S[a].attributes.entity_id?.length || 0));
+        .sort((a, b) => (S[b]?.attributes?.entity_id?.length || 0) - (S[a]?.attributes?.entity_id?.length || 0));
       const climate = main.filter((i) => dom(i) === "climate");
       this._disc = {
         light: lights,
@@ -614,6 +830,7 @@
         humidity: [...main.filter((i) => dom(i) === "sensor" && dc(i) === "humidity"), ...climate.filter((i) => S[i].attributes.current_humidity != null)],
         co2: main.filter((i) => dom(i) === "sensor" && dc(i) === "carbon_dioxide"),
         media: main.filter((i) => dom(i) === "media_player"),
+        vacuum: main.filter((i) => dom(i) === "vacuum"),
         openings: main.filter((i) => dom(i) === "binary_sensor" && ["door", "window", "opening", "garage_door"].includes(dc(i))),
         locks: main.filter((i) => dom(i) === "lock"),
         switches: main.filter((i) => dom(i) === "switch"),
@@ -632,14 +849,21 @@
       if (cc[id]) return cc[id];
       const c = this._cfg;
       const single = SINGLE.includes(id);
-      const own = single ? arr(c[`${id}_entity`]) : arr(c[`${id}_entities`]);
+      const own = ownEntities(c, id);
       const src = c[`${id}_source`] || (own.length ? "manual" : "auto");
       let out;
-      if (src === "manual") out = own;
+      if (src === "manual") out = [...new Set(own)];
       else {
-        const base = id === "power" ? this._cands("light").slice(0, 1) : arr(this._disc[id]);
         const inc = arr(c[`${id}_include`]);
         const exc = new Set(arr(c[`${id}_exclude`]));
+        let base = id === "power" ? this._cands("light") : arr(this._disc[id]).filter(e => !exc.has(e));
+        if (id === "light") {
+          const group = base.find(e => Array.isArray(this._hass?.states[e]?.attributes?.entity_id));
+          if (group) base = [group];
+        } else if (GROUPABLE.includes(id)) {
+          // Ein bevorzugter Bereichssensor, weitere Sensoren über Include oder manuelle Liste.
+          base = base.slice(0, 1);
+        }
         out = [...new Set(single ? [...inc, ...base] : [...base, ...inc])].filter((e) => !exc.has(e));
       }
       return (cc[id] = out);
@@ -654,7 +878,7 @@
       if (id === "bar" || id === "icon" || id === "name") return this._ent("light");
       if (id === "power") return this._powerIds()[0];
       if (id === "nowplaying") return this._ent("media");
-      if (id.startsWith("alarm")) return this._cfg[`${id}_entity`];
+      if (id.startsWith("alarm") || /^btn\d$/.test(id)) return this._cfg[`${id}_entity`];
       if (LISTS.includes(id) || id === "presence") return this._list(id)[0];
       return this._ent(id);
     }
@@ -663,26 +887,34 @@
     }
 
     _buildWatch() {
-      const c = this._cfg;
-      const set = new Set();
-      ["light", "temp", "humidity", "co2", "media"].forEach((id) => {
-        const e = this._ent(id);
-        if (e) set.add(e);
-      });
-      this._powerIds().forEach((i) => set.add(i));
-      [...LISTS, "presence"].forEach((k) => this._list(k).forEach((i) => set.add(i)));
-      Object.values(this._disc.devices || {}).forEach((l) => l.forEach((i) => set.add(i)));
-      IDS.forEach((id) => {
-        ["entity", "text_entity"].forEach((s) => {
-          const e = c[`${id}_${s}`];
-          if (e) set.add(e);
-        });
-      });
-      // Entitäten, die im Alarmtext als {sensor.xyz} vorkommen
-      for (let i = 1; i <= 5; i++) {
-        String(c[`alarm${i}_text`] || "").replace(/\{([a-z_]+\.[a-z0-9_]+)(?:\|[a-z0-9_]+)?\}/gi, (m, e) => set.add(e));
+      const c=this._cfg, deps=new Map();
+      const add=(entity,group)=>{
+        if(!entity)return;
+        if(!deps.has(entity))deps.set(entity,new Set());
+        deps.get(entity).add(group);
+      };
+      for(const group of [...GROUPABLE,"media",...LISTS,"presence"])
+        for(const entity of this._list(group))add(entity,group);
+      for(const entity of this._powerIds())add(entity,"power");
+      for(const ids of Object.values(this._disc.devices||{}))
+        for(const entity of ids)add(entity,"offline");
+      for(const id of IDS){
+        const group=id==="icon"||id==="name"?"light":id==="nowplaying"?"media":id.startsWith("alarm")?"alarms":id;
+        for(const suffix of ["entity","text_entity","value_entity"])add(c[id+"_"+suffix],group);
+        if(/^btn\d$/.test(id)&&c[id+"_text_mode"]==="average")for(const e of arr(c[id+"_average_entities"]))add(e,group);
+        for(const item of this._submenu(id))add(item.entity,"sub:"+id);
       }
-      return [...set];
+      for(let i=1;i<=5;i++)
+        String(c["alarm"+i+"_text"]||"").replace(/\{([a-z_]+\.[a-z0-9_]+)(?:\|[a-z0-9_]+)?\}/gi,(m,e)=>{add(e,"alarms");return m;});
+      this._deps=deps;
+      return [...deps.keys()];
+    }
+
+    // Only explicit hidden groups are skipped. "active" must still react to state changes.
+    _groupNeeded(group) {
+      if(group==="light"||group==="alarms")return true;
+      if(group==="media")return this._vis("media")!=="hidden"||this._cfg.media_nowplaying;
+      return this._vis(group)!=="hidden";
     }
 
     /* ---------- Aktionen ---------- */
@@ -693,30 +925,33 @@
       if (kind === "tap") {
         if (id === "power") return { action: "__power" };
         if (LISTS.includes(id)) return { action: "__dlg", kind: id };
+        const group = ["bar", "icon"].includes(id) ? "light" : id==="nowplaying"?"media":id;
+        if (GROUPABLE.includes(group) && (this._list(group).length > 1 || (group==="light" && this._list(group).length===1))) return { action: "__dlg", kind: group };
+        if((ent&&groupMembers(this._hass?.states[ent]).length)||(group==="presence"&&this._list(group).some(id=>groupMembers(this._hass?.states[id]).length)))return {action:"__dlg",kind:group};
         return ent ? { action: "more-info", entity: ent } : null;
       }
-      if (kind === "double_tap" && id === "light" && ent) return { action: "toggle", entity: ent };
+      if (kind === "double_tap" && id === "light" && ent) return { action: "__light_toggle" };
       return null;
     }
 
-    _run(a, id) {
+    _run(a, id, entityOverride) {
       if (!a || a.action === "none") return;
       const h = this._hass;
-      const ent = a.entity || a.entity_id || this._entOf(id);
+      const ent = a.entity || a.entity_id || (entityOverride !== undefined ? entityOverride : this._entOf(id));
       switch (a.action) {
         case "__power": {
           const ids = this._powerIds();
           if (!ids.length) return;
-          const doIt = () => {
-            const any = ids.some((i) => h.states[i]?.state === "on");
-            h.callService("homeassistant", any ? "turn_off" : "turn_on", { entity_id: ids });
-          };
-          if (this._cfg.power_confirm) {
-            const any = ids.some((i) => h.states[i]?.state === "on");
-            this._openConfirm(any ? t("rt.confirm_off") : t("rt.confirm_on"), doIt);
-          } else doIt();
+          const any = ids.some(i => h.states[i]?.state === "on");
+          const doIt = () => this._hass.callService("homeassistant", any ? "turn_off" : "turn_on", { entity_id: ids });
+          const mode = this._confirmMode();
+          if (a.confirmed || mode === "none") doIt();
+          else if (mode !== "hold") this._openConfirm(any ? t("rt.confirm_off") : t("rt.confirm_on"), doIt, mode);
           break;
         }
+        case "__light_toggle":
+          this._toggleLights(this._list("light"));
+          break;
         case "__dlg":
           this._openDlg(a.kind);
           break;
@@ -751,7 +986,132 @@
     }
 
     /* ---------- Daten für Listen-Elemente ---------- */
-    _collect(kind) {
+    _lightInfo(ids = this._list("light")) {
+      const states = ids.map(e => this._hass.states[e]).filter(Boolean);
+      const on = states.filter(st => st.state === "on");
+      const levels = on.map(st => st.attributes.brightness).filter(v => v != null && Number.isFinite(Number(v))).map(Number);
+      const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const fallback = String(this._cfg.accent_fallback || "255,183,77").split(",").map(v => clamp(parseInt(v, 10) || 0, 0, 255));
+      const colors = on.map(st => lightRGB(st, fallback));
+      const rgb = colors.length ? [0, 1, 2].map(i => Math.round(avg(colors.map(c => c[i])))) : fallback;
+      return { total: states.length, active: on.length, brightness: on.length ? (levels.length ? Math.round(avg(levels) / 2.55) : 100) : 0, rgb };
+    }
+
+    _dimmable(st) {
+      const modes = st?.attributes?.supported_color_modes;
+      return Array.isArray(modes) ? modes.some(m => m !== "onoff" && m !== "unknown") : st?.attributes?.brightness != null;
+    }
+
+    _lightColorCaps(st) {
+      const a=st?.attributes||{}, modes=arr(a.supported_color_modes);
+      if(!st||BAD.includes(st.state))return {};
+      const rgb=modes.some(m=>["hs","xy","rgb","rgbw","rgbww"].includes(m));
+      const min=Math.round(num(a.min_color_temp_kelvin,2000)),max=Math.round(num(a.max_color_temp_kelvin,6535));
+      const kelvin=modes.includes("color_temp")&&min>0&&max>=min?{min,max,value:clamp(Math.round(num(a.color_temp_kelvin,(min+max)/2)),min,max)}:null;
+      return {rgb,kelvin};
+    }
+    _lightColorRows(ids) {
+      const available=ids.map(id=>({id,...this._lightColorCaps(this._hass.states[id])}));
+      const rgb=available.filter(x=>x.rgb), white=available.filter(x=>x.kelvin);
+      const min=white.length?Math.max(...white.map(x=>x.kelvin.min)):0;
+      const max=white.length?Math.min(...white.map(x=>x.kelvin.max)):0;
+      const kelvin=white.length&&min<=max?{min,max,value:clamp(Math.round(white.reduce((n,x)=>n+x.kelvin.value,0)/white.length),min,max)}:null;
+      const colors=rgb.map(x=>lightRGB(this._hass.states[x.id],[255,255,255]));
+      const mean=colors.length?[0,1,2].map(i=>colors.reduce((n,c)=>n+c[i],0)/colors.length):[255,255,255];
+      const hs=rgb.length===1?this._hass.states[rgb[0].id]?.attributes?.hs_color:null;
+      const [hue,saturation]=Array.isArray(hs)&&hs.length>=2&&hs.every(Number.isFinite)?[Math.round(clamp(hs[0],0,359)),Math.round(clamp(hs[1],0,100))]:rgb2hs(mean);
+      return {rgb:rgb.length>0,hue,saturation,kelvin};
+    }
+    _setLightColor(id,kind,value) {
+      if(!this._dlg||(id?!this._dialogTarget(id,"light"):this._dlg.kind!=="light"))return;
+      const controls=lightControls(this._cfg), key={hue:"light_show_color",saturation:"light_show_saturation",kelvin:"light_show_color_temperature"}[kind];
+      if(!key||!controls[key])return;
+      const ids=id?[id]:this._list("light");
+      const compatible=ids.filter(e=>!!this._lightColorCaps(this._hass.states[e])[kind==="kelvin"?"kelvin":"rgb"]);
+      if(!compatible.length)return;
+      if((kind==="hue"||kind==="saturation")&&Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)){
+        const rgb_color=hs2rgb(clamp(value[0],0,359),clamp(value[1],0,100));
+        this._hass.callService("light","turn_on",{entity_id:compatible,rgb_color});
+      }else if(kind==="kelvin"&&Number.isFinite(Number(value))){
+        const caps=this._lightColorRows(compatible).kelvin;
+        if(!caps)return;
+        this._hass.callService("light","turn_on",{entity_id:compatible,color_temp_kelvin:clamp(Math.round(Number(value)),caps.min,caps.max)});
+      }
+    }
+
+    _toggleLights(ids) {
+      const h = this._hass;
+      if (ids.length) h.callService("light", ids.some(e => h.states[e]?.state === "on") ? "turn_off" : "turn_on", { entity_id: ids });
+    }
+
+    _averageReading(ids,read,precision=0) {
+      let unit,sum=0,count=0;
+      for(const id of new Set(ids)){
+        const st=this._hass.states[id];
+        if(!st||BAD.includes(st.state)||domain(id)==="binary_sensor")continue;
+        const v=read(st);
+        if(!v||!Number.isFinite(v.n))continue;
+        if(!count)unit=v.unit;
+        if(v.unit!==unit)continue;
+        sum+=v.n;count++;
+      }
+      return count?this._sensorText(precision===1?"temp":"humidity",sum/count,unit):"–";
+    }
+    _numericReading(kind,st) {
+      const a=st.attributes||{};
+      if(kind==="covers")return {n:num(a.current_position,NaN),unit:"%"};
+      if(kind==="batteries")return {n:a.unit_of_measurement==="%"||!a.unit_of_measurement?num(st.state,NaN):NaN,unit:"%"};
+      if(kind==="vacuum")return {n:num(a.battery_level,NaN),unit:"%"};
+      return {n:num(st.state,NaN),unit:a.unit_of_measurement||""};
+    }
+    _selectedValueState(kind,id) {
+      if(!id)return undefined;
+      if(this._list(kind).includes(id))return this._hass.states[id];
+      const c=this._cfg,own=ownEntities(c,kind);
+      if((c[kind+"_source"]||(own.length?"manual":"auto"))!=="auto"||arr(c[kind+"_exclude"]).includes(id))return undefined;
+      return arr(this._disc[kind]).includes(id)?this._hass.states[id]:undefined;
+    }
+    _displayNumeric(kind,info) {
+      const c=this._cfg,mode=c[kind+"_text_mode"],ids=this._list(kind);
+      if(mode==="average")info.averageText=this._averageReading(ids,st=>this._numericReading(kind,st));
+      if(mode==="value"&&c[kind+"_value_entity"]){
+        const id=c[kind+"_value_entity"],st=this._selectedValueState(kind,id);
+        if(!st||BAD.includes(st.state))info.selectedText="–";
+        else if(kind==="vacuum"||domain(id)==="binary_sensor")info.selectedText=this._fmt(st);
+        else{const v=this._numericReading(kind,st);info.selectedText=Number.isFinite(v.n)?this._sensorText("humidity",v.n,v.unit):this._fmt(st);}
+      }
+      return info;
+    }
+
+    _sensorValue(id, st) {
+      if (!st || BAD.includes(st.state)) return { n: NaN, unit: "" };
+      const climate = domain(st.entity_id) === "climate";
+      const attr = id === "temp" ? "current_temperature" : "current_humidity";
+      const raw = climate ? st.attributes[attr] : st.state;
+      const unit = climate ? (id === "temp" ? this._hass.config?.unit_system?.temperature || "°C" : "%") : st.attributes.unit_of_measurement || "";
+      return { n: num(raw, NaN), unit };
+    }
+
+    _sensorText(id, n, unit) {
+      return Number.isFinite(n) ? `${n.toFixed(id === "temp" ? 1 : 0).replace(/\.0$/, "")}${unit ? (unit === "°C" || unit === "%" ? "" : " ") + unit : ""}` : "–";
+    }
+
+    _vacuumInfo(st) {
+      const state = st.state;
+      const styles = {
+        cleaning:["mdi:robot-vacuum",INFO], returning:["mdi:home-import-outline",INFO],
+        docked:["mdi:robot-vacuum-off",OK], paused:["mdi:pause-circle",WARN],
+        idle:["mdi:robot-vacuum",DIM], error:["mdi:alert-circle",ERR]
+      };
+      const [icon,color] = styles[state] || ["mdi:robot-vacuum", BAD.includes(state) ? WARN : DIM];
+      const battery = num(st.attributes?.battery_level, NaN);
+      const features = st.attributes?.supported_features;
+      return { icon,color,active:["cleaning","returning","error"].includes(state),battery:Number.isFinite(battery) ? clamp(battery,0,100) : null,
+        fan:st.attributes?.fan_speed, fans:arr(st.attributes?.fan_speed_list), features, unavailable:BAD.includes(state),
+        value:styles[state] ? t(`vac.${state}`) : BAD.includes(state) ? t("rt.unavailable") : this._fmt(st) };
+    }
+
+    _collect(kind, ids = null) {
       const h = this._hass;
       const S = h.states;
       const c = this._cfg;
@@ -760,7 +1120,7 @@
         const t = Date.parse(s?.last_changed);
         return Number.isFinite(t) ? t : 0;
       };
-      if (kind === "offline") {
+      if (kind === "offline" && ids===null) {
         const own = arr(c.offline_entities);
         const manual = (c.offline_source || (own.length ? "manual" : "auto")) === "manual";
         const exc = new Set(arr(c.offline_exclude));
@@ -788,7 +1148,7 @@
         return { items, active: items.length, total: items.length };
       }
       const limit = num(c.batteries_limit, 10);
-      (kind === "power" ? this._powerIds() : this._list(kind)).forEach((id) => {
+      (ids??(kind === "power" ? this._powerIds() : this._list(kind))).forEach((id) => {
         const s = S[id];
         if (!s) return;
         const st = s.state;
@@ -800,6 +1160,17 @@
           const low = bin ? st === "on" : Number.isFinite(n) && n < limit;
           const level = unavail ? -1 : bin ? (low ? 0 : 100) : n;
           items.push({ ...base, unavail, level, active: unavail || low, icon: battIcon(level, unavail), color: unavail ? WARN : low ? ERR : OK });
+          return;
+        }
+        if (kind === "vacuum") { items.push({ ...base, ...this._vacuumInfo(s) }); return; }
+        if (kind === "light") {
+          const active = st === "on";
+          items.push({ ...base, active, icon: active ? "mdi:lightbulb" : "mdi:lightbulb-outline", color: active ? this._accent : DIM, dimmable: this._dimmable(s), unavailable: BAD.includes(st), brightness: active ? this._lightInfo([id]).brightness : 0 });
+          return;
+        }
+        if (GROUPABLE.includes(kind)) {
+          const v = this._sensorValue(kind, s);
+          items.push({ ...base, active: Number.isFinite(v.n), icon: ICON_OF[kind], color: DIM, value: this._sensorText(kind, v.n, v.unit) });
           return;
         }
         if (BAD.includes(st)) return;
@@ -838,29 +1209,46 @@
 
     /* ---------- Update ---------- */
     set hass(h) {
-      this._hass = h;
-      setLang(h && h.language);
-      if (!this._built) return;
-      const discChanged = this._discover();
-      if (discChanged) this._cc = {};
-      if (discChanged || !this._watch) this._watch = this._buildWatch();
-      let changed = this._force || discChanged;
-      if (!changed) {
-        for (const id of this._watch) {
-          if (h.states[id] !== this._prev[id]) {
-            changed = true;
-            break;
-          }
+      this._hass=h;
+      setLang(h&&h.language);
+      if(!this._built||!h)return;
+      const area=h.areas?.[this._cfg.area];
+      const unit=h.config?.unit_system?.temperature;
+      const fullMeta=this._renderLang!==LANG||this._renderAreaName!==area?.name||this._renderAreaIcon!==area?.icon||this._renderUnit!==unit;
+      this._renderLang=LANG;this._renderAreaName=area?.name;this._renderAreaIcon=area?.icon;this._renderUnit=unit;
+      if(fullMeta||this._force)this.shadowRoot.querySelectorAll(".rsc-sub-arrow").forEach(el=>el.setAttribute("aria-label",t("rt.submenu")));
+      const discChanged=this._discover();
+      if(discChanged)this._cc={};
+      if(discChanged||!this._watch)this._watch=this._buildWatch();
+      const full=this._force||discChanged||fullMeta;
+      const dirty=new Set();
+      const S=h.states;
+      if(full)this._prev=Object.create(null);
+      for(const id of this._watch){
+        const prev=this._prev[id],next=S[id];
+        if(!full&&prev===next)continue;
+        this._prev[id]=next;
+        if(full)continue;
+        for(const group of this._deps.get(id)){
+          if(group.startsWith("sub:")){
+            if(group==="sub:"+this._subOwner)dirty.add(group);
+          }else if(group==="offline"){
+            // Offline summaries depend on existence/unavailability, not ordinary value changes.
+            if((!prev)!==(!next) || (prev?.state==="unavailable")!==(next?.state==="unavailable") ||
+              (this._dlg?.kind==="offline"&&next?.state==="unavailable"))dirty.add(group);
+          }else dirty.add(group);
         }
       }
-      if (!changed) return;
-      this._prev = {};
-      this._watch.forEach((id) => (this._prev[id] = h.states[id]));
-      this._force = false;
-      this._update();
-      this._layout();
-      requestAnimationFrame(() => this._marquee());
-      if (this._dlg) this._renderDlg();
+      const memberDirty=this._dlgMemberStates&&[...this._dlgMemberStates].some(([id,st])=>S[id]!==st);
+      if(!full&&!dirty.size){if(memberDirty)this._renderDlg();return;}
+      this._force=false;
+      const render=full||[...dirty].some(g=>!g.startsWith("sub:")&&this._groupNeeded(g));
+      if(render)this._update(full?null:dirty);
+      if(this._subOwner&&this._els[this._subOwner]?.el.classList.contains("hidden"))this._closeSubmenu();
+      if(this._subOwner&&(full||dirty.has("sub:"+this._subOwner)))this._renderSubmenu();
+      if(this._layoutDirty)this._layout();
+      const dlg=this._dlg?.kind;
+      if(dlg&&dlg!=="confirm"&&(memberDirty||full||dirty.has(dlg)||(dirty.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
     }
 
     // Sichtbarkeit: immer / nur wenn aktiv / ausblenden
@@ -871,7 +1259,8 @@
     _show(id, present, active = true) {
       const v = this._vis(id);
       const on = !!present && v !== "hidden" && (v !== "active" || !!active);
-      this._els[id].el.classList.toggle("hidden", !on);
+      const el=this._els[id].el;
+      if(el.classList.contains("hidden")===on){el.classList.toggle("hidden",!on);this._layoutDirty=true;}
       return on;
     }
 
@@ -890,7 +1279,11 @@
 
     _setText(id, txt) {
       const n = this._els[id].mq || this._els[id].t;
-      if (n.textContent !== txt) n.textContent = txt;
+      if(n.textContent!==txt){
+        if(id==="name"||!!n.textContent!==!!txt||(!["nowplaying","alarmtext"].includes(id)&&this._cfg[id+"_span"]==null&&this._colw()>0&&this._textPixels(id,n.textContent)!==this._textPixels(id,txt)))this._layoutDirty=true;
+        n.textContent=txt;
+        if(id==="nowplaying"||id==="alarmtext")this._queueMarquee();
+      }
     }
 
     // Text neben dem Icon
@@ -900,8 +1293,14 @@
       const mode = c[`${id}_text_mode`] || "value";
       const W = WORDS.includes(id) ? [t(`word.${id}.on`), t(`word.${id}.off`)] : null;
       switch (mode) {
+        case "average":
+          return info?.averageText ?? value ?? "";
         case "value":
-          return value || "";
+          return info?.selectedText ?? value ?? "";
+        case "battery":
+          return id === "vacuum" ? info?.batteryText || "–" : value || "";
+        case "fan":
+          return id === "vacuum" ? info?.fanText || "–" : value || "";
         case "title": {
           const e = this._entOf(id);
           return (e && S[e]?.attributes?.friendly_name) || "";
@@ -1015,21 +1414,19 @@
       return t.replace(/\{value\}/g, value).replace(/\{limit\}/g, String(limit)).replace(/\{name\}/g, name);
     }
 
-    _update() {
+    _update(dirty=null) {
       const h = this._hass;
       const S = h.states;
       const c = this._cfg;
-      const fb = String(c.accent_fallback || "255,183,77")
-        .split(",")
-        .map((v) => clamp(parseInt(v, 10) || 0, 0, 255));
-
+      const needed=id=>!dirty||(dirty.has(id)&&this._groupNeeded(id));
+      if(needed("light")){
       /* Licht / Balken */
-      const le = this._ent("light");
-      const ls = le ? S[le] : undefined;
-      const lon = ls?.state === "on";
-      const bri = lon ? (ls.attributes.brightness != null ? Math.round(ls.attributes.brightness / 2.55) : 100) : 0;
-      const rgb = lon ? lightRGB(ls, fb) : fb;
+      const lights = this._lightInfo();
+      const lon = lights.active > 0;
+      const bri = lights.brightness;
+      const rgb = lights.rgb;
       const accent = `rgb(${rgb.join(",")})`;
+      if(dirty&&this._accent!==accent){dirty.add("power");dirty.add("switches");for(let i=1;i<=5;i++)dirty.add("btn"+i);}
       this._accent = accent;
       const fw = bri / 100;
       const fc = `rgba(${rgb.join(",")},${clamp(num(c.bar_opacity, 0.35), 0, 1)})`;
@@ -1045,35 +1442,51 @@
       this._setText("name", nm);
 
       /* Licht-Chip */
-      if (this._show("light", !!ls, lon)) this._set("light", lon ? "mdi:lightbulb" : "mdi:lightbulb-outline", lon ? `${bri}%` : t("rt.off"), lon ? accent : DIM, lon ? bri : NaN);
+      if (this._show("light", lights.total > 0, lon)) {
+        const chosen=c.light_text_mode==="value"?c.light_value_entity:null;
+        if(chosen){
+          const st=this._selectedValueState("light",chosen);
+          lights.selectedText=!st||BAD.includes(st.state)?"–":st.state==="on"?this._dimmable(st)?this._lightInfo([chosen]).brightness+"%":this._fmt(st):t("rt.off");
+        }
+        // Keep the existing on-light mean and background bar independent of display choice.
+        this._set("light",lon?"mdi:lightbulb":"mdi:lightbulb-outline",lon?bri+"%":t("rt.off"),lon?accent:DIM,lon?bri:NaN,lights);
+      }
 
+      }
+      const accent=this._accent;
       /* Power */
+      if(needed("power")){
       const pids = this._powerIds().filter((i) => S[i]);
       const pcnt = pids.filter((i) => S[i].state === "on").length;
       if (this._show("power", pids.length > 0, pcnt > 0)) this._set("power", "mdi:power", String(pcnt), pcnt > 0 ? accent : DIM, pcnt, { active: pcnt, total: pids.length });
 
+      }
       /* Sensoren (sensor oder climate) */
-      const sensor = (id, icon, dec) => {
-        const e = this._ent(id);
-        const st = e ? S[e] : undefined;
-        if (!this._show(id, !!st)) return;
-        let raw = st.state;
-        let unit = st.attributes.unit_of_measurement || "";
-        if (domain(e) === "climate") {
-          raw = id === "temp" ? st.attributes.current_temperature : st.attributes.current_humidity;
-          unit = id === "temp" ? h.config?.unit_system?.temperature || "°C" : "%";
-          if (raw === undefined || raw === null) raw = "unavailable";
+      const sensor = (id, icon) => {
+        if(!needed(id))return;
+        const states = this._list(id).map(e => S[e]).filter(Boolean);
+        if (!this._show(id, states.length > 0)) return;
+        // Legacy value mode without a selected entity retains the historical average.
+        const chosen=c[id+"_text_mode"]==="value"?c[id+"_value_entity"]:null;
+        if(chosen){
+          const st=this._selectedValueState(id,chosen);
+          const {n,unit}=this._sensorValue(id,st);
+          this._set(id,icon,this._sensorText(id,n,unit),id==="co2"?OK:DIM,n);
+          return;
         }
-        const n = parseFloat(raw);
-        const text = BAD.includes(raw) ? "–" : Number.isFinite(n) ? `${n.toFixed(dec).replace(/\.0$/, "")}${unit === "°C" || unit === "%" ? "" : " "}${unit}` : String(raw);
-        this._set(id, icon, text, id === "co2" ? OK : DIM, n);
+        const values = states.map(st => this._sensorValue(id, st)).filter(v => Number.isFinite(v.n));
+        const unit = values[0]?.unit || "";
+        // HA liefert üblicherweise einheitliche Einheiten; niemals ungleiche Einheiten mitteln.
+        const numbers = values.map(v => v.unit === unit ? v.n : id === "temp" && unit === "°C" && v.unit === "°F" ? (v.n - 32) * 5 / 9 : id === "temp" && unit === "°F" && v.unit === "°C" ? v.n * 9 / 5 + 32 : NaN).filter(Number.isFinite);
+        const n = numbers.length ? numbers.reduce((x, y) => x + y, 0) / numbers.length : NaN;
+        this._set(id, icon, this._sensorText(id, n, unit), id === "co2" ? OK : DIM, n);
       };
-      sensor("temp", "mdi:thermometer", 1);
-      sensor("humidity", "mdi:water-percent", 0);
-      sensor("co2", "mdi:molecule-co2", 0);
+      sensor("temp", "mdi:thermometer");
+      sensor("humidity", "mdi:water-percent");
+      sensor("co2", "mdi:molecule-co2");
 
       /* Fenster / Türen */
-      {
+      if(needed("openings")){
         const col = this._collect("openings");
         const open = col.items.filter((i) => i.active);
         if (this._show("openings", col.total > 0, open.length > 0)) {
@@ -1085,7 +1498,7 @@
       }
 
       /* Schlösser */
-      {
+      if(needed("locks")){
         const col = this._collect("locks");
         if (this._show("locks", col.total > 0, col.active > 0)) {
           const unl = col.active;
@@ -1099,7 +1512,7 @@
       }
 
       /* Schalter */
-      {
+      if(needed("switches")){
         const col = this._collect("switches");
         if (this._show("switches", col.total > 0, col.active > 0)) {
           this._set("switches", col.active > 0 ? "mdi:toggle-switch" : "mdi:toggle-switch-off-outline", String(col.active), col.active > 0 ? accent : DIM, col.active, col);
@@ -1107,16 +1520,16 @@
       }
 
       /* Rollos */
-      {
-        const col = this._collect("covers");
+      if(needed("covers")){
+        const col = this._displayNumeric("covers",this._collect("covers"));
         if (this._show("covers", col.total > 0, col.active > 0)) {
           this._set("covers", col.active > 0 ? "mdi:window-shutter-open" : "mdi:window-shutter", String(col.active), col.active > 0 ? INFO : DIM, col.active, col);
         }
       }
 
       /* Batterien: Standard "nur wenn aktiv" (unter dem Limit oder nicht verfügbar) */
-      {
-        const col = this._collect("batteries");
+      if(needed("batteries")){
+        const col = this._displayNumeric("batteries",this._collect("batteries"));
         if (this._show("batteries", col.total > 0, col.active > 0)) {
           if (col.active > 0) {
             const onlyUnavail = col.items.filter((i) => i.active).every((i) => i.unavail);
@@ -1126,7 +1539,7 @@
       }
 
       /* Offline-Geräte: Standard "nur wenn aktiv" (mindestens eines offline) */
-      {
+      if(needed("offline")){
         const col = this._collect("offline");
         const manualOff = (c.offline_source || (arr(c.offline_entities).length ? "manual" : "auto")) === "manual";
         const known = manualOff ? arr(c.offline_entities).length > 0 : Object.keys(this._disc.devices || {}).length > 0 || arr(c.offline_include).length > 0;
@@ -1136,7 +1549,20 @@
         }
       }
 
+      /* Saugroboter: Fehler > Reinigung > Rückkehr > Pause > Station > Leerlauf. */
+      if(needed("vacuum")){
+        const col = this._displayNumeric("vacuum",this._collect("vacuum"));
+        const priority = ["error","cleaning","returning","paused","docked","idle"];
+        const best = priority.map(st => col.items.find(i => i.state === st)).find(Boolean) || col.items[0];
+        if (this._show("vacuum", !!best, col.active > 0)) {
+          const batteryText = col.items.filter(i => i.battery != null).map(i => `${Math.round(i.battery)}%`).join(" / ");
+          const fanText = [...new Set(col.items.map(i => i.fan).filter(v => v != null && v !== ""))].join(" / ");
+          this._set("vacuum",best.icon,best.value,best.color,NaN,{...col,batteryText,fanText});
+        }
+      }
+
       /* Mediaplayer */
+      if(needed("media")){
       const me = this._ent("media");
       const ms = me ? S[me] : undefined;
       const mActive = !!ms && !["off", "standby", "idle", "unavailable", "unknown"].includes(ms.state);
@@ -1162,23 +1588,33 @@
         this._setText("nowplaying", np);
       }
 
+      }
       /* Personen */
+      if(needed("presence")){
       const pr = this._list("presence").filter((i) => S[i]);
       const pn = pr.filter((i) => ["on", "home"].includes(S[i].state)).length;
       if (this._show("presence", pr.length > 0, pn > 0)) this._set("presence", pn > 1 ? "mdi:account-multiple" : "mdi:account", String(pn), pn > 0 ? OK : DIM, pn, { active: pn, total: pr.length });
 
+      }
       /* Zusatz-Buttons */
       for (let i = 1; i <= 5; i++) {
         const id = `btn${i}`;
+        if(!needed(id))continue;
         const e = c[`${id}_entity`];
         const st = e ? S[e] : undefined;
         const icon = c[`${id}_icon`] || st?.attributes?.icon;
         const act = st ? ACTIVE.includes(st.state) : false;
         if (!this._show(id, !!(c[`${id}_icon`] || st), act)) continue;
-        this._set(id, icon || "mdi:gesture-tap", st ? this._fmt(st) : "", act ? cssColor(c[`${id}_color`]) || accent : DIM, st ? parseFloat(st.state) : NaN);
+        let info;
+        if(c[id+"_text_mode"]==="average"){
+          const ids=arr(c[id+"_average_entities"]);
+          info={averageText:this._averageReading(ids.length?ids:arr(e),st=>this._numericReading("btn",st),1)};
+        }
+        this._set(id, icon || "mdi:gesture-tap", st ? this._fmt(st) : "", act ? cssColor(c[id+"_color"]) || accent : DIM, st ? parseFloat(st.state) : NaN,info);
       }
 
-      /* Alarme */
+      /* Alarme (priority shared by all five alarms) */
+      if(needed("alarms")){
       let cardAlarm = null;
       let textAlarm = null;
       for (let i = 1; i <= 5; i++) {
@@ -1210,41 +1646,284 @@
         this._ac = cardAlarm.color;
         this._alarmCard.style.setProperty("--alarm-c", cardAlarm.color);
       }
+      }
     }
 
     /* ---------- Dialoge ---------- */
     _armTimer() {
       clearTimeout(this._dlgTimer);
       const sec = num(this._cfg.dialog_timeout, 0);
-      if (sec > 0) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
+      if (sec > 0 && !this._draggingLight) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
+    }
+    _armSubmenuTimer() {
+      clearTimeout(this._subTimer);
+      const sec = num(this._cfg.dialog_timeout,0);
+      if (sec > 0) this._subTimer = setTimeout(()=>this._closeSubmenu(),sec*1000);
+    }
+    _openSubmenu(id) {
+      if (this._subOwner === id) return this._closeSubmenu();
+      this._closeDlg();
+      const owner = this._els[id]?.el;
+      if (!owner || owner.classList.contains("hidden") || !this._submenu(id).length) return;
+      this._subOwner = id;
+      const arrow = owner.querySelector(".rsc-sub-arrow");
+      arrow?.setAttribute("aria-expanded","true");
+      const panel = document.createElement("div");
+      panel.className = "rsc-inline-menu";
+      panel.id = "rsc-inline-"+id;
+      panel.setAttribute("role","group");
+      this._subPanel = panel;
+      owner.after(panel);
+      for (const ev of ["pointerdown","pointerup","pointercancel","dblclick"]) panel.addEventListener(ev,e=>{e.stopPropagation();this._armSubmenuTimer();});
+      panel.addEventListener("click", e=>{
+        e.stopPropagation();
+        const entry=e.target.closest("[data-sub-entry]");
+        if (!entry) return;
+        const item=this._submenu(id)[Number(entry.dataset.subEntry)];
+        this._closeSubmenu();
+        if (item) this._run(item.action || (item.entity ? {action:"more-info"} : null),id,item.entity || null);
+      });
+      this._subOutside = e=>{
+        const path=e.composedPath();
+        if (!path.includes(panel) && !path.includes(arrow)) this._closeSubmenu();
+      };
+      this._subKey = e=>{
+        if(e.key==="Escape"){e.preventDefault();this._closeSubmenu();arrow?.focus({preventScroll:true});}
+      };
+      document.addEventListener("click",this._subOutside,true);
+      document.addEventListener("keydown",this._subKey);
+      this._armSubmenuTimer();
+      this._renderSubmenu();
+      this._lk=null;
+      this._layout();
+    }
+    _renderSubmenu() {
+      const panel=this._subPanel,id=this._subOwner;
+      if(!panel||!id)return;
+      const title=this._submenuTitle(id),entries=this._submenu(id);
+      if(!this._subRows){
+        const heading=document.createElement("div");
+        heading.className="rsc-sub-heading";panel.append(heading);this._subHeading=heading;
+        this._subRows=entries.map((entry,i)=>{
+          const button=document.createElement("button"),icon=document.createElement("ha-icon"),label=document.createElement("span");
+          button.type="button";button.className="rsc-sub-item";button.dataset.subEntry=String(i);
+          label.className="rsc-sub-label";button.append(icon,label);panel.append(button);
+          return {button,icon,label,value:null,color:null};
+        });
+      }
+      if(this._subHeading.textContent!==title){this._subHeading.textContent=title;panel.setAttribute("aria-label",title);}
+      for(let i=0;i<entries.length;i++){
+        const entry=entries[i],row=this._subRows[i],st=this._hass.states[entry.entity];
+        const active=!!st&&!BAD.includes(st.state)&&(entry.active_state!=null&&entry.active_state!==""?String(st.state)===String(entry.active_state):ACTIVE.includes(st.state));
+        const label=entry.label||st?.attributes?.friendly_name||entry.entity||t("ed.submenu_n",{n:i+1});
+        const icon=entry.icon||st?.attributes?.icon||"mdi:gesture-tap",color=active?cssColor(entry.color)||INFO:DIM;
+        if(row.button.classList.contains("active")!==active)row.button.classList.toggle("active",active);
+        if(row.color!==color){row.color=color;row.button.style.setProperty("--sub-c",color);}
+        if(row.icon.icon!==icon)row.icon.icon=icon;
+        if(row.label.textContent!==label)row.label.textContent=label;
+        if(st){
+          if(!row.value){row.value=document.createElement("span");row.value.className="rsc-sub-value";row.button.append(row.value);}
+          const value=this._fmt(st);
+          if(row.value.textContent!==value)row.value.textContent=value;
+        }else if(row.value){row.value.remove();row.value=null;}
+      }
+    }
+    _closeSubmenu() {
+      clearTimeout(this._subTimer);
+      if(this._subOutside)document.removeEventListener("click",this._subOutside,true);
+      if(this._subKey)document.removeEventListener("keydown",this._subKey);
+      this._subOutside=this._subKey=null;
+      if(!this._subOwner)return;
+      this._els[this._subOwner]?.el.querySelector(".rsc-sub-arrow")?.setAttribute("aria-expanded","false");
+      this._subPanel?.remove();
+      this._subOwner=this._subPanel=this._subRows=this._subHeading=null;
+      this._lk=null;
+      if(this._built && this._grid)this._layout();
+    }
+    _submenuTitle(id) {
+      if (/^btn\d$/.test(id)) return t("ed.button_n",{n:id.slice(3)});
+      if (/^alarm\d$/.test(id)) return t("ed.alarm_n",{n:id.slice(5)});
+      if (id === "icon") return t("sec.roomicon");
+      if (id === "name") return t("f.name");
+      if (id === "alarmtext") return t("sec.alarms");
+      if (id === "nowplaying") return t("order.nowplaying");
+      return t(`el.${id}`);
     }
     _openDlg(kind) {
-      this._dlg = { kind };
+      this._closeSubmenu();
+      this._dlg = { kind, expanded:new Map() };
       this._openedAt = Date.now();
       this._armTimer();
       this._renderDlg();
     }
-    _openConfirm(text, fn) {
-      this._dlg = { kind: "confirm", text, fn };
+    _openConfirm(text, fn, mode = "dialog") {
+      this._closeSubmenu();
+      this._dlg = { kind: "confirm", text, fn, mode, pin: "" };
       this._openedAt = Date.now();
       this._armTimer();
       this._renderDlg();
     }
     _closeDlg() {
       clearTimeout(this._dlgTimer);
+      this._closeSubmenu();
       if (this._dlgEl) this._dlgEl.remove();
       this._dlgEl = null;
+      this._draggingLight = false;
       this._dlgStyle = null;
       this._dlgHtml = null;
+      this._dlgMemberStates=null;
+      this._dlgRowKinds=null;
       this._dlg = null;
     }
 
-    _row(kind, it) {
+    _confirmNow() {
+      const fn = this._dlg?.fn;
+      this._closeDlg();
+      if (fn) fn();
+    }
+
+    _pinKey(key) {
+      const d = this._dlg;
+      if (!d || d.kind !== "confirm" || d.mode !== "code") return;
+      if (key === "Escape") return this._closeDlg();
+      const code = String(this._cfg.power_confirm_code);
+      const dots = this._dlgEl.querySelector(".rsc-pin-dots");
+      const error = this._dlgEl.querySelector(".rsc-pin-error");
+      if (key === "Backspace") d.pin = d.pin.slice(0, -1);
+      else if (/^\d$/.test(key) && d.pin.length < code.length) d.pin += key;
+      else return;
+      error.textContent = "";
+      dots.classList.remove("rsc-wrong");
+      if (d.pin.length === code.length) {
+        if (d.pin === code) return this._confirmNow();
+        d.pin = "";
+        error.textContent = t("rt.code_wrong");
+        // Neustart der Schüttelanimation ohne erzwungenes Layout.
+        requestAnimationFrame(() => { if (dots.isConnected) dots.classList.add("rsc-wrong"); });
+      }
+      [...dots.children].forEach((el, i) => el.classList.toggle("filled", i < d.pin.length));
+      this._armTimer();
+    }
+
+    _bindSlide(panel) {
+      const track = panel.querySelector(".rsc-slide");
+      if (!track) return;
+      const grip = track.querySelector(".rsc-slide-grip");
+      let pointer = null, origin = 0, travel = 1, progress = 0;
+      const draw = () => {
+        track.style.setProperty("--slide-x", progress * travel + "px");
+        track.style.setProperty("--slide-progress", String(progress));
+        track.style.setProperty("--slide-label", String(1 - progress));
+      };
+      grip.addEventListener("pointerdown", e => {
+        if (pointer !== null || e.button !== 0) return;
+        e.preventDefault();
+        pointer = e.pointerId;
+        origin = e.clientX;
+        travel = Math.max(1, track.clientWidth - grip.offsetWidth - 8);
+        progress = 0;
+        track.classList.add("dragging");
+        try { grip.setPointerCapture(pointer); } catch {}
+        clearTimeout(this._dlgTimer);
+      });
+      grip.addEventListener("pointermove", e => {
+        if (e.pointerId !== pointer) return;
+        progress = clamp((e.clientX - origin) / travel, 0, 1);
+        draw();
+      });
+      const finish = (e, confirm) => {
+        if (pointer === null || e.pointerId !== pointer) return;
+        pointer = null;
+        if (confirm && progress >= .9) return this._confirmNow();
+        track.classList.remove("dragging");
+        progress = 0;
+        draw();
+        this._armTimer();
+      };
+      grip.addEventListener("pointerup", e => finish(e, true));
+      for (const event of ["pointercancel", "lostpointercapture"]) grip.addEventListener(event, e => finish(e, false));
+      grip.addEventListener("contextmenu", e => e.preventDefault());
+    }
+
+    _dialogRoots(kind) {
+      if(/^btn\d$|^alarm\d$/.test(kind))return arr(this._entOf(kind));
+      if(kind==="offline")return [...new Set([...this._collect(kind).items.map(it=>it.id),...this._list(kind).filter(id=>groupMembers(this._hass.states[id]).length)])];
+      return kind==="power"?this._powerIds():kind==="media"?arr(this._ent("media")):this._list(kind);
+    }
+    _dialogRowKind(owner,id) {
+      const st=this._hass.states[id],d=domain(id),dc=st?.attributes?.device_class;
+      if(d==="light")return "light";
+      if(d==="vacuum")return "vacuum";
+      if(d==="cover")return "covers";
+      if(d==="lock")return "locks";
+      if(["switch","input_boolean","fan"].includes(d))return "switches";
+      if(d==="group")return "generic";
+      if(dc==="battery")return "batteries";
+      if(["sensor","climate"].includes(d)&&SENSOR_GROUPS.includes(owner))return owner;
+      if(d==="sensor"&&dc==="temperature")return "temp";
+      if(d==="sensor"&&dc==="humidity")return "humidity";
+      if(d==="sensor"&&dc==="carbon_dioxide")return "co2";
+      if(d==="binary_sensor"&&["door","window","opening","garage_door"].includes(dc))return "openings";
+      return "generic";
+    }
+    _dialogItem(owner,id,kind) {
+      const st=this._hass.states[id];
+      if(st&&kind!=="generic"){
+        const it=this._collect(kind,[id]).items[0];
+        if(it)return it;
+      }
+      const d=domain(id),group=groupMembers(st);
+      const legacyToggle=d==="group"&&group.length&&group.every(e=>["light","switch","input_boolean","fan"].includes(domain(e)))&&["on","off"].includes(st?.state);
+      return {id,name:st?.attributes?.friendly_name||id,icon:st?.attributes?.icon||(group.length?"mdi:folder-outline":ICON_OF[owner]||"mdi:information-outline"),color:DIM,active:st?.state==="on",changed:Date.parse(st?.last_changed)||0,value:!st||BAD.includes(st.state)?t("rt.unavailable"):this._fmt(st),unavailable:!st||BAD.includes(st.state),legacyToggle};
+    }
+    _dialogTree(owner,id,path=[],budget={remaining:500},rootItem=null) {
+      if(budget.remaining--<=0||path.includes(id)||path.length>=16)return "";
+      const st=this._hass.states[id],members=groupMembers(st).filter(e=>!path.includes(e));
+      let kind=rootItem&&domain(id)!=="group"?owner:this._dialogRowKind(owner,id);
+      const item=rootItem&&domain(id)!=="group"?rootItem:this._dialogItem(owner,id,kind);
+      if(item.unavailable&&kind!=="light"&&kind!=="vacuum"&&kind!=="batteries"&&kind!=="offline")kind="generic";
+      this._dlgMemberStates.set(id,st);
+      if(!this._dlgRowKinds.has(id))this._dlgRowKinds.set(id,new Set());
+      this._dlgRowKinds.get(id).add(kind);
+      const key=[...path,id].join(">");
+      const expanded=this._dlg.expanded.get(key)??(this._cfg[owner+"_groups_expanded"]===true);
+      const arrow=members.length?`<button class="rsc-group-arrow" data-group-expand="${esc(key)}" aria-expanded="${expanded}" aria-label="${esc(t(expanded?"rt.group_collapse":"rt.group_expand",{name:item.name,count:members.length}))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>`:"";
+      const row=this._row(kind,item,arrow);
+      if(!members.length||!expanded)return row;
+      const children=members.map(e=>this._dialogTree(owner,e,[...path,id],budget)).join("");
+      return row+(children?`<div class="rsc-group-children">${children}</div>`:"");
+    }
+    _dialogTarget(id,kind) {
+      return !!id&&this._dlgRowKinds?.get(id)?.has(kind)&&!!this._hass.states[id]&&!BAD.includes(this._hass.states[id].state);
+    }
+    _row(kind, it, arrow="") {
       const id = esc(it.id);
       const ic = `<ha-icon icon="${esc(it.icon)}" style="color:${it.color}"></ha-icon>`;
       let right = "";
       let sub = "";
-      if (kind === "openings") right = `<div class="rsc-s">${it.active ? t("rt.open") : t("rt.closed")}</div>`;
+      if (kind === "vacuum") {
+        const actions = [["start",8192,"mdi:play"],["pause",4,"mdi:pause"],["stop",8,"mdi:stop"],["return_to_base",16,"mdi:home"],["locate",512,"mdi:map-marker"]];
+        const buttons = actions.filter(([,flag]) => it.features == null || (Number(it.features) & flag)).map(([act,,icon]) => `<button class="rsc-b" data-vacuum="${id}" data-act="${act}" ${it.unavailable ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon>${esc(t(`vac.${act}`))}</button>`).join("");
+        const fan = it.fans.length && !it.unavailable && (it.features == null || (Number(it.features)&32)) ? `<label class="rsc-vac-fan">${esc(t("vac.fan"))}<select data-vac-fan="${id}">${it.fans.map(v => `<option value="${esc(v)}"${v===it.fan?" selected":""}>${esc(v)}</option>`).join("")}</select></label>` : "";
+        return `<div class="rsc-vac-row"><div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}<div class="rsc-s">${esc(it.value)}${it.battery == null ? "" : " · "+esc(t("vac.battery"))+" "+Math.round(it.battery)+"%"}</div></div>${arrow}</div><div class="rsc-vac-controls">${buttons}</div>${fan}</div>`;
+      } else if (kind === "light") {
+        right = `<button class="rsc-b${it.active ? " on" : ""}" data-light-toggle="${id}" ${it.unavailable ? "disabled" : ""}>${esc(it.unavailable ? t("rt.unavailable") : it.active ? t("rt.on") : t("rt.off"))}</button>`;
+        const controls=lightControls(this._cfg);
+        if (controls.light_show_brightness && it.dimmable && !it.unavailable) sub = `<label class="rsc-dim"><span>${esc(t("rt.brightness"))}</span><input type="range" min="1" max="100" value="${Math.max(1,it.brightness)}" data-light-level="${id}" aria-label="${esc(t("rt.brightness"))}"><span>${it.brightness}%</span></label>`;
+        if((controls.light_show_color||controls.light_show_saturation||controls.light_show_color_temperature)&&!it.unavailable){
+          const caps=this._lightColorRows(it.all?this._list("light"):[it.id]);
+          if(caps.rgb&&(controls.light_show_color||controls.light_show_saturation)){
+            sub+=`<div class="rsc-color" data-hue="${caps.hue}" data-saturation="${caps.saturation}" style="--rsc-hue:${caps.hue};--rsc-sat:${caps.saturation}%">`;
+            if(controls.light_show_color)sub+=`<label class="rsc-dim"><span>${esc(t("rt.light_color"))}</span><input type="range" min="0" max="359" step="1" value="${caps.hue}" data-light-color="${id}" aria-label="${esc(t("rt.light_color"))}"><span>${caps.hue}°</span></label>`;
+            if(controls.light_show_saturation)sub+=`<label class="rsc-dim"><span>${esc(t("rt.light_saturation"))}</span><input type="range" min="0" max="100" step="1" value="${caps.saturation}" data-light-saturation="${id}" aria-label="${esc(t("rt.light_saturation"))}"><span>${caps.saturation}%</span></label>`;
+            sub+="</div>";
+          }
+          if(controls.light_show_color_temperature&&caps.kelvin){const k=caps.kelvin;sub+=`<label class="rsc-dim rsc-color-temp"><span>${esc(t("rt.light_kelvin"))}</span><input type="range" min="${k.min}" max="${k.max}" step="1" value="${k.value}" data-light-kelvin="${id}" aria-label="${esc(t("rt.light_kelvin"))}"><span>${k.value} K</span></label>`;}
+        }
+      } else if(kind==="generic"){
+        right=it.legacyToggle?`<button class="rsc-b${it.active?" on":""}" data-legacy-group="${id}">${esc(it.active?t("rt.on"):t("rt.off"))}</button>`:`<div class="rsc-s">${esc(it.value)}</div>`;
+      } else if (GROUPABLE.includes(kind)) right = `<div class="rsc-s">${esc(it.value)}</div>`;
+      else if (kind === "openings") right = `<div class="rsc-s">${it.active ? t("rt.open") : t("rt.closed")}</div>`;
       else if (kind === "locks") right = `<button class="rsc-b" data-lock="${id}" data-act="${it.active ? "lock" : "unlock"}">${it.active ? t("rt.lock") : t("rt.unlock")}</button>`;
       else if (kind === "switches" || kind === "power") right = `<button class="rsc-b${it.active ? " on" : ""}" data-toggle="${id}">${it.active ? t("rt.on") : t("rt.off")}</button>`;
       else if (kind === "covers") {
@@ -1253,52 +1932,140 @@
         right = `<div class="rsc-cv">${b("open_cover", "mdi:arrow-up")}${b("stop_cover", "mdi:stop")}${b("close_cover", "mdi:arrow-down")}</div>`;
       } else if (kind === "batteries") right = `<div class="rsc-s">${it.unavail ? t("rt.unavailable") : `${Math.round(it.level)} %`}</div>`;
       else if (kind === "offline") right = `<div class="rsc-s">${esc(t("rt.last_seen", { ago: ago(it.changed) }))}</div>`;
-      return `<div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}${sub}</div>${right}</div>`;
+      if (kind === "light") return `<div class="rsc-light-row"><div class="rsc-r">${ic}<div class="rsc-n" ${it.all ? "" : `data-more="${id}"`}>${esc(it.name)}</div>${right}${arrow}</div>${sub}</div>`;
+      return `<div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}${sub}</div>${right}${arrow}</div>`;
     }
 
     _renderDlg() {
       const d = this._dlg;
-      if (!d || !this._hass) return;
+      if (!d || !this._hass || this._draggingLight) return;
       let title;
       let body;
       if (d.kind === "confirm") {
         title = t("rt.confirm_title");
-        body = `<div class="rsc-e">${esc(d.text)}</div><div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button><button class="rsc-b rsc-ok" data-ok>${esc(t("rt.confirm"))}</button></div>`;
+        body = `<div class="rsc-e">${esc(d.text)}</div>`;
+        if (d.mode === "slide") {
+          body += `<div class="rsc-slide"><div class="rsc-slide-fill"></div><span class="rsc-slide-label">${esc(t("rt.slide"))}</span><button class="rsc-slide-grip" aria-label="${esc(t("rt.slide"))}"><ha-icon icon="mdi:arrow-right"></ha-icon></button></div><div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button></div>`;
+        } else if (d.mode === "code") {
+          const code = String(this._cfg.power_confirm_code);
+          body += `<div class="rsc-pin-label">${esc(t("rt.enter_code"))}</div><div class="rsc-pin-dots" aria-hidden="true">${[...code].map(() => "<span></span>").join("")}</div><div class="rsc-pin-error" role="status" aria-live="polite"></div><div class="rsc-keypad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-pin="${n}">${n}</button>`).join("")}<button data-cancel aria-label="${esc(t("rt.cancel"))}"><ha-icon icon="mdi:close"></ha-icon></button><button data-pin="0">0</button><button data-pin="Backspace" aria-label="${esc(t("rt.delete"))}"><ha-icon icon="mdi:backspace-outline"></ha-icon></button></div>`;
+        } else body += `<div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button><button class="rsc-b rsc-ok" data-ok>${esc(t("rt.confirm"))}</button></div>`;
       } else {
-        title = t(`dlg.${d.kind}`);
-        const items = this._sortItems(d.kind, this._collect(d.kind).items);
-        body = items.map((it) => this._row(d.kind, it)).join("") || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
+        title = /^btn\d$|^alarm\d$/.test(d.kind)?t("dlg.groups"):["media","presence"].includes(d.kind)?t(`el.${d.kind}`):t(`dlg.${d.kind}`);
+        this._dlgMemberStates=new Map();this._dlgRowKinds=new Map();
+        const roots=this._dialogRoots(d.kind),original=this._collect(d.kind).items;
+        const byId=new Map(original.map(it=>[it.id,it]));
+        const items=this._sortItems(d.kind,roots.filter(id=>d.kind==="presence"||byId.has(id)||groupMembers(this._hass.states[id]).length).map(id=>byId.get(id)||this._dialogItem(d.kind,id,this._dialogRowKind(d.kind,id))));
+        const automatic=(this._cfg[d.kind+"_source"]||(ownEntities(this._cfg,d.kind).length?"manual":"auto"))==="auto";
+        const visible=automatic?items.filter(it=>!items.some(g=>g.id!==it.id&&groupMembers(this._hass.states[g.id]).includes(it.id)&&!groupMembers(this._hass.states[it.id]).includes(g.id))):items;
+        const budget={remaining:500};
+        const regular=[...GROUPABLE,...LISTS,"power"].includes(d.kind);
+        body = (visible.length?visible:items).map(it=>this._dialogTree(d.kind,it.id,[],budget,regular?byId.get(it.id):null)).join("") || `<div class="rsc-e">${esc(t("rt.none"))}</div>`;
+        if (d.kind === "light" && items.length && items.every(it=>domain(it.id)==="light") && !(items.length===1&&groupMembers(this._hass.states[items[0].id]).length)) {
+          const info = this._lightInfo();
+          const all = { id: "", all: true, name: t("rt.all_lights"), active: info.active > 0, brightness: info.brightness, dimmable: items.some(i => i.dimmable && !i.unavailable), icon: "mdi:lightbulb", color: this._accent, unavailable: items.every(i => i.unavailable) };
+          body = `<div class="rsc-light-all">${this._row("light", all)}</div>${body}`;
+        }
       }
       if (!this._dlgEl) {
         const ov = document.createElement("div");
-        ov.className = "rsc-ov";
+        ov.className = this._cfg.low_performance_mode===true?"rsc-ov rsc-low":"rsc-ov";
         ov.addEventListener("click", (e) => {
           // Der Klick, der den Dialog geöffnet hat, darf ihn nicht sofort wieder schließen
-          if (Date.now() - this._openedAt < 450) return;
+          if (e.target === ov && Date.now() - this._openedAt < 450) return;
           const h = this._hass;
           if (e.target === ov || e.target.closest(".rsc-x") || e.target.closest("[data-cancel]")) return this._closeDlg();
           const ok = e.target.closest("[data-ok]");
-          if (ok) {
-            const fn = this._dlg?.fn;
-            this._closeDlg();
-            if (fn) fn();
+          if (ok) return this._confirmNow();
+          const expand=e.target.closest("[data-group-expand]");
+          if(expand&&this._dlg?.expanded){
+            const key=expand.dataset.groupExpand;
+            this._dlg.expanded.set(key,expand.getAttribute("aria-expanded")!=="true");
+            this._armTimer();this._renderDlg();
+            [...this._dlgEl.querySelectorAll("[data-group-expand]")].find(el=>el.dataset.groupExpand===key)?.focus({preventScroll:true});
             return;
           }
+          const legacy=e.target.closest("[data-legacy-group]");
+          if(legacy&&this._dialogTarget(legacy.dataset.legacyGroup,"generic")){
+            const it=this._dialogItem(this._dlg.kind,legacy.dataset.legacyGroup,"generic");
+            if(it.legacyToggle)h.callService("homeassistant",it.active?"turn_off":"turn_on",{entity_id:it.id});
+            return;
+          }
+          const vac = e.target.closest("[data-vacuum]");
+          if (vac && !vac.disabled && this._dialogTarget(vac.dataset.vacuum,"vacuum")) {
+            if (["start","pause","stop","return_to_base","locate"].includes(vac.dataset.act)) h.callService("vacuum",vac.dataset.act,{entity_id:vac.dataset.vacuum});
+            return;
+          }
+          const pin = e.target.closest("[data-pin]");
+          if (pin) return this._pinKey(pin.dataset.pin);
           const more = e.target.closest("[data-more]");
           if (more) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: more.dataset.more }, bubbles: true, composed: true }));
+          const lt = e.target.closest("[data-light-toggle]");
+          if (lt&&!lt.disabled&&(lt.dataset.lightToggle?this._dialogTarget(lt.dataset.lightToggle,"light"):this._dlg?.kind==="light")) this._toggleLights(lt.dataset.lightToggle ? [lt.dataset.lightToggle] : this._list("light"));
           const lk = e.target.closest("[data-lock]");
-          if (lk) h.callService("lock", lk.dataset.act, { entity_id: lk.dataset.lock });
+          if (lk&&this._dialogTarget(lk.dataset.lock,"locks")) h.callService("lock", lk.dataset.act, { entity_id: lk.dataset.lock });
           const tg = e.target.closest("[data-toggle]");
-          if (tg) h.callService("homeassistant", "toggle", { entity_id: tg.dataset.toggle });
+          if (tg&&(this._dialogTarget(tg.dataset.toggle,"switches")||this._dialogTarget(tg.dataset.toggle,"power"))) h.callService("homeassistant", "toggle", { entity_id: tg.dataset.toggle });
           const cv = e.target.closest("[data-cover]");
-          if (cv) h.callService("cover", cv.dataset.act, { entity_id: cv.dataset.cover });
+          if (cv&&this._dialogTarget(cv.dataset.cover,"covers")) h.callService("cover", cv.dataset.act, { entity_id: cv.dataset.cover });
+        });
+        ov.addEventListener("keydown", e => {
+          if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this._closeDlg(); }
+          else if (this._dlg?.mode === "code" && (/^\d$/.test(e.key) || e.key === "Backspace")) { e.preventDefault(); e.stopPropagation(); this._pinKey(e.key); }
         });
         // Jede Bedienung im Dialog startet den Timer für das automatische Schließen neu
         ["pointerdown", "wheel", "touchmove"].forEach((t) => ov.addEventListener(t, () => this._armTimer(), { passive: true }));
+        ov.addEventListener("pointerdown", e => {
+          if (!e.target.matches("[data-light-level],[data-light-kelvin],[data-light-color],[data-light-saturation]")) return;
+          this._draggingLight = true;
+          clearTimeout(this._dlgTimer);
+          if (e.pointerId != null) try { e.target.setPointerCapture(e.pointerId); } catch {}
+        });
+        const finishDrag = () => {
+          if (!this._draggingLight) return;
+          this._draggingLight = false;
+          this._armTimer();
+        };
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => ov.addEventListener(ev, finishDrag));
+        const previewColor = (input, selectHue=false) => {
+          const row=input.closest(".rsc-color");
+          const hue=row.querySelector("[data-light-color]"),sat=row.querySelector("[data-light-saturation]");
+          const h=Number(hue?.value??row.dataset.hue);
+          let saturation=Number(sat?.value??row.dataset.saturation);
+          if(selectHue&&saturation===0)saturation=100;
+          row.dataset.hue=String(h);
+          row.dataset.saturation=String(saturation);
+          row.style.setProperty("--rsc-hue",String(h));
+          row.style.setProperty("--rsc-sat",saturation+"%");
+          if(hue)hue.nextElementSibling.textContent=h+"°";
+          if(sat){sat.value=String(saturation);sat.nextElementSibling.textContent=saturation+"%";}
+          return [h,saturation];
+        };
+        ov.addEventListener("input", e => {
+          if (e.target.matches("[data-light-level]")) e.target.nextElementSibling.textContent = e.target.value + "%";
+          if (e.target.matches("[data-light-kelvin]")) e.target.nextElementSibling.textContent = e.target.value + " K";
+          if(e.target.matches("[data-light-color],[data-light-saturation]"))previewColor(e.target,e.target.matches("[data-light-color]"));
+        });
+        ov.addEventListener("change", e => {
+          if (e.target.matches("[data-vac-fan]") && this._dialogTarget(e.target.dataset.vacFan,"vacuum")) {
+            this._hass.callService("vacuum","set_fan_speed",{entity_id:e.target.dataset.vacFan,fan_speed:e.target.value});
+            this._armTimer(); return;
+          }
+          if(e.target.matches("[data-light-color],[data-light-saturation]")){
+            this._setLightColor(e.target.dataset.lightColor??e.target.dataset.lightSaturation,e.target.matches("[data-light-color]")?"hue":"saturation",previewColor(e.target,e.target.matches("[data-light-color]")));
+            this._armTimer();return;
+          }
+          if(e.target.matches("[data-light-kelvin]")){this._setLightColor(e.target.dataset.lightKelvin,"kelvin",e.target.value);this._armTimer();return;}
+          if (!e.target.matches("[data-light-level]")||!lightControls(this._cfg).light_show_brightness) return;
+          const id = e.target.dataset.lightLevel;
+          if(id?!this._dialogTarget(id,"light"):this._dlg?.kind!=="light")return;
+          this._hass.callService("light", "turn_on", { entity_id: id ? [id] : this._list("light"), brightness_pct: Number(e.target.value) });
+          this._armTimer();
+        });
         document.body.appendChild(ov);
         this._dlgEl = ov;
       }
-      const html = `<div class="rsc-p"><div class="rsc-h"><span>${esc(title)}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div>${body}</div>`;
+      const html = `<div class="rsc-p" tabindex="-1"><div class="rsc-h"><span>${esc(title)}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div>${body}</div>`;
       if (this._dlgHtml === html) return; // nichts geändert: kein Neuaufbau
       if (!this._dlgStyle) {
         this._dlgStyle = document.createElement("style");
@@ -1312,6 +2079,8 @@
       this._dlgHtml = html;
       const np = this._dlgEl.querySelector(".rsc-p");
       if (np && keep) np.scrollTop = keep;
+      if (d.mode === "slide") this._bindSlide(np);
+      if (d.mode === "code") np?.focus({preventScroll:true});
     }
   }
 
@@ -1319,12 +2088,12 @@
   /* Editor                                                                  */
   /* ====================================================================== */
   const DONATE_URL = "https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4";
-  const MAIN_IDS = ["power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "media", "presence"];
+  const MAIN_IDS = ["power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "presence"];
   const ICON_OF = {
     light: "mdi:lightbulb", power: "mdi:power", temp: "mdi:thermometer", humidity: "mdi:water-percent", co2: "mdi:molecule-co2",
     openings: "mdi:window-open-variant", locks: "mdi:lock", switches: "mdi:toggle-switch", covers: "mdi:window-shutter",
     batteries: "mdi:battery-alert", offline: "mdi:wifi-off", media: "mdi:play-circle", nowplaying: "mdi:play-circle-outline",
-    presence: "mdi:account",
+    presence: "mdi:account", vacuum: "mdi:robot-vacuum",
   };
   const ALARM_ICON_SHOWS = ["icon", "icon_big", "card_icon"];
 
@@ -1335,6 +2104,7 @@
     let v;
     if (kind === "alarm" && (v = find(`a.${name}`))) return v;
     if (kind === "btn" && (v = find(`b.${name}`))) return v;
+    if (kind === "submenu" && (v = find(`sub.${name}`))) return v;
     if ((v = find(`f.${name}`))) return v;
     for (const id of [...IDS, "bar"]) {
       if (name.startsWith(`${id}_`) && (v = find(`s.${name.slice(id.length + 1)}`))) return v;
@@ -1359,19 +2129,23 @@
   // Entitäten-Auswahl: Automatisch (Include/Exclude) oder Manuell (nur die gewählten)
   function entityFields(id, d, o = {}) {
     const f = [{ name: `${id}_source`, selector: dd(opt("src", ["auto", "manual"])) }];
-    if ((d[`${id}_source`] || "auto") === "manual") f.push({ name: o.multi ? `${id}_entities` : `${id}_entity`, selector: ent(o.doms, !!o.multi) });
+    const domains=o.doms?[...new Set([...arr(o.doms),"group"])]:undefined;
+    if ((d[`${id}_source`] || "auto") === "manual") f.push({ name: o.multi ? `${id}_entities` : `${id}_entity`, selector: ent(domains, !!o.multi) });
     else {
-      f.push({ name: `${id}_include`, selector: ent(o.doms, true) });
-      f.push({ name: `${id}_exclude`, selector: ent(o.doms, true) });
+      f.push({ name: `${id}_include`, selector: ent(domains, true) });
+      f.push({ name: `${id}_exclude`, selector: ent(domains, true) });
     }
     return f;
   }
   // Ältere Konfigurationen mit gewählten Entitäten ohne Angabe werden als "manuell" angezeigt
   function legacyOverlay(cfg) {
     const o = {};
+    if (!cfg.name_width && cfg.name_span != null) o.name_width = "fixed";
+    if (!cfg.power_confirm_mode && cfg.power_confirm) o.power_confirm_mode = "dialog";
     MAIN_IDS.forEach((id) => {
+      const own = ownEntities(cfg, id);
+      if (GROUPABLE.includes(id) && cfg[`${id}_entities`] == null && own.length) o[`${id}_entities`] = own;
       if (cfg[`${id}_source`]) return;
-      const own = SINGLE.includes(id) ? arr(cfg[`${id}_entity`]) : arr(cfg[`${id}_entities`]);
       if (own.length) o[`${id}_source`] = "manual";
     });
     return o;
@@ -1383,8 +2157,9 @@
   function itemDefaults(p, id) {
     const d = {};
     d[`${p}display`] = DEFMODE[id] ? "icon_text" : "icon";
-    d[`${p}text_mode`] = "value";
+    d[`${p}text_mode`] = AVG_DEFAULT.includes(id) ? "average" : "value";
     d[`${p}visibility`] = DEFVIS[id] || "always";
+    d[`${p}groups_expanded`] = false;
     if (["openings", "locks", "switches", "covers"].includes(id)) d[`${p}sort`] = SORT_DEFAULT[id] || "manual";
     return d;
   }
@@ -1397,9 +2172,14 @@
     d.media_nowplaying_label = t("rt.nowplaying_label");
     d.dialog_timeout = 0;
     d.header_align = "right";
+    d.name_width = "auto";
+    d.name_span = 3;
+    d.power_confirm_mode = "none";
+    d.power_confirm_seconds = 3;
+    Object.assign(d,LIGHT_CONTROLS);
     return d;
   }
-  const designDefaults = () => ({ grid_align: "start" });
+  const designDefaults = () => ({ grid_align: "start", low_performance_mode:false, row_height:32 });
 
   const actionsSec = (p) =>
     sec(t("sec.actions"), "mdi:gesture-tap", [
@@ -1409,34 +2189,65 @@
     ]);
 
   // Aussehen: Darstellung, Text (nur wenn Text gewählt ist), Breite
-  function lookSec(p, id, data) {
+  function sensorCandidates(h,c,id) {
+    const own=ownEntities(c,id);
+    if((c[id+"_source"]||(own.length?"manual":"auto"))==="manual")return [...new Set(own)];
+    const exc=new Set(arr(c[id+"_exclude"])), S=h?.states||{};
+    const all=h&&c.area?areaIds(h,c.area).filter(e=>!h.entities?.[e]?.entity_category):[];
+    const dc={temp:"temperature",humidity:"humidity",co2:"carbon_dioxide"}[id];
+    if(!SENSOR_GROUPS.includes(id)){
+      let base=all.filter(e=>!exc.has(e)&&(id==="batteries"?["sensor","binary_sensor"].includes(domain(e))&&S[e]?.attributes?.device_class==="battery":domain(e)===(id==="covers"?"cover":id)));
+      if(id==="light"){
+        base.sort((a,b)=>(S[b]?.attributes?.entity_id?.length||0)-(S[a]?.attributes?.entity_id?.length||0));
+        // Keep all eligible area lights available as individual display choices.
+      }
+      if(id==="batteries")base=(h&&c.area?areaIds(h,c.area):[]).filter(e=>!exc.has(e)&&["sensor","binary_sensor"].includes(domain(e))&&S[e]?.attributes?.device_class==="battery");
+      return [...new Set([...base,...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
+    }
+    const main=all.filter(e=>domain(e)==="sensor"&&S[e]?.attributes?.device_class===dc&&!exc.has(e));
+    if(id!=="co2")main.push(...all.filter(e=>domain(e)==="climate"&&S[e]?.attributes?.[id==="temp"?"current_temperature":"current_humidity"]!=null&&!exc.has(e)));
+    return [...new Set([...main,...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
+  }
+  function lookSec(p, id, data, hass) {
     const disp = data[`${p}display`] || (DEFMODE[id] ? "icon_text" : "icon");
-    const mode = data[`${p}text_mode`] || "value";
-    const modes = opt("mode", ["value", "title", "entity", "manual"]);
+    const group=AVG_GROUPS.includes(id),canAverage=group||id==="btn";
+    const mode = data[`${p}text_mode`] || (AVG_DEFAULT.includes(id)?"average":"value");
+    const modes = opt("mode", canAverage?["average","value","title","entity","manual"]:["value","title","entity","manual"]);
+    if(id==="vacuum")modes.find(x=>x.value==="average").label=t("mode.average_battery");
+    if (id === "vacuum") modes.push(...opt("mode", ["battery","fan"]));
     if (WORDS.includes(id)) modes.push(...opt("mode", ["count_of", "count_on", "count_off"]));
     const f = [{ name: `${p}display`, selector: dd(opt("disp", ["icon", "icon_text", "text", "text_plain", "icon_text_plain"])) }];
     if (disp !== "icon") {
       f.push({ name: `${p}text_mode`, selector: dd(modes) });
+      if(group&&mode==="value"){
+        const ids=sensorCandidates(hass,data,id);
+        const options=ids.map(e=>({value:e,label:hass?.states?.[e]?.attributes?.friendly_name?`${hass.states[e].attributes.friendly_name} (${e})`:e}));
+        if(!AVG_DEFAULT.includes(id))options.unshift({value:"",label:t("mode.group_summary")});
+        f.push({name:`${p}value_entity`,selector:dd(options)});
+      }
+      if(id==="btn"&&mode==="average")f.push({name:"average_entities",selector:ent(["sensor","number","input_number","counter"],true)});
       if (mode === "entity") f.push({ name: `${p}text_entity`, selector: ent() });
       if (mode === "manual") f.push({ name: `${p}text`, selector: { text: {} } });
     }
     f.push({ name: `${p}span`, selector: num0(1, 12) });
+    if(id==="light")for(const name of Object.keys(LIGHT_CONTROLS))f.push({name,selector:{boolean:{}}});
+    f.push({name:p+"groups_expanded",selector:{boolean:{}}});
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
 
   const sortField = (id) => ({ name: `${id}_sort`, selector: dd(opt("sort", ["manual", "alpha", "state", "recent"])) });
 
   // Ein Element der Hauptliste: wichtige Felder, Aktionen, dann Aussehen
-  function elementSec(id, icon, main, data, simpleVis = false) {
+  function elementSec(id, icon, main, data, simpleVis = false, hass) {
     return sec(t(`el.${id}`), icon, [
       ...main,
       { name: `${id}_visibility`, selector: dd(simpleVis ? visSimple() : visAll()) },
       actionsSec(`${id}_`),
-      lookSec(`${id}_`, id, data),
+      lookSec(`${id}_`, id, data,hass),
     ]);
   }
 
-  function mainSchema(d) {
+  function mainSchema(d,hass) {
     const s = [];
     s.push(
       sec(
@@ -1446,7 +2257,8 @@
           { name: "area", selector: { area: {} } },
           { name: "name", selector: { text: {} } },
           { name: "name_hide", selector: { boolean: {} } },
-          { name: "name_span", selector: num0(1, 12) },
+          { name: "name_width", selector: dd(opt("namew", ["auto", "fixed"])) },
+          ...(d.name_width === "fixed" ? [{ name: "name_span", selector: num0(1, 12) }] : []),
           { name: "icon", selector: { icon: {} } },
           { name: "icon_hide", selector: { boolean: {} } },
           { name: "header_align", selector: dd(opt("align", ["left", "center", "right"])) },
@@ -1465,17 +2277,23 @@
         true
       )
     );
-    s.push(elementSec("power", "mdi:power", [...entityFields("power", d, { multi: true }), { name: "power_confirm", selector: { boolean: {} } }], d, true));
-    s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { doms: "light" }), d));
-    s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { doms: ["sensor", "climate"] }), d, true));
-    s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { doms: ["sensor", "climate"] }), d, true));
-    s.push(elementSec("co2", "mdi:molecule-co2", entityFields("co2", d, { doms: "sensor" }), d, true));
+    s.push(elementSec("power", "mdi:power", [
+      ...entityFields("power", d, { multi: true }),
+      { name: "power_confirm_mode", selector: dd(opt("confirm", ["none", "dialog", "slide", "code", "hold"])) },
+      ...(d.power_confirm_mode === "code" ? [{ name: "power_confirm_code", selector: { text: {} } }] : []),
+      ...(d.power_confirm_mode === "hold" ? [{ name: "power_confirm_seconds", selector: num0(1, 30) }] : []),
+    ], d, true));
+    s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { multi: true, doms: "light" }), d, false,hass));
+    s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { multi: true, doms: ["sensor", "climate"] }), d, true,hass));
+    s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { multi: true, doms: ["sensor", "climate"] }), d, true,hass));
+    s.push(elementSec("co2", "mdi:molecule-co2", entityFields("co2", d, { multi: true, doms: "sensor" }), d, true,hass));
     s.push(elementSec("openings", "mdi:window-open-variant", [...entityFields("openings", d, { multi: true, doms: "binary_sensor" }), sortField("openings")], d));
     s.push(elementSec("locks", "mdi:lock", [...entityFields("locks", d, { multi: true, doms: "lock" }), sortField("locks")], d));
     s.push(elementSec("switches", "mdi:toggle-switch", [...entityFields("switches", d, { multi: true, doms: "switch" }), sortField("switches")], d));
-    s.push(elementSec("covers", "mdi:window-shutter", [...entityFields("covers", d, { multi: true, doms: "cover" }), sortField("covers")], d));
-    s.push(elementSec("batteries", "mdi:battery-alert", [...entityFields("batteries", d, { multi: true, doms: ["sensor", "binary_sensor"] }), { name: "batteries_limit", selector: num0(1, 100) }], d));
+    s.push(elementSec("covers", "mdi:window-shutter", [...entityFields("covers", d, { multi: true, doms: "cover" }), sortField("covers")], d, false,hass));
+    s.push(elementSec("batteries", "mdi:battery-alert", [...entityFields("batteries", d, { multi: true, doms: ["sensor", "binary_sensor"] }), { name: "batteries_limit", selector: num0(1, 100) }], d, false,hass));
     s.push(elementSec("offline", "mdi:wifi-off", entityFields("offline", d, { multi: true }), d));
+    s.push(elementSec("vacuum","mdi:robot-vacuum",entityFields("vacuum",d,{multi:true,doms:"vacuum"}),d,false,hass));
     s.push(
       elementSec(
         "media",
@@ -1493,7 +2311,7 @@
   }
   const mainSig = (d) => {
     const o = legacyOverlay(d);
-    return MAIN_IDS.map((id) => `${d[`${id}_display`] || ""}.${d[`${id}_text_mode`] || ""}.${d[`${id}_source`] || o[`${id}_source`] || ""}`).join("|") + `|${d.media_nowplaying ? 1 : 0}`;
+    return MAIN_IDS.map((id) => `${d[`${id}_display`] || ""}.${d[`${id}_text_mode`] || ""}.${d[`${id}_source`] || o[`${id}_source`] || ""}`).join("|") + `|${d.media_nowplaying ? 1 : 0}|${d.name_width || o.name_width || "auto"}|${d.power_confirm_mode || o.power_confirm_mode || "none"}`;
   };
 
   function buttonSchema(d) {
@@ -1524,14 +2342,16 @@
     f.push({ name: "show", selector: dd(opt("show", ["icon", "icon_big", "card", "card_icon", "card_text", "card_text_icon", "text", "text_icon"])) });
     if (String(d.show || "").includes("text")) f.push({ name: "text", selector: { text: { multiline: true } } });
     f.push(actionsSec(""));
+    f.push({name:"groups_expanded",selector:{boolean:{}}});
     return f;
   }
   const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}`;
-  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon" });
+  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false });
 
   function designSchema() {
     return [
       sec(t("sec.design"), "mdi:palette", [
+        { name: "low_performance_mode", selector: { boolean: {} } },
         {
           name: "",
           type: "grid",
@@ -1576,10 +2396,21 @@
     const out = { ...target };
     schemaKeys(schema).forEach((k) => {
       const v = value[k];
-      const empty = v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && !v.length);
+      const empty = v === undefined || v === null || v === "" || (v === false && defaults[k] !== true) || (Array.isArray(v) && !v.length);
       if (empty || v === defaults[k]) delete out[k];
       else out[k] = v;
     });
+    if (schemaKeys(schema).has("name_width") && value.name_width === "auto") delete out.name_span;
+    GROUPABLE.filter(id=>schemaKeys(schema).has(`${id}_source`)).forEach(id => {
+      const old = `${id}_entity`, next = `${id}_entities`;
+      if (out[old] != null && out[next] == null && !schemaKeys(schema).has(next)) out[next] = arr(out[old]);
+      delete out[old];
+    });
+    if (schemaKeys(schema).has("power_confirm_mode")) {
+      delete out.power_confirm;
+      if (value.power_confirm_mode !== "code") delete out.power_confirm_code;
+      if (value.power_confirm_mode !== "hold") delete out.power_confirm_seconds;
+    }
     // "Automatisch" ausdrücklich speichern, wenn noch eine manuelle Liste existiert (sonst gälte sie als ältere Konfiguration = manuell)
     schemaKeys(schema).forEach((k) => {
       if (!k.endsWith("_source") || out[k]) return;
@@ -1620,21 +2451,62 @@
       const j = JSON.stringify(c || {});
       if (this._built && j === this._json) return;
       this._cfg = { ...(c || {}) };
+      // Migrate the former combined color option without changing the saved behavior.
+      if("light_color_control" in this._cfg){
+        const controls=lightControls(this._cfg);
+        for(const k of Object.keys(controls))if(controls[k]!==LIGHT_CONTROLS[k])this._cfg[k]=controls[k];else delete this._cfg[k];
+        delete this._cfg.light_color_control;
+      }
+      for(const id of AVG_DEFAULT)if(this._cfg[id+"_text_mode"]==="value"&&!this._cfg[id+"_value_entity"])delete this._cfg[id+"_text_mode"];
       this._json = j;
       if (!this._built) this._build();
       else this._refreshAll();
     }
     set hass(h) {
-      const old = LANG;
+      const old = LANG,oldHass=this._hass;
       this._hass = h;
+      this._loadEditorRegistry(h);
       setLang(h && h.language);
       if (this._built && LANG !== old) {
         this._build(); // Sprache hat sich geändert: Editor neu aufbauen
         return;
       }
-      [this._main, this._design, ...this._itemForms].forEach((f) => f && (f.hass = h));
+      [...(this._mainForms||[]), this._design, ...this._itemForms].forEach((f) => f && (f.hass = h));
+      this._syncEditorChoices();
     }
 
+    _choiceHass(){
+      const h=this._hass;if(!h)return h;
+      return {...h,entities:Object.keys(h.entities||{}).length?h.entities:this._editorRegistry,devices:Object.keys(h.devices||{}).length?h.devices:this._editorDevices};
+    }
+    _loadEditorRegistry(h){
+      if(!h)return;
+      const conn=h.connection||h.callWS;
+      if(this._registryConn!==conn){this._registryConn=conn;this._editorRegistry=null;this._editorDevices=null;this._registryRequested=false;}
+      if(this._registryRequested||(!h.callWS&&!h.connection?.sendMessagePromise))return;
+      const needEntities=!Object.keys(h.entities||{}).length,needDevices=!Object.keys(h.devices||{}).length;
+      if(!needEntities&&!needDevices)return;
+      this._registryRequested=true;
+      const ws=msg=>h.callWS?h.callWS(msg):h.connection.sendMessagePromise(msg);
+      const safe=fn=>Promise.resolve().then(fn).catch(()=>null);
+      Promise.all([
+        needEntities?safe(()=>ws({type:"config/entity_registry/list_for_display"})):null,
+        needDevices?safe(()=>ws({type:"config/device_registry/list"})):null
+      ]).then(([reg,dev])=>{
+        if(this._registryConn!==conn)return;
+        if(reg?.entities)this._editorRegistry=Object.fromEntries(reg.entities.filter(e=>e.ei).map(e=>[e.ei,{area_id:e.ai,device_id:e.di,hidden:!!e.hb,entity_category:e.ec!=null?(reg.entity_categories?.[e.ec]||"diagnostic"):undefined}]));
+        if(Array.isArray(dev))this._editorDevices=Object.fromEntries(dev.map(d=>[d.id,d]));
+        this._syncEditorChoices();
+      });
+    }
+    _syncEditorChoices(){
+      if(!this._built||!this._cfg||!this._mainForms)return;
+      const h=this._choiceHass();
+      const key=JSON.stringify(AVG_GROUPS.filter(id=>this._cfg[id+"_text_mode"]==="value").map(id=>[id,sensorCandidates(h,this._cfg,id)]));
+      if(key===this._editorChoiceKey)return;
+      this._editorChoiceKey=key;
+      this._mainForms.forEach(f=>f._refresh());
+    }
     _emit() {
       this._cfg.type = this._cfg.type || "custom:roompilot-card";
       this._json = JSON.stringify(this._cfg);
@@ -1696,12 +2568,12 @@
         this._orderSoon();
       });
       f._refresh = () => {
-        f.data = { ...defaults, ...overlay(get()), ...get() };
         const ns = sig(view(get()));
         if (ns !== cur) {
           cur = ns;
           f.schema = schema(view(get()));
         }
+        f.data = { ...defaults, ...overlay(get()), ...get() };
       };
       return f;
     }
@@ -1715,8 +2587,10 @@
       st.textContent = ED_CSS;
       this.appendChild(st);
 
-      this._main = this._mkForm({ schema: mainSchema, kind: "main", defaults: mainDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: mainSig, overlay: legacyOverlay });
-      this.appendChild(this._main);
+      this._mainForms=[];
+      this._elementPanels={};
+      this._submenuBodies={};
+      this._buildMainPanels();
 
       this._pBtn = this._panel(t("sec.buttons"), "mdi:gesture-tap-button");
       this._pAlarm = this._panel(t("sec.alarms"), "mdi:alert-outline");
@@ -1742,11 +2616,85 @@
     }
 
     _refreshAll() {
-      this._main._refresh();
+      this._mainForms.forEach(f=>f._refresh());
       this._design._refresh();
       this._renderList("buttons");
       this._renderList("alarms");
+      this._refreshMainSubmenus();
       this._renderOrder();
+    }
+
+    _mainForm(schema,body){
+      const f=this._mkForm({schema,kind:"main",defaults:mainDefaults(),get:()=>this._cfg,set:n=>{
+        for(const id of AVG_GROUPS){
+          const key=id+"_value_entity", mode=id+"_text_mode";
+          if(n[mode]==="value"){
+            const ids=sensorCandidates(this._choiceHass(),n,id);
+            if(!ids.includes(n[key])){
+              if(ids.length&&AVG_DEFAULT.includes(id))n[key]=ids[0];else delete n[key];
+            }
+          }else delete n[key];
+        }
+        this._cfg=n;
+        for(const peer of this._mainForms)if(peer!==f)peer._refresh();
+      },sig:d=>JSON.stringify(schema(d)),overlay:legacyOverlay});
+      this._mainForms.push(f);body.appendChild(f);return f;
+    }
+    _elementSubmenu(body,id){
+      const panel=this._panel(t("sec.submenus"),"mdi:chevron-down");
+      panel.el.dataset.submenuEditor=id;
+      this._submenuBodies[id]=panel.body;body.appendChild(panel.el);
+      this._refreshElementSubmenu(id);
+    }
+    _refreshElementSubmenu(id){
+      this._renderSubmenuList(this._submenuBodies[id],()=>arr(this._cfg[id+"_submenu"]),items=>{
+        const next={...this._cfg};if(items.length)next[id+"_submenu"]=items;else delete next[id+"_submenu"];this._cfg=next;
+      },"main-submenus");
+    }
+    _refreshMainSubmenus(){Object.keys(this._submenuBodies).forEach(id=>this._refreshElementSubmenu(id));}
+    _buildMainPanels(){
+      const getSchema=d=>mainSchema(d,this._choiceHass());
+      const initial=getSchema({...legacyOverlay(this._cfg),...this._cfg});
+      const general=this._panel(t("sec.general"),"mdi:cog-outline");
+      general.el.expanded=true;
+      this._mainForm(d=>getSchema(d)[0].schema.filter(x=>x.type!=="expandable"),general.body);
+      const bar=this._panel(t("sec.bar"),"mdi:gesture-tap");
+      this._mainForm(d=>getSchema(d)[0].schema.find(x=>x.title===t("sec.bar")).schema,bar.body);general.body.appendChild(bar.el);
+      const icon=this._panel(t("sec.roomicon"),"mdi:sofa");
+      this._mainForm(d=>getSchema(d)[0].schema.find(x=>x.title===t("sec.roomicon")).schema,icon.body);this._elementSubmenu(icon.body,"icon");general.body.appendChild(icon.el);
+      const name=this._panel(t("f.name"),"mdi:format-title");this._elementSubmenu(name.body,"name");general.body.appendChild(name.el);
+      this.appendChild(general.el);
+      MAIN_IDS.forEach((id,i)=>{
+        const schema=d=>getSchema(d)[i+1].schema;
+        const panel=this._panel(initial[i+1].title,initial[i+1].icon);
+        panel.el.dataset.elementEditor=id;this._elementPanels[id]=panel;
+        this._mainForm(d=>schema(d).filter(x=>x.type!=="expandable"),panel.body);
+        this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.actions")),panel.body);
+        this._elementSubmenu(panel.body,id);
+        this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.look")),panel.body);
+        if(id==="media"){const np=this._panel(t("order.nowplaying"),"mdi:play-circle-outline");this._elementSubmenu(np.body,"nowplaying");panel.body.appendChild(np.el);}
+        this.appendChild(panel.el);
+      });
+    }
+    _renderSubmenuList(body,get,set,scope) {
+      const render = () => {
+        const old = [...body.querySelectorAll("ha-form")];
+        this._itemForms = this._itemForms.filter(f=>!old.includes(f));
+        body.innerHTML="";
+        const list=get().slice(0,5);
+        list.forEach((item,i)=>{
+          const sub=this._panel(t("ed.submenu_n",{n:i+1}),"mdi:gesture-tap-button");
+          const form=this._mkForm({schema:()=>[
+            {name:"icon",selector:{icon:{}}},{name:"label",selector:{text:{}}},{name:"entity",selector:ent()},
+            {name:"active_state",selector:{text:{}}},{name:"color",selector:{ui_color:{}}},{name:"action",selector:{ui_action:{}}}
+          ],kind:"submenu",defaults:{},get:()=>get()[i]||{},set:n=>{const items=get().slice(0,5);items[i]=n;set(items);},sig:()=>""});
+          form._list=scope;this._itemForms.push(form);sub.body.appendChild(form);
+          sub.body.appendChild(this._btn(t("ed.del_submenu"),()=>{const items=get().slice(0,5);items.splice(i,1);set(items);this._emit();render();},"del"));
+          body.appendChild(sub.el);
+        });
+        const add=this._btn(t("ed.add_submenu"),()=>{const items=get().slice(0,5);if(items.length>=5)return;items.push({icon:"mdi:gesture-tap"});set(items);this._emit();render();});
+        add.disabled=list.length>=5;body.appendChild(add);
+      };render();
     }
 
     /* ---------- Listen: Zusatz-Buttons und Alarme (max. 5, aufklappbar, mit Hinzufügen) ---------- */
@@ -1754,8 +2702,9 @@
       const isBtn = key === "buttons";
       const panel = isBtn ? this._pBtn : this._pAlarm;
       const prefix = isBtn ? "btn" : "alarm";
+      const removed=new Set(panel.body.querySelectorAll("ha-form"));
       panel.body.innerHTML = "";
-      this._itemForms = this._itemForms.filter((f) => f._list !== key);
+      this._itemForms = this._itemForms.filter((f) => f._list !== key && !removed.has(f));
       const list = arr(this._cfg[key]);
       if (!list.length) {
         const e = document.createElement("div");
@@ -1766,7 +2715,7 @@
       list.forEach((item, i) => {
         const sub = this._panel(t(isBtn ? "ed.button_n" : "ed.alarm_n", { n: i + 1 }), isBtn ? "mdi:gesture-tap-button" : "mdi:alert-outline");
         const form = this._mkForm({
-          schema: isBtn ? buttonSchema : alarmSchema,
+          schema: isBtn ? d=>buttonSchema(d).filter(x=>x.title!==t("sec.look")) : alarmSchema,
           kind: isBtn ? "btn" : "alarm",
           defaults: isBtn ? itemDefaults("", "btn") : alarmDefaults(),
           get: () => arr(this._cfg[key])[i] || {},
@@ -1780,6 +2729,15 @@
         form._list = key;
         this._itemForms.push(form);
         sub.body.appendChild(form);
+        const subPanel=this._panel(t("sec.submenus"),"mdi:chevron-down");
+        this._renderSubmenuList(subPanel.body,()=>arr(arr(this._cfg[key])[i]?.submenu),items=>{
+          const l=[...arr(this._cfg[key])], next={...l[i]};if(items.length)next.submenu=items;else delete next.submenu;l[i]=next;this._cfg={...this._cfg,[key]:l};
+        },key);
+        sub.body.appendChild(subPanel.el);
+        if(isBtn){
+          const appearance=this._mkForm({schema:d=>buttonSchema(d).filter(x=>x.title===t("sec.look")),kind:"btn",defaults:itemDefaults("","btn"),get:()=>arr(this._cfg[key])[i]||{},set:n=>{const l=[...arr(this._cfg[key])];l[i]=n;this._cfg={...this._cfg,[key]:l};},sig:buttonSig});
+          appearance._list=key;this._itemForms.push(appearance);sub.body.appendChild(appearance);
+        }
         sub.body.appendChild(
           this._btn(t(isBtn ? "ed.del_button" : "ed.del_alarm"), () => {
             const l = [...arr(this._cfg[key])];
@@ -1806,6 +2764,7 @@
       });
       if (list.length >= 5) add.disabled = true;
       panel.body.appendChild(add);
+      if(!isBtn){const shared=this._panel(t("ed.alarmtext_submenu"),"mdi:alert-outline");this._elementSubmenu(shared.body,"alarmtext");panel.body.appendChild(shared.el);}
     }
 
     // Nach dem Löschen eines Eintrags die Verweise in der Reihenfolge nachziehen

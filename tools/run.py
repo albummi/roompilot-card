@@ -19,6 +19,29 @@ URL = (ROOT / "harness.html").as_uri()
 # Dateiname -> (Szene, Theme, Ziel)
 #   Ziel: "stage" = ganze Fläche, "dialog" = nur der Dialog, "panel:<Titel>" = ein Editor-Abschnitt
 SHOTS = {
+    "dialog-vacuum.png": ("dlg-vacuum","dark","dialog"),
+    "dialog-submenu.png": ("dlg-submenu","dark","stage"),
+    "card-submenu-wide.png": ("submenu-wide","dark","stage"),
+    "card-submenu-narrow.png": ("dlg-submenu","light","stage"),
+    "card-submenus.png": ("card-submenus","dark","stage"),
+    "editor-submenus.png": ("editor-submenus","dark","stage"),
+    "editor-vacuum.png": ("editor-vacuum","dark","panel:Vacuum"),
+    "editor-average-groups.png": ("editor-average-groups","dark","panel:Covers"),
+    "card-average-groups.png": ("card-average-groups","dark","stage"),
+    "card-compact-submenu.png": ("compact-submenu","dark","stage"),
+    "editor-auto-value.png": ("editor-auto-value","dark","panel:Temperature"),
+    "editor-sensor-value.png": ("editor-sensor-value","dark","panel:Temperature"),
+    "card-sensor-value.png": ("card-sensor-value","dark","stage"),
+    "dialog-expandable-light.png": ("dlg-expandable-light","dark","dialog"),
+    "dialog-expandable-switch.png": ("dlg-expandable-switch","dark","dialog"),
+    "dialog-light-colors.png": ("dlg-light-colors","dark","dialog"),
+    "editor-light-colors.png": ("editor-light-colors","dark","panel:Light"),
+    "dialog-light-group.png": ("dlg-light-group", "dark", "dialog"),
+    "dialog-sensor-group.png": ("dlg-sensor-group", "dark", "dialog"),
+    "dialog-slide-confirm.png": ("dlg-slide", "dark", "dialog"),
+    "dialog-pin-confirm.png": ("dlg-pin", "dark", "dialog"),
+    "card-hold-confirm.png": ("hold-confirm", "dark", "hold"),
+    "card-name-width.png": ("name-width", "dark", "stage"),
     "card-hero-dark.png": ("hero", "dark", "stage"),
     "card-hero-light.png": ("hero", "light", "stage"),
     "card-light-off.png": ("off", "dark", "stage"),
@@ -45,6 +68,8 @@ SHOTS = {
     "editor-entities.png": ("editor-entities", "dark", "panel:Windows / doors"),
     "editor-buttons.png": ("editor-buttons", "dark", "panel:Custom buttons"),
     "editor-alarms.png": ("editor-alarms", "dark", "panel:Alarms"),
+    "editor-low-performance.png": ("editor-low-performance", "dark", "panel:Appearance:last"),
+    "card-low-performance.png": ("card-low-performance", "dark", "stage"),
     "editor-design.png": ("editor-design", "dark", "panel:Appearance:last"),
     "editor-order.png": ("editor-order", "dark", "panel:Order and rows"),
 }
@@ -68,7 +93,17 @@ def shoot(page, scene, theme, target, path):
         loc = page.locator("#market")
     else:
         loc = page.locator("#stage")
-    loc.screenshot(path=str(path))
+    if target == "hold":
+        box = page.locator("roompilot-card").first.locator(".pbtn").bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.mouse.down()
+        page.wait_for_timeout(1700)
+        try:
+            loc.screenshot(path=str(path))
+        finally:
+            page.mouse.up()
+    else:
+        loc.screenshot(path=str(path))
 
 
 def main():
@@ -79,21 +114,11 @@ def main():
         for name, (scene, theme, target) in SHOTS.items():
             shoot(page, scene, theme, target, OUT / name)
             print("ok", name)
-        # Marketing-Bild fürs Teilen (Facebook, 1200x630)
+        # Current Open Graph link preview only; portrait campaign is generated separately.
         social = browser.new_page(viewport={"width": 1200, "height": 630}, device_scale_factor=1)
         social.on("pageerror", lambda e: None if "marketing-ready" in str(e) else print("Seitenfehler:", e))
-        shoot(social, "marketing", "dark", "market", OUT / "marketing-facebook.png")
-        print("ok marketing-facebook.png")
-        social.goto(f"{URL}?scene=marketing&v=2&theme=dark&lang=en")
-        social.wait_for_function("window.__ready === true")
-        social.wait_for_timeout(700)
-        social.locator("#market").screenshot(path=str(OUT / "marketing-facebook-2.png"))
-        print("ok marketing-facebook-2.png")
-        social.goto(f"{URL}?scene=marketing&v=3&theme=dark&lang=en")
-        social.wait_for_function("window.__ready === true")
-        social.wait_for_timeout(700)
-        social.locator("#market").screenshot(path=str(OUT / "marketing-facebook-3.png"))
-        print("ok marketing-facebook-3.png")
+        shoot(social, "marketing", "dark", "market", OUT / "link-preview.png")
+        print("ok link-preview.png")
         browser.close()
 
 

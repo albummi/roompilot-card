@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RoomPilot test harness</title>
 <!--
   Test-Umgebung mit nachgebautem Home Assistant (ha-card, ha-icon, ha-form, hass-Objekt).
@@ -66,7 +67,7 @@
       [...this.childNodes].forEach(n=>inner.appendChild(n));
       d.append(sm,inner); this.appendChild(d); this.classList.add('mf');
       const title=(sm.textContent||'').trim();
-      if((window.__open||[]).includes(title)) d.open=true;
+      if((window.__open||[]).includes(title)||(!window.__open&&this.expanded)) d.open=true;
     }
   });
   // Vereinfachter Nachbau von ha-form: stellt Schema und Daten nur dar (keine Bedienung)
@@ -129,7 +130,7 @@ function states(over = {}) {
     "media_player.apple_tv": ST("media_player.apple_tv", "playing", { friendly_name: "Apple TV", app_name: "Spotify", media_artist: "Daft Punk", media_title: "Something About Us", volume_level: 0.4 }),
     "binary_sensor.presence": ST("binary_sensor.presence", "on", { friendly_name: "Presence living room", device_class: "occupancy" }),
     "person.anna": ST("person.anna", "home", { friendly_name: "Anna" }),
-    "vacuum.roborock": ST("vacuum.roborock", "cleaning", { friendly_name: "Roborock" }),
+    "vacuum.roborock": ST("vacuum.roborock", "cleaning", { friendly_name: "Roborock", battery_level: 78, fan_speed:"Normal", fan_speed_list:["Quiet","Normal","Strong","Max"], supported_features:8192+4+8+16+32+512 }),
     "switch.tv_socket": ST("switch.tv_socket", "on", { friendly_name: "TV socket" }),
     "switch.floor_lamp": ST("switch.floor_lamp", "off", { friendly_name: "Floor lamp" }),
     "switch.router": ST("switch.router", "on", { friendly_name: "Router" }),
@@ -169,7 +170,45 @@ const low = { "sensor.hum": ST("sensor.hum", "31", { friendly_name: "Humidity", 
 const paused = { "media_player.apple_tv": ST("media_player.apple_tv", "paused", { friendly_name: "Apple TV", app_name: "Spotify", media_artist: "Daft Punk", media_title: "Something About Us" }) };
 const netflix = { "media_player.apple_tv": ST("media_player.apple_tv", "playing", { friendly_name: "Apple TV", app_name: "Netflix" }) };
 
+const groupStates = {
+  "light.living_room": ST("light.living_room", "on", { friendly_name: "Ceiling light", brightness: 153, rgb_color: [255,160,60], supported_color_modes: ["rgb"] }),
+  "light.reading": ST("light.reading", "on", { friendly_name: "Reading lamp", brightness: 255, rgb_color: [255,200,120], supported_color_modes: ["brightness"] }),
+  "light.accent": ST("light.accent", "off", { friendly_name: "Accent light", supported_color_modes: ["rgb"] }),
+  "light.desk": ST("light.desk", "off", { friendly_name: "Desk lamp", supported_color_modes: ["onoff"] }),
+  "sensor.second_temp": ST("sensor.second_temp", "19.5", { friendly_name: "Desk temperature", unit_of_measurement: "°C", device_class: "temperature" })
+};
+const submenuExample = [
+  {icon:"mdi:water-percent",label:"Humidity at desk",entity:"sensor.hum",action:{action:"more-info"}},
+  {icon:"mdi:thermometer",label:"Room temperature",entity:"sensor.temp",action:{action:"more-info"}},
+  {icon:"mdi:window-open-variant",label:"Terrace window",entity:"binary_sensor.window_terrace",active_state:"on",color:"red",action:{action:"more-info"}}
+];
 const SCENES = {
+  "dlg-vacuum": { w:480, open:"vacuum", cards:[{cfg:C({vacuum_text_mode:"battery"})}] },
+  "dlg-submenu": { w:320, submenu:"humidity", cards:[{cfg:C({humidity_submenu:submenuExample})}] },
+  "submenu-wide": { w:580, submenu:"humidity", cards:[{cfg:C({humidity_submenu:submenuExample})}] },
+  "card-submenus": { w:360, cards:[{cfg:C({humidity_submenu:submenuExample, vacuum_submenu:[{icon:"mdi:robot-vacuum",label:"Strong",entity:"vacuum.roborock",action:{action:"perform-action",perform_action:"vacuum.set_fan_speed",data:{fan_speed:"Strong"},target:{entity_id:"vacuum.roborock"}}}]})}] },
+  "editor-submenus": { editor:{cfg:C({humidity_submenu:submenuExample}),open:["Humidity","Submenus","Entry 1"],w:520} },
+  "editor-vacuum": { editor:{cfg:C({vacuum_source:"manual",vacuum_entities:["vacuum.roborock"],vacuum_text_mode:"battery"}),open:["Vacuum","Appearance"],w:520} },
+  "dlg-expandable-light": { w:480, states:{...groupStates,"light.room_group":ST("light.room_group","on",{friendly_name:"Room lighting",entity_id:["light.living_room","light.accent"],brightness:160,supported_color_modes:["rgb"]})},open:"light",cards:[{cfg:C({light_entities:["light.room_group"],light_groups_expanded:true,light_show_color:true})}] },
+  "dlg-expandable-switch": { w:480, states:{...groupStates,"switch.couch":ST("switch.couch","on",{friendly_name:"Couch",entity_id:["switch.one","switch.two","switch.three"]}),"switch.one":ST("switch.one","on",{friendly_name:"Socket 1"}),"switch.two":ST("switch.two","off",{friendly_name:"Socket 2"}),"switch.three":ST("switch.three","on",{friendly_name:"Socket 3"})},open:"switches",cards:[{cfg:C({switches_entities:["switch.couch"],switches_groups_expanded:true})}] },
+  "dlg-light-colors": { w:480, states:{...groupStates,"light.white":ST("light.white","on",{friendly_name:"White light",brightness:180,supported_color_modes:["color_temp"],color_temp_kelvin:3500,min_color_temp_kelvin:2200,max_color_temp_kelvin:6500})},open:"light",cards:[{cfg:C({light_show_color:true,light_show_saturation:true,light_show_color_temperature:true,light_entities:["light.living_room","light.reading","light.accent","light.white"]})}] },
+  "editor-average-groups": { editor:{cfg:C({covers_display:"icon_text",covers_text_mode:"average",batteries_display:"icon_text",batteries_text_mode:"average",buttons:[{icon:"mdi:thermometer",display:"icon_text",text_mode:"average",average_entities:["sensor.temp","sensor.outside"]}]}),open:["Covers","Appearance","Custom buttons","Button 1"],w:520} },
+  "card-average-groups": { w:480, states:{...groupStates,"cover.a":ST("cover.a","open",{current_position:20}),"cover.b":ST("cover.b","open",{current_position:80}),"sensor.b1":ST("sensor.b1","20",{unit_of_measurement:"%"}),"sensor.b2":ST("sensor.b2","80",{unit_of_measurement:"%"})},cards:[{cfg:C({name:"Average values",light_entities:["light.living_room","light.reading","light.accent"],covers_entities:["cover.a","cover.b"],covers_text_mode:"average",covers_display:"icon_text",batteries_entities:["sensor.b1","sensor.b2"],batteries_visibility:"always",batteries_text_mode:"average",batteries_display:"icon_text",buttons:[{icon:"mdi:thermometer",display:"icon_text",text_mode:"average",average_entities:["sensor.temp","sensor.outside"]}]})}] },
+  "compact-submenu": { w: 360, cards:[{cfg:C({name:"Kitchen",buttons:[{icon:"mdi:gesture-tap",display:"text",text_mode:"manual",text:"Dreamview"}]})},{cfg:C({name:"Outside",temp_submenu:[{entity:"sensor.hum"}],temp_display:"icon_text",humidity_display:"icon_text"})}] },
+  "editor-auto-value": { editor:{cfg:C({temp_source:"auto",temp_text_mode:"value",temp_value_entity:"sensor.temp"}),open:["Temperature","Appearance"],w:520} },
+  "editor-sensor-value": { editor:{cfg:C({temp_entities:["sensor.temp","sensor.outside"],temp_text_mode:"value",temp_value_entity:"sensor.outside"}),open:["Temperature","Appearance"],w:520} },
+  "card-sensor-value": { w:480, cards:[{cfg:C({name:"Average",temp_entities:["sensor.temp","sensor.outside"]})},{cfg:C({name:"Selected sensor",temp_entities:["sensor.temp","sensor.outside"],temp_text_mode:"value",temp_value_entity:"sensor.outside"})}] },
+  "editor-light-colors": { editor:{cfg:C({light_show_color:true,light_show_saturation:true,light_show_color_temperature:true,light_submenu:[{label:"Scene",icon:"mdi:movie"}]}),open:["Light","Submenus","Appearance"],w:520} },
+  "dlg-light-group": { w: 480, states: groupStates, open: "light", cards: [{ cfg: C({ light_text_mode: "count_of" }) }] },
+  "dlg-sensor-group": { w: 480, states: groupStates, open: "temp", cards: [{ cfg: C({ temp_entities: ["sensor.temp","sensor.second_temp"] }) }] },
+  "dlg-slide": { w: 480, open: "confirm", cards: [{ cfg: C({ power_confirm_mode: "slide" }) }] },
+  "dlg-pin": { w: 480, open: "confirm", cards: [{ cfg: C({ power_confirm_mode: "code", power_confirm_code: "0123" }) }] },
+  "hold-confirm": { w: 480, cards: [{ cfg: C({ name: "Hold to confirm", power_confirm_mode: "hold", power_confirm_seconds: 3, power_display: "icon_text", power_text_mode: "count_of", power_entities: ["light.living_room","switch.tv_socket"] }) }] },
+  "name-width": { w: 340, cards: [
+    { cfg: C({ name: "Long living room", name_width: "auto", layout_rows: {temp:1,humidity:1,co2:1}, temp_display:"icon",humidity_display:"icon",co2_display:"icon" }) },
+    { cfg: C({ name: "Long living room", name_width: "fixed", name_span: 1, layout_rows: {temp:1,humidity:1,co2:1}, temp_display:"icon",humidity_display:"icon",co2_display:"icon" }) }
+  ] },
+  "editor-confirmation": { editor: { cfg: C({ power_confirm_mode: "hold", power_confirm_seconds: 5 }), open: ["On/Off"], w: 520 } },
   hero: { cards: [{ cfg: HERO }] },
   "hero-light": { cards: [{ cfg: HERO }] },
   off: { cards: [{ cfg: HERO, states: off }] },
@@ -228,6 +267,8 @@ const SCENES = {
     { cfg: C({ name: "State of another entity", layout_rows: { temp: 1 }, header_align: "right", name_span: 5, light_visibility: "hidden", humidity_visibility: "hidden", co2_visibility: "hidden", openings_visibility: "hidden", locks_visibility: "hidden", switches_visibility: "hidden", covers_visibility: "hidden", batteries_visibility: "hidden", offline_visibility: "hidden", media_visibility: "hidden", presence_visibility: "hidden", power_visibility: "hidden", temp_display: "icon_text", temp_text_mode: "entity", temp_text_entity: "sensor.outside" }) },
     { cfg: C({ name: "Manual text", layout_rows: { temp: 1 }, header_align: "right", name_span: 5, light_visibility: "hidden", humidity_visibility: "hidden", co2_visibility: "hidden", openings_visibility: "hidden", locks_visibility: "hidden", switches_visibility: "hidden", covers_visibility: "hidden", batteries_visibility: "hidden", offline_visibility: "hidden", media_visibility: "hidden", presence_visibility: "hidden", power_visibility: "hidden", temp_display: "icon_text", temp_text_mode: "manual", temp_text: "Cosy" }) } ] },
   "dlg-confirm": { w: 480, open: "confirm", cards: [{ cfg: C({ power_confirm: true, power_entities: ["light.living_room", "switch.tv_socket"] }) }] },
+  "editor-low-performance": { editor: { cfg: C({low_performance_mode:true}), open: ["Appearance"], w: 520 } },
+  "card-low-performance": { w: 320, cards: [{ cfg: C({name:"Low performance",low_performance_mode:true,media_nowplaying:true,alarms:[{entity:"sensor.hum",trigger:"below",value:50,show:"card_text_icon",effect:"pulse",text:"Humidity alarm: {value}, check ventilation"}]}) }] },
   "editor-design": { editor: { cfg: { type: "custom:roompilot-card", area: "living" }, open: ["Appearance", "More spacing and sizes"], w: 520 } },
   flow: { cards: [{ cfg: C({ media_nowplaying: true }) }] },
   /* Editor (vereinfachte Darstellung) */
@@ -294,6 +335,7 @@ if (sc.editor) {
     el.hass = hass;
     window.__cards.push(el);
   });
+  if (sc.submenu) window.__cards[0]._openSubmenu(sc.submenu);
   if (sc.open) {
     const card = window.__cards[0];
     const t = (sc.open === "power" || sc.open === "confirm") ? card._els.power.el : card._els[sc.open].el;
