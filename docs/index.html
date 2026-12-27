@@ -1290,7 +1290,7 @@ icon_hold_action:
 <p>For animation settings on slower devices, see <a href="#low-performance-mode">Low Performance Mode</a> and <a href="#performance">measured performance</a>.</p>
 <p>Adjust styling and dimensions.</p>
 <h3 id="appearance-and-sizing">Appearance and sizing</h3>
-<p>Set cell width, maximum columns, row height, icon and name size, padding, corner radius, gaps, grid alignment, light-bar opacity and fallback color. Pixel sizes are numerical; bar opacity ranges from 0 to 1. The Home Assistant theme supplies default colors and corner radius.</p>
+<p>Set cell width, maximum columns, row height, icon and name size, padding, corner radius, gaps, grid alignment, light-bar opacity and fallback color. Pixel sizes are numerical; bar opacity ranges from 0 to 1. The Home Assistant theme supplies default colors and corner radius. Since 1.0.1, the default row height is 32 px instead of 40 px for less vertical padding. Icon and text sizes remain unchanged. Set row_height explicitly in Design to keep a taller row or adjust the height to your preference. Existing explicit row_height values are respected.</p>
 <p><strong>Example YAML</strong> — replace the example entity and area IDs with your own.</p>
 <pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
 area: &quot;living&quot;
@@ -1298,7 +1298,7 @@ column_width: 44
 columns: 0
 padding: 10
 radius: 16
-row_height: 40
+row_height: 32
 icon_size: 22
 name_size: 15
 gap_x: 6
