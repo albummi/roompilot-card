@@ -17,7 +17,8 @@
   const IDS = ELS;
   // Standard-Reihenfolge unter der Kopfzeile (Icon, Name, Ein/Aus sind fest in Zeile 1)
   const FLOW = ["nowplaying", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "presence", "btn1", "btn2", "btn3", "btn4", "btn5", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5"];
-  const GROUPABLE = ["light", "temp", "humidity", "co2"];
+  const SENSOR_GROUPS = ["temp","humidity","co2"];
+  const GROUPABLE = ["light", ...SENSOR_GROUPS];
   const SINGLE = ["media"];
   const ownEntities = (c, id) => arr(SINGLE.includes(id) ? c[`${id}_entity`] : c[`${id}_entities`] ?? (GROUPABLE.includes(id) ? c[`${id}_entity`] : undefined));
   const LISTS = ["openings", "locks", "switches", "covers", "batteries", "offline", "vacuum"];
@@ -1229,6 +1230,7 @@
       const mode = c[`${id}_text_mode`] || "value";
       const W = WORDS.includes(id) ? [t(`word.${id}.on`), t(`word.${id}.off`)] : null;
       switch (mode) {
+        case "average":
         case "value":
           return value || "";
         case "battery":
@@ -1392,6 +1394,14 @@
         if(!needed(id))return;
         const states = this._list(id).map(e => S[e]).filter(Boolean);
         if (!this._show(id, states.length > 0)) return;
+        // Legacy value mode without a selected entity retains the historical average.
+        const chosen=c[id+"_text_mode"]==="value"?c[id+"_value_entity"]:null;
+        if(chosen){
+          const st=this._list(id).includes(chosen)?S[chosen]:undefined;
+          const {n,unit}=this._sensorValue(id,st);
+          this._set(id,icon,this._sensorText(id,n,unit),id==="co2"?OK:DIM,n);
+          return;
+        }
         const values = states.map(st => this._sensorValue(id, st)).filter(v => Number.isFinite(v.n));
         const unit = values[0]?.unit || "";
         // HA liefert üblicherweise einheitliche Einheiten; niemals ungleiche Einheiten mitteln.
@@ -1971,7 +1981,7 @@
   function itemDefaults(p, id) {
     const d = {};
     d[`${p}display`] = DEFMODE[id] ? "icon_text" : "icon";
-    d[`${p}text_mode`] = "value";
+    d[`${p}text_mode`] = SENSOR_GROUPS.includes(id) ? "average" : "value";
     d[`${p}visibility`] = DEFVIS[id] || "always";
     if (["openings", "locks", "switches", "covers"].includes(id)) d[`${p}sort`] = SORT_DEFAULT[id] || "manual";
     return d;
@@ -2002,15 +2012,30 @@
     ]);
 
   // Aussehen: Darstellung, Text (nur wenn Text gewählt ist), Breite
-  function lookSec(p, id, data) {
+  function sensorCandidates(h,c,id) {
+    const own=ownEntities(c,id);
+    if((c[id+"_source"]||(own.length?"manual":"auto"))==="manual")return [...new Set(own)];
+    const exc=new Set(arr(c[id+"_exclude"])), S=h?.states||{};
+    const all=h&&c.area?areaIds(h,c.area).filter(e=>!h.entities?.[e]?.entity_category):[];
+    const dc={temp:"temperature",humidity:"humidity",co2:"carbon_dioxide"}[id];
+    const main=all.filter(e=>domain(e)==="sensor"&&S[e]?.attributes?.device_class===dc&&!exc.has(e));
+    if(id!=="co2")main.push(...all.filter(e=>domain(e)==="climate"&&S[e]?.attributes?.[id==="temp"?"current_temperature":"current_humidity"]!=null&&!exc.has(e)));
+    return [...new Set([...main.slice(0,1),...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
+  }
+  function lookSec(p, id, data, hass) {
     const disp = data[`${p}display`] || (DEFMODE[id] ? "icon_text" : "icon");
-    const mode = data[`${p}text_mode`] || "value";
-    const modes = opt("mode", ["value", "title", "entity", "manual"]);
+    const sensor=SENSOR_GROUPS.includes(id);
+    const mode = data[`${p}text_mode`] || (sensor?"average":"value");
+    const modes = opt("mode", sensor?["average","value","title","entity","manual"]:["value","title","entity","manual"]);
     if (id === "vacuum") modes.push(...opt("mode", ["battery","fan"]));
     if (WORDS.includes(id)) modes.push(...opt("mode", ["count_of", "count_on", "count_off"]));
     const f = [{ name: `${p}display`, selector: dd(opt("disp", ["icon", "icon_text", "text", "text_plain", "icon_text_plain"])) }];
     if (disp !== "icon") {
       f.push({ name: `${p}text_mode`, selector: dd(modes) });
+      if(sensor&&mode==="value"){
+        const ids=sensorCandidates(hass,data,id);
+        f.push({name:`${p}value_entity`,selector:dd(ids.map(e=>({value:e,label:hass?.states?.[e]?.attributes?.friendly_name?`${hass.states[e].attributes.friendly_name} (${e})`:e})))});
+      }
       if (mode === "entity") f.push({ name: `${p}text_entity`, selector: ent() });
       if (mode === "manual") f.push({ name: `${p}text`, selector: { text: {} } });
     }
@@ -2022,16 +2047,16 @@
   const sortField = (id) => ({ name: `${id}_sort`, selector: dd(opt("sort", ["manual", "alpha", "state", "recent"])) });
 
   // Ein Element der Hauptliste: wichtige Felder, Aktionen, dann Aussehen
-  function elementSec(id, icon, main, data, simpleVis = false) {
+  function elementSec(id, icon, main, data, simpleVis = false, hass) {
     return sec(t(`el.${id}`), icon, [
       ...main,
       { name: `${id}_visibility`, selector: dd(simpleVis ? visSimple() : visAll()) },
       actionsSec(`${id}_`),
-      lookSec(`${id}_`, id, data),
+      lookSec(`${id}_`, id, data,hass),
     ]);
   }
 
-  function mainSchema(d) {
+  function mainSchema(d,hass) {
     const s = [];
     s.push(
       sec(
@@ -2068,9 +2093,9 @@
       ...(d.power_confirm_mode === "hold" ? [{ name: "power_confirm_seconds", selector: num0(1, 30) }] : []),
     ], d, true));
     s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { multi: true, doms: "light" }), d));
-    s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { multi: true, doms: ["sensor", "climate"] }), d, true));
-    s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { multi: true, doms: ["sensor", "climate"] }), d, true));
-    s.push(elementSec("co2", "mdi:molecule-co2", entityFields("co2", d, { multi: true, doms: "sensor" }), d, true));
+    s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { multi: true, doms: ["sensor", "climate"] }), d, true,hass));
+    s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { multi: true, doms: ["sensor", "climate"] }), d, true,hass));
+    s.push(elementSec("co2", "mdi:molecule-co2", entityFields("co2", d, { multi: true, doms: "sensor" }), d, true,hass));
     s.push(elementSec("openings", "mdi:window-open-variant", [...entityFields("openings", d, { multi: true, doms: "binary_sensor" }), sortField("openings")], d));
     s.push(elementSec("locks", "mdi:lock", [...entityFields("locks", d, { multi: true, doms: "lock" }), sortField("locks")], d));
     s.push(elementSec("switches", "mdi:toggle-switch", [...entityFields("switches", d, { multi: true, doms: "switch" }), sortField("switches")], d));
@@ -2234,12 +2259,13 @@
       const j = JSON.stringify(c || {});
       if (this._built && j === this._json) return;
       this._cfg = { ...(c || {}) };
+      for(const id of SENSOR_GROUPS)if(this._cfg[id+"_text_mode"]==="value"&&!this._cfg[id+"_value_entity"])delete this._cfg[id+"_text_mode"];
       this._json = j;
       if (!this._built) this._build();
       else this._refreshAll();
     }
     set hass(h) {
-      const old = LANG;
+      const old = LANG,oldHass=this._hass;
       this._hass = h;
       setLang(h && h.language);
       if (this._built && LANG !== old) {
@@ -2247,6 +2273,7 @@
         return;
       }
       [...(this._mainForms||[]), this._design, ...this._itemForms].forEach((f) => f && (f.hass = h));
+      if(this._built&&(oldHass?.entities!==h?.entities||oldHass?.devices!==h?.devices))this._mainForms.forEach(f=>f._refresh());
     }
 
     _emit() {
@@ -2367,7 +2394,19 @@
     }
 
     _mainForm(schema,body){
-      const f=this._mkForm({schema,kind:"main",defaults:mainDefaults(),get:()=>this._cfg,set:n=>this._cfg=n,sig:mainSig,overlay:legacyOverlay});
+      const f=this._mkForm({schema,kind:"main",defaults:mainDefaults(),get:()=>this._cfg,set:n=>{
+        for(const id of SENSOR_GROUPS){
+          const key=id+"_value_entity", mode=id+"_text_mode";
+          if(n[mode]==="value"){
+            const ids=sensorCandidates(this._hass,n,id);
+            if(!ids.includes(n[key])){
+              if(ids.length)n[key]=ids[0];else delete n[key];
+            }
+          }else delete n[key];
+        }
+        this._cfg=n;
+        for(const peer of this._mainForms)if(peer!==f)peer._refresh();
+      },sig:d=>JSON.stringify(schema(d)),overlay:legacyOverlay});
       this._mainForms.push(f);body.appendChild(f);return f;
     }
     _elementSubmenu(body,id){
@@ -2383,7 +2422,7 @@
     }
     _refreshMainSubmenus(){Object.keys(this._submenuBodies).forEach(id=>this._refreshElementSubmenu(id));}
     _buildMainPanels(){
-      const getSchema=d=>mainSchema(d);
+      const getSchema=d=>mainSchema(d,this._hass);
       const initial=getSchema({...legacyOverlay(this._cfg),...this._cfg});
       const general=this._panel(t("sec.general"),"mdi:cog-outline");
       general.el.expanded=true;

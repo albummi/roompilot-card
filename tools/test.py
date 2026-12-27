@@ -253,6 +253,34 @@ def run_browser():
         check("Automatic include, power and exclude", g["included"] == g["power"] and "light.second" in g["power"] and g["hidden"], str(g))
 
 
+        section("Sensor display average or selected entity")
+        sensor_mode=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass;
+          const mk=(id,state,unit,dc)=>({entity_id:id,state,attributes:{friendly_name:id,unit_of_measurement:unit,device_class:dc}});
+          const S={...h.states,'sensor.t2':mk('sensor.t2','19.5','°C','temperature'),'sensor.h2':mk('sensor.h2','54','%','humidity'),'sensor.c2':mk('sensor.c2','1800','ppm','carbon_dioxide')};
+          const cfg={type:'custom:roompilot-card',area:'living',temp_entities:['sensor.temp','sensor.t2'],humidity_entities:['sensor.hum','sensor.h2'],co2_entities:['sensor.co2','sensor.c2']};
+          const set=x=>{c.setConfig({...cfg,...x});c.hass={...h,states:S};};
+          const vals=()=>['temp','humidity','co2'].map(id=>c._els[id].t.textContent);
+          set({});const avg=vals();
+          set({temp_text_mode:'value'});const legacy=vals()[0];
+          const sel={temp_text_mode:'value',temp_value_entity:'sensor.t2',humidity_text_mode:'value',humidity_value_entity:'sensor.h2',co2_text_mode:'value',co2_value_entity:'sensor.c2'};
+          set(sel);const single=vals(),color=c._els.co2.el.style.getPropertyValue('--c');
+          const group=c._actionFor('temp','tap').kind;
+          S['sensor.t2']={...S['sensor.t2'],state:'unavailable'};c.hass={...h,states:S};const missing=vals()[0];
+          set({temp_entities:['sensor.temp']});const one=vals()[0];
+          const ed=document.createElement('roompilot-card-editor');ed.hass={...h,states:S};ed.setConfig(cfg);document.body.append(ed);
+          const forms=()=>[...ed._elementPanels.temp.body.querySelectorAll('ha-form')];const appearance=forms().find(f=>f.schema[0]?.title==='Appearance'),entities=forms()[0];
+          const change=(f,x)=>f.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...f.data,...x}}}));
+          const def=appearance.data.temp_text_mode;change(appearance,{temp_text_mode:'value'});
+          const field=appearance.schema[0].schema.find(f=>f.name==='temp_value_entity');
+          const opts=field.selector.select.options.map(x=>x.value);
+          change(appearance,{temp_value_entity:'sensor.t2'});const saved=ed._cfg.temp_value_entity;
+          change(entities,{temp_entities:['sensor.temp']});const refreshed=appearance.schema[0].schema.find(f=>f.name==='temp_value_entity').selector.select.options.map(x=>x.value),fallback=ed._cfg.temp_value_entity;
+          change(appearance,{temp_text_mode:'average'});const cleared=!ed._cfg.temp_value_entity;
+          ed.remove();return {avg,legacy,single,color,group,missing,one,def,opts,saved,refreshed,fallback,cleared};}""")
+        check("Average remains default and legacy value mode is compatible",sensor_mode["avg"]==["20.5°C","50%","1310 ppm"] and sensor_mode["legacy"]=="20.5°C" and sensor_mode["one"]=="21.5°C",str(sensor_mode))
+        check("Selected sensor uses formatted reading, warning color, missing state and keeps group tap",sensor_mode["single"]==["19.5°C","54%","1800 ppm"] and "error-color" in sensor_mode["color"] and sensor_mode["group"]=="temp" and sensor_mode["missing"]=="–",str(sensor_mode))
+        check("Editor offers only selected entities, refreshes after edits and resets average",sensor_mode["def"]=="average" and sensor_mode["opts"]==["sensor.temp","sensor.t2"] and sensor_mode["saved"]=="sensor.t2" and sensor_mode["refreshed"]==["sensor.temp"] and sensor_mode["fallback"]=="sensor.temp" and sensor_mode["cleared"],str(sensor_mode))
+
         section("Optional light color and temperature controls")
         colors=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass,calls=[];
           const mk=(id,modes,attrs={},state='on')=>({entity_id:id,state,attributes:{friendly_name:id,supported_color_modes:modes,brightness:128,...attrs}});

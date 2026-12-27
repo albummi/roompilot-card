@@ -249,5 +249,10 @@
   "h.light_color_control": "Mostra i controlli supportati di colore e temperatura colore. Disattivato per impostazione predefinita.",
   "rt.light_color": "Colore",
   "rt.light_kelvin": "Temperatura colore",
-  "ed.alarmtext_submenu": "Sottomenu testo allarme"
+  "ed.alarmtext_submenu": "Sottomenu testo allarme",
+  "mode.average": "Media",
+  "s.value_entity": "Entità per valore / stato",
+  "h.temp_value_entity": "Mostra il valore di una delle entità selezionate.",
+  "h.humidity_value_entity": "Mostra il valore di una delle entità selezionate.",
+  "h.co2_value_entity": "Mostra il valore di una delle entità selezionate."
 }

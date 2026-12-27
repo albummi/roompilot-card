@@ -249,5 +249,10 @@
   "h.light_color_control": "Muestra los controles compatibles de color y temperatura de color. Desactivado por defecto.",
   "rt.light_color": "Color",
   "rt.light_kelvin": "Temperatura de color",
-  "ed.alarmtext_submenu": "Submenú del texto de alarma"
+  "ed.alarmtext_submenu": "Submenú del texto de alarma",
+  "mode.average": "Promedio",
+  "s.value_entity": "Entidad para valor / estado",
+  "h.temp_value_entity": "Muestra el valor de una de las entidades seleccionadas.",
+  "h.humidity_value_entity": "Muestra el valor de una de las entidades seleccionadas.",
+  "h.co2_value_entity": "Muestra el valor de una de las entidades seleccionadas."
 }

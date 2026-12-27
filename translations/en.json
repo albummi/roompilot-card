@@ -249,5 +249,10 @@
   "h.light_color_control": "Show supported color and color temperature controls in the light dialog. Default: off.",
   "rt.light_color": "Color",
   "rt.light_kelvin": "Color temperature",
-  "ed.alarmtext_submenu": "Alarm text submenu"
+  "ed.alarmtext_submenu": "Alarm text submenu",
+  "mode.average": "Average",
+  "s.value_entity": "Entity for value / status",
+  "h.temp_value_entity": "Displays the reading of one of the selected sensor entities.",
+  "h.humidity_value_entity": "Displays the reading of one of the selected sensor entities.",
+  "h.co2_value_entity": "Displays the reading of one of the selected sensor entities."
 }

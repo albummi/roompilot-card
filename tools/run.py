@@ -26,6 +26,8 @@ SHOTS = {
     "card-submenus.png": ("card-submenus","dark","stage"),
     "editor-submenus.png": ("editor-submenus","dark","stage"),
     "editor-vacuum.png": ("editor-vacuum","dark","panel:Vacuum"),
+    "editor-sensor-value.png": ("editor-sensor-value","dark","panel:Temperature"),
+    "card-sensor-value.png": ("card-sensor-value","dark","stage"),
     "dialog-light-colors.png": ("dlg-light-colors","dark","dialog"),
     "editor-light-colors.png": ("editor-light-colors","dark","panel:Light"),
     "dialog-light-group.png": ("dlg-light-group", "dark", "dialog"),
