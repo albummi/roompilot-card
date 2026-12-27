@@ -28,6 +28,8 @@ SHOTS = {
     "editor-vacuum.png": ("editor-vacuum","dark","panel:Vacuum"),
     "editor-average-groups.png": ("editor-average-groups","dark","panel:Covers"),
     "card-average-groups.png": ("card-average-groups","dark","stage"),
+    "card-compact-submenu.png": ("compact-submenu","dark","stage"),
+    "editor-auto-value.png": ("editor-auto-value","dark","panel:Temperature"),
     "editor-sensor-value.png": ("editor-sensor-value","dark","panel:Temperature"),
     "card-sensor-value.png": ("card-sensor-value","dark","stage"),
     "dialog-light-colors.png": ("dlg-light-colors","dark","dialog"),

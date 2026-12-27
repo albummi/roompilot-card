@@ -300,6 +300,48 @@ def run_browser():
         check("Light mean, cover position, numeric batteries, vacuum battery and compatible button values",extra_avg["avg"]==["40%","50%","50%","50%","20 W"] and extra_avg["updated"]=="30 W",str(extra_avg))
         check("Individual numeric display and average choices exclude binary group",extra_avg["individual"][:3]==["20%","80%","20%"] and all("average" in x for x in extra_avg["options"][:4]) and "average" not in extra_avg["options"][4] and extra_avg["custom"],str(extra_avg))
 
+        section("Compact chip sizing and submenu arrow spacing")
+        compact=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const base={type:'custom:roompilot-card',area:'living',name:'Kitchen',temp_display:'icon_text',humidity_display:'icon_text',light_display:'icon_text',buttons:[{icon:'mdi:gesture-tap',entity:'sensor.temp',display:'icon_text',text_mode:'manual',text:'Dreamview'}]};
+          const set=async(extra,w)=>{document.getElementById('stage').style.setProperty('--stage-w',w+'px');c.setConfig({...base,...extra});c.hass=h;await frame();};
+          const result=[];
+          for(const w of [320,580]){
+            await set({},w);const temp=c._els.temp.el,normal={width:temp.getBoundingClientRect().width,span:temp.style.gridColumn,align:getComputedStyle(temp).justifyContent};
+            const rect=el=>el.getBoundingClientRect();
+            const btn=c._els.btn1.el;const padding=rect(btn.querySelector('ha-icon')).left-rect(btn).left;
+            await set({temp_submenu:[{entity:'sensor.hum'}]},w);
+            const el=c._els.temp.el,arrow=el.querySelector('.rsc-sub-arrow'),txt=el.querySelector('.t');
+            const pre=rect(el).width,span=el.style.gridColumn,aw=rect(arrow).width,gap=rect(arrow).left-rect(txt).right;
+            const cols=c._grid.style.gridTemplateColumns;arrow.click();await frame();
+            const stable=cols===c._grid.style.gridTemplateColumns&&Math.abs(rect(el).width-pre)<1;
+            const opened=!!c.shadowRoot.querySelector('.rsc-inline-menu');arrow.click();
+            result.push({w,normal,span,aw,gap,padding,stable,opened,pre});
+          }
+          return result;}""")
+        check("Text chips align left, submenu does not add a grid column or oversized gap",all(r["normal"]["align"]=="flex-start" and r["span"]==r["normal"]["span"] and 23<=r["aw"]<=25 and r["gap"]<=5 and r["padding"]<=10 and r["pre"]<=r["normal"]["width"]+35 for r in compact),str(compact))
+        check("Opening submenu preserves grid column widths",all(r["stable"] and r["opened"] for r in compact),str(compact))
+
+        section("Automatic display sources including delayed HA registry")
+        automatic=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const outside='sensor.outside',second='sensor.second_auto_temp',S={...h.states,[second]:{entity_id:second,state:'25',attributes:{device_class:'temperature',unit_of_measurement:'°C',friendly_name:'Second room sensor'}}};
+          const E={...h.entities,[second]:{area_id:'living'},[outside]:{area_id:'other'}};
+          const hh={...h,states:S,entities:E};
+          const cfg={type:'custom:roompilot-card',area:'living',temp_source:'auto',temp_text_mode:'value',temp_value_entity:second};
+          c.setConfig(cfg);c.hass=hh;const value=c._els.temp.t.textContent,meanGroup=c._list('temp').slice(),watch=c._watch.includes(second);
+          const editor=document.createElement('roompilot-card-editor');editor.setConfig(cfg);document.body.append(editor);
+          const field=()=>[...editor._elementPanels.temp.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance').schema[0].schema.find(f=>f.name==='temp_value_entity');
+          const opts=()=>field().selector.select.options.map(o=>o.value);
+          editor.hass=hh;const late=opts();editor.remove();
+          const ed=document.createElement('roompilot-card-editor');ed.setConfig(cfg);document.body.append(ed);
+          let calls=0;
+          ed.hass={...hh,entities:{},devices:{},callWS:async msg=>{calls++;return msg.type==='config/entity_registry/list_for_display'?{entities:Object.entries(E).map(([ei,r])=>({ei,ai:r.area_id,di:r.device_id,ec:r.entity_category?1:undefined})),entity_categories:{1:'diagnostic'}}:[];}};
+          await new Promise(r=>setTimeout(r,25));
+          const f=[...ed._elementPanels.temp.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance'),fallback=f.schema[0].schema.find(f=>f.name==='temp_value_entity').selector.select.options.map(o=>o.value);
+          ed.remove();return {value,meanGroup,watch,late,fallback,calls,second,outside};}""")
+        check("Auto source dropdown shows detected entities; selected reading independent of average group",automatic["value"]=="25°C" and automatic["watch"] and automatic["second"] in automatic["late"] and automatic["outside"] not in automatic["late"] and automatic["second"] not in automatic["meanGroup"],str(automatic))
+        check("Editor loads registry when missing and refreshes automatic source choices",automatic["second"] in automatic["fallback"] and automatic["outside"] not in automatic["fallback"] and automatic["calls"]==2,str(automatic))
+
         section("Optional light color and temperature controls")
         colors=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass,calls=[];
           const mk=(id,modes,attrs={},state='on')=>({entity_id:id,state,attributes:{friendly_name:id,supported_color_modes:modes,brightness:128,...attrs}});

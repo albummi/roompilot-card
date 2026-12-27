@@ -164,9 +164,9 @@
     let idx = cached?.devices === h.devices ? cached?.idx : undefined;
     if (!idx) {
       idx = new Map();
-      Object.keys(h.states).forEach((id) => {
+      Object.keys(h.entities).forEach((id) => {
         const reg = h.entities[id];
-        if (!reg || reg.hidden) return;
+        if (!reg || reg.hidden || reg.hidden_by || reg.disabled_by) return;
         const a = reg.area_id || (reg.device_id && h.devices?.[reg.device_id]?.area_id);
         if (!a) return;
         if (!idx.has(a)) idx.set(a, []);
@@ -174,7 +174,7 @@
       });
       AREA_IDX.set(h.entities, {devices:h.devices,idx});
     }
-    return idx.get(area) || [];
+    return (idx.get(area) || []).filter(id=>h.states?.[id]);
   }
 
   const CSS = `
@@ -189,13 +189,16 @@
     @keyframes rsc-pulse{0%,100%{opacity:1}50%{opacity:.25}}
     .grid{position:relative;display:grid;grid-auto-flow:row;gap:var(--gapy) var(--gapx);padding:var(--pad);
       align-items:stretch;justify-items:stretch;pointer-events:none}
-    .cell{contain:layout;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;
+    .cell{contain:layout;pointer-events:auto;display:flex;align-items:center;justify-content:flex-start;gap:4px;max-width:100%;
       box-sizing:border-box;overflow:hidden;height:var(--rowh);min-width:0;padding:0 8px;
       border-radius:999px;cursor:pointer;
       background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
     .cell ha-icon{--mdc-icon-size:var(--isize);color:var(--c,var(--secondary-text-color));flex:none;display:flex}
     .cell .t{font-size:12px;font-weight:500;color:var(--primary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     .cell .t:empty{display:none}
+    .cell:not(.name):not(.power):not(.wide):not(.big):not(.fixed-span){justify-self:start;width:max-content;max-width:100%;min-width:min(100%,var(--rowh))}
+    .cell:not(.name):not(.power):not(.wide):not(:has(.t:not(:empty))){justify-content:center}
+    .cell.textonly:not(.name):not(.power):not(.wide){justify-content:flex-start}
     .cell.textonly ha-icon{display:none}
     .cell.pulse ha-icon{animation:rsc-pulse 1.2s ease-in-out infinite}
     .cell.icon{padding:0}
@@ -203,10 +206,12 @@
     .cell.name ha-icon{display:none}
     .cell.name .t{font-size:var(--nsize);font-weight:600;overflow:hidden;text-overflow:ellipsis}
     .cell.hidden{display:none}
-    .cell.has-submenu{padding-right:2px;gap:2px}
-    .rsc-sub-arrow{flex:0 0 40px;min-width:0;height:100%;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);font-size:23px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0}
-    .cell.has-submenu .t{flex:1;min-width:0}
-    .cell.has-submenu.name{justify-self:stretch}
+    .cell.has-submenu{padding-right:3px;gap:4px}
+    .cell.has-submenu:not(.power):not(.wide):not(.name){padding-left:6px;justify-content:flex-start}
+    .rsc-sub-arrow{flex:0 0 24px;min-width:24px;height:100%;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);font-size:16px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0}
+    .cell.has-submenu .t{flex:0 1 auto;min-width:0}
+    .cell.has-submenu.name{justify-self:start;width:max-content;max-width:100%}
+    .rsc-sub-arrow svg{display:block;width:16px;height:16px}
     .cell.has-submenu.power{gap:2px}
     .cell.has-submenu .rsc-sub-arrow span{transition:transform .18s ease}
     .cell.has-submenu .rsc-sub-arrow[aria-expanded=true] span{transform:rotate(180deg)}
@@ -555,7 +560,7 @@
       button.setAttribute("aria-label", t("rt.submenu"));
       button.setAttribute("aria-controls", "rsc-inline-"+id);
       button.setAttribute("aria-expanded", "false");
-      button.innerHTML = `<span aria-hidden="true">⌄</span>`;
+      button.innerHTML = `<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>`;
       for (const ev of ["pointerdown", "pointerup", "pointercancel", "dblclick"]) button.addEventListener(ev, e => e.stopPropagation());
       button.addEventListener("click", e => { e.stopPropagation(); this._openSubmenu(id); });
       el.appendChild(button);
@@ -573,7 +578,7 @@
         s = Math.min(2, cols);
         rs = 2;
       }
-      if (this._submenu(id).length && !["nowplaying","alarmtext"].includes(id)) s = Math.min(cols, Math.max(2, s + 1));
+      if (this._submenu(id).length && !["nowplaying","alarmtext"].includes(id)) s = Math.min(cols, id==="power" ? Math.max(2,s+1) : Math.max(2,s));
       return { s, rs };
     }
 
@@ -583,7 +588,7 @@
 
     _nameColumns(name, max, stretch) {
       if (max < 1) return 0;
-      if (this._nameMode() === "fixed") return clamp(Math.round(num(this._cfg.name_span, 3)) + (this._submenu("name").length ? 1 : 0), 1, max);
+      if (this._nameMode() === "fixed") return clamp(Math.round(num(this._cfg.name_span, 3)), 1, max);
       if (!this._nameCanvas) this._nameCanvas = document.createElement("canvas").getContext("2d");
       if (!this._nameFont) {
         const st = getComputedStyle(this._els.name.t);
@@ -593,7 +598,7 @@
       const gap = num(this._cfg.gap_x, num(this._cfg.gap, 6));
       const available = Math.max(1, (this._w || 0) - 2 * this._pad() - (this._cols - 1) * gap);
       const width = this._w > 0 && (stretch || this._colw() <= 0) ? available / this._cols : Math.max(1, this._colw() || 44);
-      return clamp(Math.ceil((this._nameCanvas.measureText(name).width + 8 + gap + (this._submenu("name").length ? 40 : 0)) / (width + gap)), 1, max);
+      return clamp(Math.ceil((this._nameCanvas.measureText(name).width + 8 + gap + (this._submenu("name").length ? 28 : 0)) / (width + gap)), 1, max);
     }
 
     _layout() {
@@ -732,10 +737,10 @@
           boundary = next;
         } while (true);
         subRow = boundary + 1;
-        usedC = cols;
+        // Opening a menu must not stretch or resize the existing chip columns.
         this._subPanel.style.gridRow = String(subRow);
         const mid = ownerPos.c + (ownerPos.s-1)/2;
-        this._subPanel.dataset.align = mid > cols*2/3 ? "end" : mid < cols/3 ? "start" : "center";
+        this._subPanel.dataset.align = mid > usedC*2/3 ? "end" : mid < usedC/3 ? "start" : "center";
       }
       vis.forEach((id) => {
         const p = pos[id];
@@ -744,6 +749,7 @@
         el.style.gridColumn = `${p.c} / span ${p.s}`;
         el.style.gridRow = `${rm[p.r] + (subRow && rm[p.r] >= subRow ? 1 : 0)} / span ${p.rs}`;
         el.classList.toggle("big", p.rs > 1);
+        el.classList.toggle("fixed-span", this._cfg[id+"_span"]!=null && this._cfg[id+"_span"]!=="");
       });
       const colw = this._colw();
       const g = this._grid;
@@ -885,7 +891,7 @@
         for(const entity of ids)add(entity,"offline");
       for(const id of IDS){
         const group=id==="icon"||id==="name"?"light":id==="nowplaying"?"media":id.startsWith("alarm")?"alarms":id;
-        for(const suffix of ["entity","text_entity"])add(c[id+"_"+suffix],group);
+        for(const suffix of ["entity","text_entity","value_entity"])add(c[id+"_"+suffix],group);
         if(/^btn\d$/.test(id)&&c[id+"_text_mode"]==="average")for(const e of arr(c[id+"_average_entities"]))add(e,group);
         for(const item of this._submenu(id))add(item.entity,"sub:"+id);
       }
@@ -1044,11 +1050,18 @@
       if(kind==="vacuum")return {n:num(a.battery_level,NaN),unit:"%"};
       return {n:num(st.state,NaN),unit:a.unit_of_measurement||""};
     }
+    _selectedValueState(kind,id) {
+      if(!id)return undefined;
+      if(this._list(kind).includes(id))return this._hass.states[id];
+      const c=this._cfg,own=ownEntities(c,kind);
+      if((c[kind+"_source"]||(own.length?"manual":"auto"))!=="auto"||arr(c[kind+"_exclude"]).includes(id))return undefined;
+      return arr(this._disc[kind]).includes(id)?this._hass.states[id]:undefined;
+    }
     _displayNumeric(kind,info) {
       const c=this._cfg,mode=c[kind+"_text_mode"],ids=this._list(kind);
       if(mode==="average")info.averageText=this._averageReading(ids,st=>this._numericReading(kind,st));
       if(mode==="value"&&c[kind+"_value_entity"]){
-        const id=c[kind+"_value_entity"],st=ids.includes(id)?this._hass.states[id]:null;
+        const id=c[kind+"_value_entity"],st=this._selectedValueState(kind,id);
         if(!st||BAD.includes(st.state))info.selectedText="–";
         else if(kind==="vacuum"||domain(id)==="binary_sensor")info.selectedText=this._fmt(st);
         else{const v=this._numericReading(kind,st);info.selectedText=Number.isFinite(v.n)?this._sensorText("humidity",v.n,v.unit):this._fmt(st);}
@@ -1417,7 +1430,7 @@
       if (this._show("light", lights.total > 0, lon)) {
         const chosen=c.light_text_mode==="value"?c.light_value_entity:null;
         if(chosen){
-          const st=this._list("light").includes(chosen)?S[chosen]:null;
+          const st=this._selectedValueState("light",chosen);
           lights.selectedText=!st||BAD.includes(st.state)?"–":st.state==="on"?this._dimmable(st)?this._lightInfo([chosen]).brightness+"%":this._fmt(st):t("rt.off");
         }
         // Keep the existing on-light mean and background bar independent of display choice.
@@ -1441,7 +1454,7 @@
         // Legacy value mode without a selected entity retains the historical average.
         const chosen=c[id+"_text_mode"]==="value"?c[id+"_value_entity"]:null;
         if(chosen){
-          const st=this._list(id).includes(chosen)?S[chosen]:undefined;
+          const st=this._selectedValueState(id,chosen);
           const {n,unit}=this._sensorValue(id,st);
           this._set(id,icon,this._sensorText(id,n,unit),id==="co2"?OK:DIM,n);
           return;
@@ -2071,14 +2084,14 @@
       let base=all.filter(e=>!exc.has(e)&&(id==="batteries"?["sensor","binary_sensor"].includes(domain(e))&&S[e]?.attributes?.device_class==="battery":domain(e)===(id==="covers"?"cover":id)));
       if(id==="light"){
         base.sort((a,b)=>(S[b]?.attributes?.entity_id?.length||0)-(S[a]?.attributes?.entity_id?.length||0));
-        const group=base.find(e=>Array.isArray(S[e]?.attributes?.entity_id));if(group)base=[group];
+        // Keep all eligible area lights available as individual display choices.
       }
       if(id==="batteries")base=(h&&c.area?areaIds(h,c.area):[]).filter(e=>!exc.has(e)&&["sensor","binary_sensor"].includes(domain(e))&&S[e]?.attributes?.device_class==="battery");
       return [...new Set([...base,...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
     }
     const main=all.filter(e=>domain(e)==="sensor"&&S[e]?.attributes?.device_class===dc&&!exc.has(e));
     if(id!=="co2")main.push(...all.filter(e=>domain(e)==="climate"&&S[e]?.attributes?.[id==="temp"?"current_temperature":"current_humidity"]!=null&&!exc.has(e)));
-    return [...new Set([...main.slice(0,1),...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
+    return [...new Set([...main,...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
   }
   function lookSec(p, id, data, hass) {
     const disp = data[`${p}display`] || (DEFMODE[id] ? "icon_text" : "icon");
@@ -2329,15 +2342,48 @@
     set hass(h) {
       const old = LANG,oldHass=this._hass;
       this._hass = h;
+      this._loadEditorRegistry(h);
       setLang(h && h.language);
       if (this._built && LANG !== old) {
         this._build(); // Sprache hat sich geändert: Editor neu aufbauen
         return;
       }
       [...(this._mainForms||[]), this._design, ...this._itemForms].forEach((f) => f && (f.hass = h));
-      if(this._built&&(oldHass?.entities!==h?.entities||oldHass?.devices!==h?.devices))this._mainForms.forEach(f=>f._refresh());
+      this._syncEditorChoices();
     }
 
+    _choiceHass(){
+      const h=this._hass;if(!h)return h;
+      return {...h,entities:Object.keys(h.entities||{}).length?h.entities:this._editorRegistry,devices:Object.keys(h.devices||{}).length?h.devices:this._editorDevices};
+    }
+    _loadEditorRegistry(h){
+      if(!h)return;
+      const conn=h.connection||h.callWS;
+      if(this._registryConn!==conn){this._registryConn=conn;this._editorRegistry=null;this._editorDevices=null;this._registryRequested=false;}
+      if(this._registryRequested||(!h.callWS&&!h.connection?.sendMessagePromise))return;
+      const needEntities=!Object.keys(h.entities||{}).length,needDevices=!Object.keys(h.devices||{}).length;
+      if(!needEntities&&!needDevices)return;
+      this._registryRequested=true;
+      const ws=msg=>h.callWS?h.callWS(msg):h.connection.sendMessagePromise(msg);
+      const safe=fn=>Promise.resolve().then(fn).catch(()=>null);
+      Promise.all([
+        needEntities?safe(()=>ws({type:"config/entity_registry/list_for_display"})):null,
+        needDevices?safe(()=>ws({type:"config/device_registry/list"})):null
+      ]).then(([reg,dev])=>{
+        if(this._registryConn!==conn)return;
+        if(reg?.entities)this._editorRegistry=Object.fromEntries(reg.entities.filter(e=>e.ei).map(e=>[e.ei,{area_id:e.ai,device_id:e.di,hidden:!!e.hb,entity_category:e.ec!=null?(reg.entity_categories?.[e.ec]||"diagnostic"):undefined}]));
+        if(Array.isArray(dev))this._editorDevices=Object.fromEntries(dev.map(d=>[d.id,d]));
+        this._syncEditorChoices();
+      });
+    }
+    _syncEditorChoices(){
+      if(!this._built||!this._cfg||!this._mainForms)return;
+      const h=this._choiceHass();
+      const key=JSON.stringify(AVG_GROUPS.filter(id=>this._cfg[id+"_text_mode"]==="value").map(id=>[id,sensorCandidates(h,this._cfg,id)]));
+      if(key===this._editorChoiceKey)return;
+      this._editorChoiceKey=key;
+      this._mainForms.forEach(f=>f._refresh());
+    }
     _emit() {
       this._cfg.type = this._cfg.type || "custom:roompilot-card";
       this._json = JSON.stringify(this._cfg);
@@ -2399,12 +2445,12 @@
         this._orderSoon();
       });
       f._refresh = () => {
-        f.data = { ...defaults, ...overlay(get()), ...get() };
         const ns = sig(view(get()));
         if (ns !== cur) {
           cur = ns;
           f.schema = schema(view(get()));
         }
+        f.data = { ...defaults, ...overlay(get()), ...get() };
       };
       return f;
     }
@@ -2460,7 +2506,7 @@
         for(const id of AVG_GROUPS){
           const key=id+"_value_entity", mode=id+"_text_mode";
           if(n[mode]==="value"){
-            const ids=sensorCandidates(this._hass,n,id);
+            const ids=sensorCandidates(this._choiceHass(),n,id);
             if(!ids.includes(n[key])){
               if(ids.length&&AVG_DEFAULT.includes(id))n[key]=ids[0];else delete n[key];
             }
@@ -2484,7 +2530,7 @@
     }
     _refreshMainSubmenus(){Object.keys(this._submenuBodies).forEach(id=>this._refreshElementSubmenu(id));}
     _buildMainPanels(){
-      const getSchema=d=>mainSchema(d,this._hass);
+      const getSchema=d=>mainSchema(d,this._choiceHass());
       const initial=getSchema({...legacyOverlay(this._cfg),...this._cfg});
       const general=this._panel(t("sec.general"),"mdi:cog-outline");
       general.el.expanded=true;

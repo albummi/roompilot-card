@@ -2,6 +2,9 @@
 
 ## 1.0.1
 
+- Fix oversized chips, centered text and excess submenu arrow spacing; keep chip widths stable when opening menus.
+- Populate automatic value/status source dropdowns from detected room entities, including late registry loading.
+
 - Add Average and selected source display choices to numerical elements and custom buttons.
 
 - Move submenu setup into the owning element, between Actions and Appearance.
