@@ -258,5 +258,13 @@
   "mode.average_battery": "Nivel medio de batería",
   "mode.group_summary": "Resumen del grupo",
   "s.average_entities": "Entidades para el promedio",
-  "rt.light_saturation": "Saturación"
+  "rt.light_saturation": "Saturación",
+  "f.light_show_brightness": "Mostrar brillo",
+  "h.light_show_brightness": "Activado por defecto. Muestra el control de brillo si es compatible.",
+  "f.light_show_color": "Mostrar color",
+  "h.light_show_color": "Desactivado por defecto. Muestra el control de tono si es compatible.",
+  "f.light_show_saturation": "Mostrar saturación",
+  "h.light_show_saturation": "Desactivado por defecto. Muestra el control de saturación si es compatible.",
+  "f.light_show_color_temperature": "Mostrar temperatura de color",
+  "h.light_show_color_temperature": "Desactivado por defecto. Muestra el control de blanco cálido a frío si es compatible."
 }

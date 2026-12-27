@@ -86,6 +86,13 @@
     const f = (n) => 1 - s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
     return [Math.round(255 * f(5)), Math.round(255 * f(3)), Math.round(255 * f(1))];
   }
+  const LIGHT_CONTROLS={light_show_brightness:true,light_show_color:false,light_show_saturation:false,light_show_color_temperature:false};
+  function lightControls(c) {
+    const result={...LIGHT_CONTROLS};
+    if(c.light_color_control===true)for(const k of Object.keys(result))if(k!=="light_show_brightness")result[k]=true;
+    for(const k of Object.keys(result))if(typeof c[k]==="boolean")result[k]=c[k];
+    return result;
+  }
   function rgb2hs(rgb) {
     const [r,g,b]=rgb.map(v=>clamp(num(v,255),0,255)/255);
     const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
@@ -912,7 +919,7 @@
         if (id === "power") return { action: "__power" };
         if (LISTS.includes(id)) return { action: "__dlg", kind: id };
         const group = ["bar", "icon"].includes(id) ? "light" : id;
-        if (GROUPABLE.includes(group) && (this._list(group).length > 1 || (group==="light" && this._cfg.light_color_control===true && this._list(group).length===1))) return { action: "__dlg", kind: group };
+        if (GROUPABLE.includes(group) && (this._list(group).length > 1 || (group==="light" && this._list(group).length===1))) return { action: "__dlg", kind: group };
         return ent ? { action: "more-info", entity: ent } : null;
       }
       if (kind === "double_tap" && id === "light" && ent) return { action: "__light_toggle" };
@@ -1008,11 +1015,13 @@
       return {rgb:rgb.length>0,hue,saturation,kelvin};
     }
     _setLightColor(id,kind,value) {
-      if(this._cfg.light_color_control!==true||this._dlg?.kind!=="light")return;
+      if(this._dlg?.kind!=="light")return;
+      const controls=lightControls(this._cfg), key={hue:"light_show_color",saturation:"light_show_saturation",kelvin:"light_show_color_temperature"}[kind];
+      if(!key||!controls[key])return;
       const ids=(id?[id]:this._list("light")).filter(e=>this._list("light").includes(e));
-      const compatible=ids.filter(e=>!!this._lightColorCaps(this._hass.states[e])[kind]);
+      const compatible=ids.filter(e=>!!this._lightColorCaps(this._hass.states[e])[kind==="kelvin"?"kelvin":"rgb"]);
       if(!compatible.length)return;
-      if(kind==="rgb"&&Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)){
+      if((kind==="hue"||kind==="saturation")&&Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)){
         const rgb_color=hs2rgb(clamp(value[0],0,359),clamp(value[1],0,100));
         this._hass.callService("light","turn_on",{entity_id:compatible,rgb_color});
       }else if(kind==="kelvin"&&Number.isFinite(Number(value))){
@@ -1837,11 +1846,17 @@
         return `<div class="rsc-vac-row"><div class="rsc-r">${ic}<div class="rsc-n" data-more="${id}">${esc(it.name)}<div class="rsc-s">${esc(it.value)}${it.battery == null ? "" : " · "+esc(t("vac.battery"))+" "+Math.round(it.battery)+"%"}</div></div></div><div class="rsc-vac-controls">${buttons}</div>${fan}</div>`;
       } else if (kind === "light") {
         right = `<button class="rsc-b${it.active ? " on" : ""}" data-light-toggle="${id}" ${it.unavailable ? "disabled" : ""}>${esc(it.unavailable ? t("rt.unavailable") : it.active ? t("rt.on") : t("rt.off"))}</button>`;
-        if (it.dimmable && !it.unavailable) sub = `<label class="rsc-dim"><span>${esc(t("rt.brightness"))}</span><input type="range" min="1" max="100" value="${Math.max(1,it.brightness)}" data-light-level="${id}" aria-label="${esc(t("rt.brightness"))}"><span>${it.brightness}%</span></label>`;
-        if(this._cfg.light_color_control===true&&!it.unavailable){
+        const controls=lightControls(this._cfg);
+        if (controls.light_show_brightness && it.dimmable && !it.unavailable) sub = `<label class="rsc-dim"><span>${esc(t("rt.brightness"))}</span><input type="range" min="1" max="100" value="${Math.max(1,it.brightness)}" data-light-level="${id}" aria-label="${esc(t("rt.brightness"))}"><span>${it.brightness}%</span></label>`;
+        if((controls.light_show_color||controls.light_show_saturation||controls.light_show_color_temperature)&&!it.unavailable){
           const caps=this._lightColorRows(it.all?this._list("light"):[it.id]);
-          if(caps.rgb)sub+=`<div class="rsc-color" style="--rsc-hue:${caps.hue};--rsc-sat:${caps.saturation}%"><label class="rsc-dim"><span>${esc(t("rt.light_color"))}</span><input type="range" min="0" max="359" step="1" value="${caps.hue}" data-light-color="${id}" aria-label="${esc(t("rt.light_color"))}"><span>${caps.hue}°</span></label><label class="rsc-dim"><span>${esc(t("rt.light_saturation"))}</span><input type="range" min="0" max="100" step="1" value="${caps.saturation}" data-light-saturation="${id}" aria-label="${esc(t("rt.light_saturation"))}"><span>${caps.saturation}%</span></label></div>`;
-          if(caps.kelvin){const k=caps.kelvin;sub+=`<label class="rsc-dim rsc-color-temp"><span>${esc(t("rt.light_kelvin"))}</span><input type="range" min="${k.min}" max="${k.max}" step="1" value="${k.value}" data-light-kelvin="${id}" aria-label="${esc(t("rt.light_kelvin"))}"><span>${k.value} K</span></label>`;}
+          if(caps.rgb&&(controls.light_show_color||controls.light_show_saturation)){
+            sub+=`<div class="rsc-color" data-hue="${caps.hue}" data-saturation="${caps.saturation}" style="--rsc-hue:${caps.hue};--rsc-sat:${caps.saturation}%">`;
+            if(controls.light_show_color)sub+=`<label class="rsc-dim"><span>${esc(t("rt.light_color"))}</span><input type="range" min="0" max="359" step="1" value="${caps.hue}" data-light-color="${id}" aria-label="${esc(t("rt.light_color"))}"><span>${caps.hue}°</span></label>`;
+            if(controls.light_show_saturation)sub+=`<label class="rsc-dim"><span>${esc(t("rt.light_saturation"))}</span><input type="range" min="0" max="100" step="1" value="${caps.saturation}" data-light-saturation="${id}" aria-label="${esc(t("rt.light_saturation"))}"><span>${caps.saturation}%</span></label>`;
+            sub+="</div>";
+          }
+          if(controls.light_show_color_temperature&&caps.kelvin){const k=caps.kelvin;sub+=`<label class="rsc-dim rsc-color-temp"><span>${esc(t("rt.light_kelvin"))}</span><input type="range" min="${k.min}" max="${k.max}" step="1" value="${k.value}" data-light-kelvin="${id}" aria-label="${esc(t("rt.light_kelvin"))}"><span>${k.value} K</span></label>`;}
         }
       } else if (GROUPABLE.includes(kind)) right = `<div class="rsc-s">${esc(it.value)}</div>`;
       else if (kind === "openings") right = `<div class="rsc-s">${it.active ? t("rt.open") : t("rt.closed")}</div>`;
@@ -1930,12 +1945,16 @@
         const previewColor = (input, selectHue=false) => {
           const row=input.closest(".rsc-color");
           const hue=row.querySelector("[data-light-color]"),sat=row.querySelector("[data-light-saturation]");
-          if(selectHue&&Number(sat.value)===0)sat.value="100";
-          row.style.setProperty("--rsc-hue",hue.value);
-          row.style.setProperty("--rsc-sat",sat.value+"%");
-          hue.nextElementSibling.textContent=hue.value+"°";
-          sat.nextElementSibling.textContent=sat.value+"%";
-          return [Number(hue.value),Number(sat.value)];
+          const h=Number(hue?.value??row.dataset.hue);
+          let saturation=Number(sat?.value??row.dataset.saturation);
+          if(selectHue&&saturation===0)saturation=100;
+          row.dataset.hue=String(h);
+          row.dataset.saturation=String(saturation);
+          row.style.setProperty("--rsc-hue",String(h));
+          row.style.setProperty("--rsc-sat",saturation+"%");
+          if(hue)hue.nextElementSibling.textContent=h+"°";
+          if(sat){sat.value=String(saturation);sat.nextElementSibling.textContent=saturation+"%";}
+          return [h,saturation];
         };
         ov.addEventListener("input", e => {
           if (e.target.matches("[data-light-level]")) e.target.nextElementSibling.textContent = e.target.value + "%";
@@ -1948,11 +1967,11 @@
             this._armTimer(); return;
           }
           if(e.target.matches("[data-light-color],[data-light-saturation]")){
-            this._setLightColor(e.target.dataset.lightColor??e.target.dataset.lightSaturation,"rgb",previewColor(e.target,e.target.matches("[data-light-color]")));
+            this._setLightColor(e.target.dataset.lightColor??e.target.dataset.lightSaturation,e.target.matches("[data-light-color]")?"hue":"saturation",previewColor(e.target,e.target.matches("[data-light-color]")));
             this._armTimer();return;
           }
           if(e.target.matches("[data-light-kelvin]")){this._setLightColor(e.target.dataset.lightKelvin,"kelvin",e.target.value);this._armTimer();return;}
-          if (!e.target.matches("[data-light-level]")) return;
+          if (!e.target.matches("[data-light-level]")||this._dlg?.kind!=="light"||!lightControls(this._cfg).light_show_brightness) return;
           const id = e.target.dataset.lightLevel;
           this._hass.callService("light", "turn_on", { entity_id: id ? [id] : this._list("light"), brightness_pct: Number(e.target.value) });
           this._armTimer();
@@ -2069,7 +2088,7 @@
     d.name_span = 3;
     d.power_confirm_mode = "none";
     d.power_confirm_seconds = 3;
-    d.light_color_control = false;
+    Object.assign(d,LIGHT_CONTROLS);
     return d;
   }
   const designDefaults = () => ({ grid_align: "start", low_performance_mode:false, row_height:32 });
@@ -2123,7 +2142,7 @@
       if (mode === "manual") f.push({ name: `${p}text`, selector: { text: {} } });
     }
     f.push({ name: `${p}span`, selector: num0(1, 12) });
-    if(id==="light")f.push({name:"light_color_control",selector:{boolean:{}}});
+    if(id==="light")for(const name of Object.keys(LIGHT_CONTROLS))f.push({name,selector:{boolean:{}}});
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
 
@@ -2287,7 +2306,7 @@
     const out = { ...target };
     schemaKeys(schema).forEach((k) => {
       const v = value[k];
-      const empty = v === undefined || v === null || v === "" || v === false || (Array.isArray(v) && !v.length);
+      const empty = v === undefined || v === null || v === "" || (v === false && defaults[k] !== true) || (Array.isArray(v) && !v.length);
       if (empty || v === defaults[k]) delete out[k];
       else out[k] = v;
     });
@@ -2342,6 +2361,12 @@
       const j = JSON.stringify(c || {});
       if (this._built && j === this._json) return;
       this._cfg = { ...(c || {}) };
+      // Migrate the former combined color option without changing the saved behavior.
+      if("light_color_control" in this._cfg){
+        const controls=lightControls(this._cfg);
+        for(const k of Object.keys(controls))if(controls[k]!==LIGHT_CONTROLS[k])this._cfg[k]=controls[k];else delete this._cfg[k];
+        delete this._cfg.light_color_control;
+      }
       for(const id of AVG_DEFAULT)if(this._cfg[id+"_text_mode"]==="value"&&!this._cfg[id+"_value_entity"])delete this._cfg[id+"_text_mode"];
       this._json = j;
       if (!this._built) this._build();

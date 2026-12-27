@@ -258,5 +258,13 @@
   "mode.average_battery": "Livello medio batteria",
   "mode.group_summary": "Riepilogo gruppo",
   "s.average_entities": "Entità per la media",
-  "rt.light_saturation": "Saturazione"
+  "rt.light_saturation": "Saturazione",
+  "f.light_show_brightness": "Mostra luminosità",
+  "h.light_show_brightness": "Attivo per impostazione predefinita. Mostra il cursore luminosità se supportato.",
+  "f.light_show_color": "Mostra colore",
+  "h.light_show_color": "Disattivato per impostazione predefinita. Mostra il cursore tonalità se supportato.",
+  "f.light_show_saturation": "Mostra saturazione",
+  "h.light_show_saturation": "Disattivato per impostazione predefinita. Mostra il cursore saturazione se supportato.",
+  "f.light_show_color_temperature": "Mostra temperatura colore",
+  "h.light_show_color_temperature": "Disattivato per impostazione predefinita. Mostra il cursore da bianco caldo a freddo se supportato."
 }

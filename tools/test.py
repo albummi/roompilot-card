@@ -390,14 +390,41 @@ def run_browser():
           c._closeDlg();set(true,['light.rgb']);const singleDialog=!!document.querySelector('[data-light-color="light.rgb"]');c._closeDlg();
           const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({type:'custom:roompilot-card',area:'living',light_submenu:[{label:'Saved'}]});document.body.append(ed);
           const form=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance');
-          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_color_control:true}}}));
-          const enabled=ed._cfg.light_color_control===true&&ed._cfg.light_submenu[0].label==='Saved';
-          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_color_control:false}}}));
-          const disabled=!ed._cfg.light_color_control;ed.remove();
-          return {def,rgb,kel,bounds,noInput,calls,singleDialog,enabled,disabled,ranges,gradient,preview};}""")
+          const defaults=form.data.light_show_brightness===true&&['light_show_color','light_show_saturation','light_show_color_temperature'].every(k=>form.data[k]===false);
+          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_show_color:true,light_show_brightness:false}}}));
+          const enabled=ed._cfg.light_show_color===true&&ed._cfg.light_show_brightness===false&&ed._cfg.light_submenu[0].label==='Saved';
+          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_show_color:false,light_show_brightness:true}}}));
+          const disabled=!ed._cfg.light_show_color&&!('light_show_brightness' in ed._cfg);
+          ed.setConfig({type:'custom:roompilot-card',area:'living',light_color_control:true,light_show_saturation:false});
+          const migrated=ed._cfg.light_show_color===true&&ed._cfg.light_show_color_temperature===true&&!ed._cfg.light_show_saturation&&!('light_color_control' in ed._cfg);
+          ed.remove();
+          const keys=['light_show_brightness','light_show_color','light_show_saturation','light_show_color_temperature'];
+          const selectors=['[data-light-level=""]','[data-light-color=""]','[data-light-saturation=""]','[data-light-kelvin=""]'];
+          const combos=[];
+          for(let mask=0;mask<16;mask++){
+            c.setConfig({type:'custom:roompilot-card',area:'living',light_entities:ids,...Object.fromEntries(keys.map((k,i)=>[k,!!(mask&(1<<i))]))});
+            c.hass={...h,states:S,callService:(...a)=>calls.push(a)};
+            c._run(c._actionFor('light','tap'),'light');
+            combos.push(selectors.every((sel,i)=>!!document.querySelector(sel)===!!(mask&(1<<i))));
+            c._closeDlg();
+          }
+          const testSolo=(k,sel,value)=>{
+            c.setConfig({type:'custom:roompilot-card',area:'living',light_entities:['light.rgb'],light_show_brightness:false,[k]:true});
+            c.hass={...h,states:S,callService:(...a)=>calls.push(a)};
+            c._run(c._actionFor('light','tap'),'light');
+            const input=document.querySelector(sel),before=calls.length;
+            input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));
+            const noCall=calls.length===before;
+            input.dispatchEvent(new Event('change',{bubbles:true}));
+            const ok=noCall&&calls.length===before+1&&calls.at(-1)[2].entity_id[0]==='light.rgb'&&!('brightness_pct' in calls.at(-1)[2]);
+            c._closeDlg();return ok;
+          };
+          const soloHue=testSolo('light_show_color','[data-light-color="light.rgb"]','60'),soloSat=testSolo('light_show_saturation','[data-light-saturation="light.rgb"]','40');
+          return {def,rgb,kel,bounds,noInput,calls,singleDialog,enabled,disabled,ranges,gradient,preview,defaults,migrated,combos,soloHue,soloSat};}""")
         check("Color disabled by default; capability-filtered individual and group controls", colors["def"] and colors["rgb"]==["","light.rgb","light.hs"] and colors["kel"]==["","light.white","light.white2"] and colors["bounds"]==["3000","5000"],str(colors))
         check("Color service only on commit and targets compatible lights",colors["ranges"] and colors["gradient"] and colors["preview"] and colors["noInput"] and colors["calls"][0][2]=={"entity_id":["light.rgb","light.hs"],"rgb_color":[0,255,0]} and colors["calls"][1][2]=={"entity_id":["light.white","light.white2"],"color_temp_kelvin":4200} and colors["calls"][2][2]=={"entity_id":["light.rgb"],"rgb_color":[128,128,255]},str(colors))
-        check("Single light opt-in and editor toggle preserves existing submenu",colors["singleDialog"] and colors["enabled"] and colors["disabled"],str(colors))
+        check("Independent light switches, brightness defaults on, legacy migration and submenu preservation",colors["singleDialog"] and colors["enabled"] and colors["disabled"] and colors["defaults"] and colors["migrated"],str(colors))
+        check("All 16 light control combinations render independently; standalone hue and saturation commit",all(colors["combos"]) and colors["soloHue"] and colors["soloSat"],str(colors))
 
         section("Alarme")
         a = pg.evaluate(ALARM_JS)
@@ -447,7 +474,7 @@ def run_browser():
           return {old,migrated,code,hold,native,action};}""")
         check("Legacy fields are prefilled, multi-entity editor and migration", g["old"] == {"multi":True,"light":["light.living_room"],"name":"fixed","mode":"dialog"} and g["migrated"]["light_entities"] == ["light.living_room"] and all(k not in g["migrated"] for k in ("light_entity","temp_entity","name_span","power_confirm")), str(g))
         check("Only relevant PIN and hold fields appear", g["code"] and g["hold"], str(g))
-        check("Native HA light group is preferred and single light uses more-info", g["native"] == ["light.group"] and g["action"]["action"] == "more-info", str(g))
+        check("Native HA light group is preferred and opens configurable RoomPilot light dialog", g["native"] == ["light.group"] and g["action"]["action"] == "__dlg" and g["action"]["kind"] == "light", str(g))
 
         section("Power confirmation modes")
         pg.evaluate("""()=>{const c=window.__cards[0];window.__calls=[];window.__setConfirm=(mode,extra={})=>{

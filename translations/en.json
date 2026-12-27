@@ -258,5 +258,13 @@
   "mode.average_battery": "Average battery level",
   "mode.group_summary": "Group summary",
   "s.average_entities": "Entities for average",
-  "rt.light_saturation": "Saturation"
+  "rt.light_saturation": "Saturation",
+  "f.light_show_brightness": "Show brightness",
+  "h.light_show_brightness": "Default: on. Shows the brightness slider where supported.",
+  "f.light_show_color": "Show color",
+  "h.light_show_color": "Default: off. Shows the rainbow hue slider where supported.",
+  "f.light_show_saturation": "Show saturation",
+  "h.light_show_saturation": "Default: off. Shows the saturation slider where supported.",
+  "f.light_show_color_temperature": "Show color temperature",
+  "h.light_show_color_temperature": "Default: off. Shows the warm-to-cool white slider where supported."
 }

@@ -258,5 +258,13 @@
   "mode.average_battery": "Durchschnittlicher Akkustand",
   "mode.group_summary": "Gruppenstatus",
   "s.average_entities": "Entitäten für Durchschnitt",
-  "rt.light_saturation": "Sättigung"
+  "rt.light_saturation": "Sättigung",
+  "f.light_show_brightness": "Helligkeit anzeigen",
+  "h.light_show_brightness": "Standard: an. Zeigt den Helligkeitsregler, sofern unterstützt.",
+  "f.light_show_color": "Farbe anzeigen",
+  "h.light_show_color": "Standard: aus. Zeigt den Regenbogen-Farbregler, sofern unterstützt.",
+  "f.light_show_saturation": "Sättigung anzeigen",
+  "h.light_show_saturation": "Standard: aus. Zeigt den Sättigungsregler, sofern unterstützt.",
+  "f.light_show_color_temperature": "Farbtemperatur anzeigen",
+  "h.light_show_color_temperature": "Standard: aus. Zeigt den Warmweiß-Kaltweiß-Regler, sofern unterstützt."
 }
