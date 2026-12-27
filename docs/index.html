@@ -791,7 +791,7 @@ name_width: &quot;fixed&quot;
 <p><img alt="Order, rows and header alignment: editor order.png" src="screenshots/editor-order.png" /></p>
 <p><img alt="Order, rows and header alignment: card header icons.png" src="screenshots/card-header-icons.png" /></p>
 <h3 id="fixed-spacing-more-icons-when-wider">Responsive layout</h3>
-<p>Fixed column width and gaps keep icon spacing consistent. A wider card fits more icons; narrower cards wrap to further rows. Empty rows disappear. columns is the maximum; 0 means automatic. column_width: 0 uses the older equal-width layout.</p>
+<p>Buttons use their actual content widths and are packed directly next to each other with exactly gap_x (or gap) spacing. No unused grid cells remain between adjacent ordinary buttons. Wider cards fit more items and narrower cards wrap. Explicit span and fixed name width still use column_width as the reference; columns can cap the body width (0 = automatic). column_width: 0 retains equal-width span sizing. The header keeps the power button right-aligned, and header_align and grid_align retain intentional alignment. Large alarms reserve two rows. Opening a submenu adds a row without widening its owner.</p>
 <p><strong>Example YAML</strong> — replace the example entity and area IDs with your own.</p>
 <pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
 area: &quot;living&quot;
