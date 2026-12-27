@@ -254,5 +254,8 @@
   "s.value_entity": "Entity for value / status",
   "h.temp_value_entity": "Displays the reading of one of the selected sensor entities.",
   "h.humidity_value_entity": "Displays the reading of one of the selected sensor entities.",
-  "h.co2_value_entity": "Displays the reading of one of the selected sensor entities."
+  "h.co2_value_entity": "Displays the reading of one of the selected sensor entities.",
+  "mode.average_battery": "Average battery level",
+  "mode.group_summary": "Group summary",
+  "s.average_entities": "Entities for average"
 }

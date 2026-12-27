@@ -254,5 +254,8 @@
   "s.value_entity": "Entidad para valor / estado",
   "h.temp_value_entity": "Muestra el valor de una de las entidades seleccionadas.",
   "h.humidity_value_entity": "Muestra el valor de una de las entidades seleccionadas.",
-  "h.co2_value_entity": "Muestra el valor de una de las entidades seleccionadas."
+  "h.co2_value_entity": "Muestra el valor de una de las entidades seleccionadas.",
+  "mode.average_battery": "Nivel medio de batería",
+  "mode.group_summary": "Resumen del grupo",
+  "s.average_entities": "Entidades para el promedio"
 }

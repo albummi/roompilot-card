@@ -254,5 +254,8 @@
   "s.value_entity": "Entità per valore / stato",
   "h.temp_value_entity": "Mostra il valore di una delle entità selezionate.",
   "h.humidity_value_entity": "Mostra il valore di una delle entità selezionate.",
-  "h.co2_value_entity": "Mostra il valore di una delle entità selezionate."
+  "h.co2_value_entity": "Mostra il valore di una delle entità selezionate.",
+  "mode.average_battery": "Livello medio batteria",
+  "mode.group_summary": "Riepilogo gruppo",
+  "s.average_entities": "Entità per la media"
 }

@@ -18,6 +18,8 @@
   // Standard-Reihenfolge unter der Kopfzeile (Icon, Name, Ein/Aus sind fest in Zeile 1)
   const FLOW = ["nowplaying", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "presence", "btn1", "btn2", "btn3", "btn4", "btn5", "alarm1", "alarm2", "alarm3", "alarm4", "alarm5"];
   const SENSOR_GROUPS = ["temp","humidity","co2"];
+  const AVG_DEFAULT = ["light",...SENSOR_GROUPS];
+  const AVG_GROUPS = [...AVG_DEFAULT,"covers","batteries","vacuum"];
   const GROUPABLE = ["light", ...SENSOR_GROUPS];
   const SINGLE = ["media"];
   const ownEntities = (c, id) => arr(SINGLE.includes(id) ? c[`${id}_entity`] : c[`${id}_entities`] ?? (GROUPABLE.includes(id) ? c[`${id}_entity`] : undefined));
@@ -884,6 +886,7 @@
       for(const id of IDS){
         const group=id==="icon"||id==="name"?"light":id==="nowplaying"?"media":id.startsWith("alarm")?"alarms":id;
         for(const suffix of ["entity","text_entity"])add(c[id+"_"+suffix],group);
+        if(/^btn\d$/.test(id)&&c[id+"_text_mode"]==="average")for(const e of arr(c[id+"_average_entities"]))add(e,group);
         for(const item of this._submenu(id))add(item.entity,"sub:"+id);
       }
       for(let i=1;i<=5;i++)
@@ -1019,6 +1022,38 @@
     _toggleLights(ids) {
       const h = this._hass;
       if (ids.length) h.callService("light", ids.some(e => h.states[e]?.state === "on") ? "turn_off" : "turn_on", { entity_id: ids });
+    }
+
+    _averageReading(ids,read,precision=0) {
+      let unit,sum=0,count=0;
+      for(const id of new Set(ids)){
+        const st=this._hass.states[id];
+        if(!st||BAD.includes(st.state)||domain(id)==="binary_sensor")continue;
+        const v=read(st);
+        if(!v||!Number.isFinite(v.n))continue;
+        if(!count)unit=v.unit;
+        if(v.unit!==unit)continue;
+        sum+=v.n;count++;
+      }
+      return count?this._sensorText(precision===1?"temp":"humidity",sum/count,unit):"–";
+    }
+    _numericReading(kind,st) {
+      const a=st.attributes||{};
+      if(kind==="covers")return {n:num(a.current_position,NaN),unit:"%"};
+      if(kind==="batteries")return {n:a.unit_of_measurement==="%"||!a.unit_of_measurement?num(st.state,NaN):NaN,unit:"%"};
+      if(kind==="vacuum")return {n:num(a.battery_level,NaN),unit:"%"};
+      return {n:num(st.state,NaN),unit:a.unit_of_measurement||""};
+    }
+    _displayNumeric(kind,info) {
+      const c=this._cfg,mode=c[kind+"_text_mode"],ids=this._list(kind);
+      if(mode==="average")info.averageText=this._averageReading(ids,st=>this._numericReading(kind,st));
+      if(mode==="value"&&c[kind+"_value_entity"]){
+        const id=c[kind+"_value_entity"],st=ids.includes(id)?this._hass.states[id]:null;
+        if(!st||BAD.includes(st.state))info.selectedText="–";
+        else if(kind==="vacuum"||domain(id)==="binary_sensor")info.selectedText=this._fmt(st);
+        else{const v=this._numericReading(kind,st);info.selectedText=Number.isFinite(v.n)?this._sensorText("humidity",v.n,v.unit):this._fmt(st);}
+      }
+      return info;
     }
 
     _sensorValue(id, st) {
@@ -1231,8 +1266,9 @@
       const W = WORDS.includes(id) ? [t(`word.${id}.on`), t(`word.${id}.off`)] : null;
       switch (mode) {
         case "average":
+          return info?.averageText ?? value ?? "";
         case "value":
-          return value || "";
+          return info?.selectedText ?? value ?? "";
         case "battery":
           return id === "vacuum" ? info?.batteryText || "–" : value || "";
         case "fan":
@@ -1378,7 +1414,15 @@
       this._setText("name", nm);
 
       /* Licht-Chip */
-      if (this._show("light", lights.total > 0, lon)) this._set("light", lon ? "mdi:lightbulb" : "mdi:lightbulb-outline", lon ? `${bri}%` : t("rt.off"), lon ? accent : DIM, lon ? bri : NaN, lights);
+      if (this._show("light", lights.total > 0, lon)) {
+        const chosen=c.light_text_mode==="value"?c.light_value_entity:null;
+        if(chosen){
+          const st=this._list("light").includes(chosen)?S[chosen]:null;
+          lights.selectedText=!st||BAD.includes(st.state)?"–":st.state==="on"?this._dimmable(st)?this._lightInfo([chosen]).brightness+"%":this._fmt(st):t("rt.off");
+        }
+        // Keep the existing on-light mean and background bar independent of display choice.
+        this._set("light",lon?"mdi:lightbulb":"mdi:lightbulb-outline",lon?bri+"%":t("rt.off"),lon?accent:DIM,lon?bri:NaN,lights);
+      }
 
       }
       const accent=this._accent;
@@ -1449,7 +1493,7 @@
 
       /* Rollos */
       if(needed("covers")){
-        const col = this._collect("covers");
+        const col = this._displayNumeric("covers",this._collect("covers"));
         if (this._show("covers", col.total > 0, col.active > 0)) {
           this._set("covers", col.active > 0 ? "mdi:window-shutter-open" : "mdi:window-shutter", String(col.active), col.active > 0 ? INFO : DIM, col.active, col);
         }
@@ -1457,7 +1501,7 @@
 
       /* Batterien: Standard "nur wenn aktiv" (unter dem Limit oder nicht verfügbar) */
       if(needed("batteries")){
-        const col = this._collect("batteries");
+        const col = this._displayNumeric("batteries",this._collect("batteries"));
         if (this._show("batteries", col.total > 0, col.active > 0)) {
           if (col.active > 0) {
             const onlyUnavail = col.items.filter((i) => i.active).every((i) => i.unavail);
@@ -1479,7 +1523,7 @@
 
       /* Saugroboter: Fehler > Reinigung > Rückkehr > Pause > Station > Leerlauf. */
       if(needed("vacuum")){
-        const col = this._collect("vacuum");
+        const col = this._displayNumeric("vacuum",this._collect("vacuum"));
         const priority = ["error","cleaning","returning","paused","docked","idle"];
         const best = priority.map(st => col.items.find(i => i.state === st)).find(Boolean) || col.items[0];
         if (this._show("vacuum", !!best, col.active > 0)) {
@@ -1533,7 +1577,12 @@
         const icon = c[`${id}_icon`] || st?.attributes?.icon;
         const act = st ? ACTIVE.includes(st.state) : false;
         if (!this._show(id, !!(c[`${id}_icon`] || st), act)) continue;
-        this._set(id, icon || "mdi:gesture-tap", st ? this._fmt(st) : "", act ? cssColor(c[`${id}_color`]) || accent : DIM, st ? parseFloat(st.state) : NaN);
+        let info;
+        if(c[id+"_text_mode"]==="average"){
+          const ids=arr(c[id+"_average_entities"]);
+          info={averageText:this._averageReading(ids.length?ids:arr(e),st=>this._numericReading("btn",st),1)};
+        }
+        this._set(id, icon || "mdi:gesture-tap", st ? this._fmt(st) : "", act ? cssColor(c[id+"_color"]) || accent : DIM, st ? parseFloat(st.state) : NaN,info);
       }
 
       /* Alarme (priority shared by all five alarms) */
@@ -1981,7 +2030,7 @@
   function itemDefaults(p, id) {
     const d = {};
     d[`${p}display`] = DEFMODE[id] ? "icon_text" : "icon";
-    d[`${p}text_mode`] = SENSOR_GROUPS.includes(id) ? "average" : "value";
+    d[`${p}text_mode`] = AVG_DEFAULT.includes(id) ? "average" : "value";
     d[`${p}visibility`] = DEFVIS[id] || "always";
     if (["openings", "locks", "switches", "covers"].includes(id)) d[`${p}sort`] = SORT_DEFAULT[id] || "manual";
     return d;
@@ -2018,24 +2067,37 @@
     const exc=new Set(arr(c[id+"_exclude"])), S=h?.states||{};
     const all=h&&c.area?areaIds(h,c.area).filter(e=>!h.entities?.[e]?.entity_category):[];
     const dc={temp:"temperature",humidity:"humidity",co2:"carbon_dioxide"}[id];
+    if(!SENSOR_GROUPS.includes(id)){
+      let base=all.filter(e=>!exc.has(e)&&(id==="batteries"?["sensor","binary_sensor"].includes(domain(e))&&S[e]?.attributes?.device_class==="battery":domain(e)===(id==="covers"?"cover":id)));
+      if(id==="light"){
+        base.sort((a,b)=>(S[b]?.attributes?.entity_id?.length||0)-(S[a]?.attributes?.entity_id?.length||0));
+        const group=base.find(e=>Array.isArray(S[e]?.attributes?.entity_id));if(group)base=[group];
+      }
+      if(id==="batteries")base=(h&&c.area?areaIds(h,c.area):[]).filter(e=>!exc.has(e)&&["sensor","binary_sensor"].includes(domain(e))&&S[e]?.attributes?.device_class==="battery");
+      return [...new Set([...base,...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
+    }
     const main=all.filter(e=>domain(e)==="sensor"&&S[e]?.attributes?.device_class===dc&&!exc.has(e));
     if(id!=="co2")main.push(...all.filter(e=>domain(e)==="climate"&&S[e]?.attributes?.[id==="temp"?"current_temperature":"current_humidity"]!=null&&!exc.has(e)));
     return [...new Set([...main.slice(0,1),...arr(c[id+"_include"])])].filter(e=>!exc.has(e));
   }
   function lookSec(p, id, data, hass) {
     const disp = data[`${p}display`] || (DEFMODE[id] ? "icon_text" : "icon");
-    const sensor=SENSOR_GROUPS.includes(id);
-    const mode = data[`${p}text_mode`] || (sensor?"average":"value");
-    const modes = opt("mode", sensor?["average","value","title","entity","manual"]:["value","title","entity","manual"]);
+    const group=AVG_GROUPS.includes(id),canAverage=group||id==="btn";
+    const mode = data[`${p}text_mode`] || (AVG_DEFAULT.includes(id)?"average":"value");
+    const modes = opt("mode", canAverage?["average","value","title","entity","manual"]:["value","title","entity","manual"]);
+    if(id==="vacuum")modes.find(x=>x.value==="average").label=t("mode.average_battery");
     if (id === "vacuum") modes.push(...opt("mode", ["battery","fan"]));
     if (WORDS.includes(id)) modes.push(...opt("mode", ["count_of", "count_on", "count_off"]));
     const f = [{ name: `${p}display`, selector: dd(opt("disp", ["icon", "icon_text", "text", "text_plain", "icon_text_plain"])) }];
     if (disp !== "icon") {
       f.push({ name: `${p}text_mode`, selector: dd(modes) });
-      if(sensor&&mode==="value"){
+      if(group&&mode==="value"){
         const ids=sensorCandidates(hass,data,id);
-        f.push({name:`${p}value_entity`,selector:dd(ids.map(e=>({value:e,label:hass?.states?.[e]?.attributes?.friendly_name?`${hass.states[e].attributes.friendly_name} (${e})`:e})))});
+        const options=ids.map(e=>({value:e,label:hass?.states?.[e]?.attributes?.friendly_name?`${hass.states[e].attributes.friendly_name} (${e})`:e}));
+        if(!AVG_DEFAULT.includes(id))options.unshift({value:"",label:t("mode.group_summary")});
+        f.push({name:`${p}value_entity`,selector:dd(options)});
       }
+      if(id==="btn"&&mode==="average")f.push({name:"average_entities",selector:ent(["sensor","number","input_number","counter"],true)});
       if (mode === "entity") f.push({ name: `${p}text_entity`, selector: ent() });
       if (mode === "manual") f.push({ name: `${p}text`, selector: { text: {} } });
     }
@@ -2092,17 +2154,17 @@
       ...(d.power_confirm_mode === "code" ? [{ name: "power_confirm_code", selector: { text: {} } }] : []),
       ...(d.power_confirm_mode === "hold" ? [{ name: "power_confirm_seconds", selector: num0(1, 30) }] : []),
     ], d, true));
-    s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { multi: true, doms: "light" }), d));
+    s.push(elementSec("light", "mdi:lightbulb", entityFields("light", d, { multi: true, doms: "light" }), d, false,hass));
     s.push(elementSec("temp", "mdi:thermometer", entityFields("temp", d, { multi: true, doms: ["sensor", "climate"] }), d, true,hass));
     s.push(elementSec("humidity", "mdi:water-percent", entityFields("humidity", d, { multi: true, doms: ["sensor", "climate"] }), d, true,hass));
     s.push(elementSec("co2", "mdi:molecule-co2", entityFields("co2", d, { multi: true, doms: "sensor" }), d, true,hass));
     s.push(elementSec("openings", "mdi:window-open-variant", [...entityFields("openings", d, { multi: true, doms: "binary_sensor" }), sortField("openings")], d));
     s.push(elementSec("locks", "mdi:lock", [...entityFields("locks", d, { multi: true, doms: "lock" }), sortField("locks")], d));
     s.push(elementSec("switches", "mdi:toggle-switch", [...entityFields("switches", d, { multi: true, doms: "switch" }), sortField("switches")], d));
-    s.push(elementSec("covers", "mdi:window-shutter", [...entityFields("covers", d, { multi: true, doms: "cover" }), sortField("covers")], d));
-    s.push(elementSec("batteries", "mdi:battery-alert", [...entityFields("batteries", d, { multi: true, doms: ["sensor", "binary_sensor"] }), { name: "batteries_limit", selector: num0(1, 100) }], d));
+    s.push(elementSec("covers", "mdi:window-shutter", [...entityFields("covers", d, { multi: true, doms: "cover" }), sortField("covers")], d, false,hass));
+    s.push(elementSec("batteries", "mdi:battery-alert", [...entityFields("batteries", d, { multi: true, doms: ["sensor", "binary_sensor"] }), { name: "batteries_limit", selector: num0(1, 100) }], d, false,hass));
     s.push(elementSec("offline", "mdi:wifi-off", entityFields("offline", d, { multi: true }), d));
-    s.push(elementSec("vacuum","mdi:robot-vacuum",entityFields("vacuum",d,{multi:true,doms:"vacuum"}),d));
+    s.push(elementSec("vacuum","mdi:robot-vacuum",entityFields("vacuum",d,{multi:true,doms:"vacuum"}),d,false,hass));
     s.push(
       elementSec(
         "media",
@@ -2259,7 +2321,7 @@
       const j = JSON.stringify(c || {});
       if (this._built && j === this._json) return;
       this._cfg = { ...(c || {}) };
-      for(const id of SENSOR_GROUPS)if(this._cfg[id+"_text_mode"]==="value"&&!this._cfg[id+"_value_entity"])delete this._cfg[id+"_text_mode"];
+      for(const id of AVG_DEFAULT)if(this._cfg[id+"_text_mode"]==="value"&&!this._cfg[id+"_value_entity"])delete this._cfg[id+"_text_mode"];
       this._json = j;
       if (!this._built) this._build();
       else this._refreshAll();
@@ -2395,12 +2457,12 @@
 
     _mainForm(schema,body){
       const f=this._mkForm({schema,kind:"main",defaults:mainDefaults(),get:()=>this._cfg,set:n=>{
-        for(const id of SENSOR_GROUPS){
+        for(const id of AVG_GROUPS){
           const key=id+"_value_entity", mode=id+"_text_mode";
           if(n[mode]==="value"){
             const ids=sensorCandidates(this._hass,n,id);
             if(!ids.includes(n[key])){
-              if(ids.length)n[key]=ids[0];else delete n[key];
+              if(ids.length&&AVG_DEFAULT.includes(id))n[key]=ids[0];else delete n[key];
             }
           }else delete n[key];
         }
