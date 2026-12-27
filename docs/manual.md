@@ -71,7 +71,7 @@ name_width: "auto"
 
 ### Light {#light}
 
-Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the group controls if more than one light is selected; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls). To enable direct color controls, see [optional color controls](#light-color-controls). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
+Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the configurable light controls for one or more lights; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls). To enable direct color controls, see [optional color controls](#light-color-controls). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -105,7 +105,7 @@ light_text_mode: "count_of"
 
 ### Light — optional color and color temperature {#light-color-controls}
 
-Since 1.0.1. Open Light → Appearance → Show color controls (default off). The built-in light dialog shows brightness by default. With this switch enabled, color-capable lights (hs, xy, rgb, rgbw or rgbww) get an inline rainbow hue slider and a saturation slider, with a live local color preview and no browser color picker. Choosing a hue from zero saturation sets saturation to 100%; adjust saturation for pastel or white tones. Lights supporting color_temp get a warm-to-cool Kelvin slider within their advertised range. The All lights row sends colors only to available compatible lights; its Kelvin slider is shown only if their ranges overlap. Individual controls remain available for disjoint ranges. Changes use light.turn_on with rgb_color or color_temp_kelvin, without setting brightness, and are sent on commit rather than every input event. Adjusting color may turn on an off light. Unsupported and unavailable lights do not receive color commands. A single light opens the built-in dialog when enabled; otherwise its existing native more-info behavior is preserved. Custom tap actions still take precedence. Low Performance Mode does not disable these controls.
+Since 1.0.1. Open Light → Appearance. Four independent switches control the sliders: Show brightness (default on), Show color (default off), Show saturation (default off), Show color temperature (default off). Each switch works independently for individual lights and groups, in normal and low performance mode. Color-capable lights (hs, xy, rgb, rgbw or rgbww) get the enabled inline rainbow hue or saturation slider, with a local preview and no browser color picker. Choosing a hue from zero saturation sets saturation to 100%; adjust saturation for pastel or white tones. Lights supporting color_temp get a warm-to-cool Kelvin slider within their advertised range. The All lights row sends colors only to available compatible lights; its Kelvin slider is shown only if their ranges overlap. Individual controls remain available for disjoint ranges. Changes use light.turn_on with rgb_color or color_temp_kelvin, without setting brightness, and are sent on commit rather than every input event. Adjusting color may turn on an off light. Unsupported and unavailable lights do not receive color commands. A single light also opens the configurable RoomPilot dialog; tapping the lamp name or assigning a more-info action still opens Home Assistant's native dialog. Legacy light_color_control: true enables all three optional color sliders unless their individual flags override it. Custom tap actions still take precedence. Low Performance Mode does not disable these controls.
 
 **Example YAML**
 
@@ -117,7 +117,10 @@ light_entities:
   - light.reading
   - light.accent
   - light.white
-light_color_control: true
+light_show_brightness: true
+light_show_color: true
+light_show_saturation: true
+light_show_color_temperature: true
 ```
 
 ![Light dialog with optional color and Kelvin controls](screenshots/dialog-light-colors.png)
@@ -1051,7 +1054,7 @@ light_text_mode: "count_of"
 
 ### Native light group preference {#native-light-group}
 
-Since 0.9.0. If an area contains a native group (a light entity with an entity_id member list), automatic discovery prefers that single group rather than all lamps. The group's own state supplies brightness and color. Include can add another light; Exclude can remove the group to select individual lights instead. A single native group opens its own more-info. This demo selects light.room_group automatically. To enable direct color controls, see [optional color controls](#light-color-controls).
+Since 0.9.0. If an area contains a native group (a light entity with an entity_id member list), automatic discovery prefers that single group rather than all lamps. The group's own state supplies brightness and color. Include can add another light; Exclude can remove the group to select individual lights instead. A single native group opens the configurable RoomPilot light dialog; the group name opens native more-info. This demo selects light.room_group automatically. To enable direct color controls, see [optional color controls](#light-color-controls).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1920,7 +1923,9 @@ Every user-facing editor field is indexed below; links lead to pages with YAML a
 
 | YAML field(s) | Description and example |
 |---|---|
-| `light_color_control` | Optional direct light color and Kelvin controls; default false. [Documentation](#light-color-controls) |
+| `light_show_brightness` | Show brightness slider; default true. |
+| `light_show_color`, `light_show_saturation`, `light_show_color_temperature` | Independent optional sliders; default false. [Documentation](#light-color-controls) |
+| `light_color_control` | Legacy combined setting; still accepted for compatibility. |
 | `low_performance_mode` | Optional low-cost rendering, no functional limitations. [Documentation](#low-performance-mode) |
 | `area`, `name`, `name_hide`, `icon`, `icon_hide` | Area supplies defaults and discovery; override/hide name or icon. [Documentation](#room-name-and-icon) |
 | `name_width`, `name_span` | Automatic or fixed name width. [Documentation](#room-name-auto-width) |

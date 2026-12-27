@@ -10,6 +10,8 @@ Neu außerdem: Untermenüs direkt im jeweiligen Element konfigurieren und option
 
 Neu: Durchschnitt oder Einzelwert für numerische Gruppen; auch Rollopositionen, Akkustände und eigene Buttons.
 
+Die vier Lichtregler lassen sich einzeln im Editor ein- und ausblenden: Helligkeit standardmäßig an, Farbe, Sättigung und Farbtemperatur standardmäßig aus.
+
 **Was kann RoomPilot?**
 
 💡 Automatische/manuelle Lichtgruppen, Einzelsteuerung und farbiger Lichtbalken mit mittlerer Helligkeit der eingeschalteten Lampen.

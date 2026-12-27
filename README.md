@@ -35,7 +35,7 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 - **Flexible numerical display:** Average or an individual source for temperature, humidity, CO₂, lights, covers, batteries and vacuums; average arbitrary compatible numeric entities in custom buttons. Sensor and light defaults retain averaging. Other groups keep the existing summary unless Average is selected. [Details and YAML](docs/manual.md#average-numeric-groups).
 
 - **Element-local submenu editor:** open the relevant element and expand Submenus between Actions and Appearance; no separate top-level panel. Existing submenu YAML is unchanged.
-- **Optional light color controls:** Light → Appearance → Show color controls (`light_color_control: true`). Default off. Supported color lights get inline rainbow hue and saturation sliders (no browser popup); supported tunable whites get a warm-to-cool Kelvin slider. Group commands target compatible available lights only.
+- **Independent light sliders:** Light → Appearance: brightness (on by default), color, saturation and color temperature (off by default). Each can be enabled separately; unsupported controls remain hidden. [Settings and YAML](docs/manual.md#light-color-controls).
 
 | Light dialog | Element editor |
 |---|---|
@@ -287,7 +287,7 @@ All options can be set in the visual editor. In YAML, element options use the pa
 
 ### Light groups and sensor averages
 
-Automatic lighting uses an area light-group entity if one exists, otherwise the individual area lights; Include adds and Exclude removes candidates. Manual selection accepts `light_entities`. The chip is on if any selected light is on, and can display counts. Tap a group to control all lights or individual lamps; dimming sends a `light.turn_on` call with `brightness_pct` on release. Tap a lamp name for its native more-info (including color). Double tap toggles the entire group. A single light opens native more-info by default; enabling `light_color_control` opens the built-in dialog for a single light as well. An automatically configured On/Off button uses all selected lights.
+Automatic lighting uses an area light-group entity if one exists, otherwise the individual area lights; Include adds and Exclude removes candidates. Manual selection accepts `light_entities`. The chip is on if any selected light is on, and can display counts. Tap a group to control all lights or individual lamps; dimming sends a `light.turn_on` call with `brightness_pct` on release. Tap a lamp name for its native more-info (including color). Double tap toggles the entire group. Single lights also open the configurable RoomPilot dialog. Native more-info is available by tapping the lamp name or assigning a custom action. Legacy `light_color_control: true` remains compatible. An automatically configured On/Off button uses all selected lights.
 
 Temperature, humidity and CO₂ accept `temp_entities`, `humidity_entities`, `co2_entities`. Automatic mode uses the first suitable area sensor (or climate fallback) plus Include, minus Exclude. Only valid numeric readings with compatible units contribute to the mean; tapping multiple selected sensors opens a list with their values. Climate readings use `current_temperature` and `current_humidity`.
 

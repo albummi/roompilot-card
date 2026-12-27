@@ -312,3 +312,5 @@ Keep submenu configuration in the owning element between Actions and Appearance,
 Numerical averages must exclude invalid and binary readings, preserve units and old display defaults, and maintain independent action targets. Generated manual builds must never overwrite a newer branch revision; use branch-level concurrency and non-force pushes.
 
 Light color UI: inline touch/keyboard range sliders for hue and saturation, warm-to-cool Kelvin track, no native browser color picker. Preview locally during drag; send compatible color service only on change. Preserve brightness and card sizing.
+
+Light slider visibility is independently configurable in Light → Appearance: light_show_brightness defaults true, light_show_color, light_show_saturation and light_show_color_temperature default false. Explicit false for brightness must survive editor serialization. Legacy light_color_control:true enables the three color controls unless individually overridden. Single-light dialogs honor the same switches; native more-info remains available via the entity name or custom action.

@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Independent light slider visibility: brightness on by default; hue, saturation and color temperature off. Preserve legacy combined color config and offer the configurable dialog for a single light.
+
 - Replace the browser color picker with inline rainbow hue and saturation sliders and a warm-to-cool temperature slider; preserve commit-only service calls.
 
 - Reduce default row height from 40 to 32 px while preserving icon/text sizes and configured row heights. Explicitly size icon boxes independently of the row and regression-test the actual glyph size and unchanged text metrics.

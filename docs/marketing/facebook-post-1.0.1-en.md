@@ -10,6 +10,8 @@ Also new: configure submenus inside their owning element and optionally adjust h
 
 New: average or individual values for numeric groups, including cover positions, battery levels and custom buttons.
 
+Each of the four light sliders can be enabled independently in the editor: brightness on by default; hue, saturation and color temperature off by default.
+
 **What can RoomPilot do?**
 
 💡 Automatic/manual light groups, individual controls and a light bar reflecting average brightness and color of lights that are on.
