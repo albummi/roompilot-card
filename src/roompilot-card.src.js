@@ -278,6 +278,9 @@
     .rsc-dim{display:flex;align-items:center;gap:8px;font-size:12px;padding:2px 6px 10px 24px;color:var(--secondary-text-color,#777)}
     .rsc-dim input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4);touch-action:none}
     .rsc-dim span:last-child{min-width:36px;text-align:right}
+    .rsc-color{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:2px 6px 10px 24px;color:var(--secondary-text-color,#777)}
+    .rsc-color input[type=color]{width:64px;height:40px;padding:3px;border:1px solid var(--divider-color,#8886);border-radius:8px;background:var(--card-background-color,#fff);cursor:pointer}
+    .rsc-color-temp input{accent-color:#e9a658}
     .rsc-p:focus{outline:none}
     .rsc-ov.rsc-low .rsc-slide-label::after,.rsc-ov.rsc-low .rsc-wrong{animation:none!important}
     .rsc-ov.rsc-low .rsc-slide-fill,.rsc-ov.rsc-low .rsc-slide-grip,.rsc-ov.rsc-low .rsc-slide-label{transition:none}
@@ -904,7 +907,7 @@
         if (id === "power") return { action: "__power" };
         if (LISTS.includes(id)) return { action: "__dlg", kind: id };
         const group = ["bar", "icon"].includes(id) ? "light" : id;
-        if (GROUPABLE.includes(group) && this._list(group).length > 1) return { action: "__dlg", kind: group };
+        if (GROUPABLE.includes(group) && (this._list(group).length > 1 || (group==="light" && this._cfg.light_color_control===true && this._list(group).length===1))) return { action: "__dlg", kind: group };
         return ent ? { action: "more-info", entity: ent } : null;
       }
       if (kind === "double_tap" && id === "light" && ent) return { action: "__light_toggle" };
@@ -977,6 +980,39 @@
     _dimmable(st) {
       const modes = st?.attributes?.supported_color_modes;
       return Array.isArray(modes) ? modes.some(m => m !== "onoff" && m !== "unknown") : st?.attributes?.brightness != null;
+    }
+
+    _lightColorCaps(st) {
+      const a=st?.attributes||{}, modes=arr(a.supported_color_modes);
+      if(!st||BAD.includes(st.state))return {};
+      const rgb=modes.some(m=>["hs","xy","rgb","rgbw","rgbww"].includes(m));
+      const min=Math.round(num(a.min_color_temp_kelvin,2000)),max=Math.round(num(a.max_color_temp_kelvin,6535));
+      const kelvin=modes.includes("color_temp")&&min>0&&max>=min?{min,max,value:clamp(Math.round(num(a.color_temp_kelvin,(min+max)/2)),min,max)}:null;
+      return {rgb,kelvin};
+    }
+    _lightColorRows(ids) {
+      const available=ids.map(id=>({id,...this._lightColorCaps(this._hass.states[id])}));
+      const rgb=available.filter(x=>x.rgb), white=available.filter(x=>x.kelvin);
+      const min=white.length?Math.max(...white.map(x=>x.kelvin.min)):0;
+      const max=white.length?Math.min(...white.map(x=>x.kelvin.max)):0;
+      const kelvin=white.length&&min<=max?{min,max,value:clamp(Math.round(white.reduce((n,x)=>n+x.kelvin.value,0)/white.length),min,max)}:null;
+      const colors=rgb.map(x=>lightRGB(this._hass.states[x.id],[255,255,255]));
+      const hex=colors.length?"#"+[0,1,2].map(i=>clamp(Math.round(colors.reduce((n,c)=>n+c[i],0)/colors.length),0,255).toString(16).padStart(2,"0")).join(""):"#ffffff";
+      return {rgb:rgb.length>0,hex,kelvin};
+    }
+    _setLightColor(id,kind,value) {
+      if(this._cfg.light_color_control!==true||this._dlg?.kind!=="light")return;
+      const ids=(id?[id]:this._list("light")).filter(e=>this._list("light").includes(e));
+      const compatible=ids.filter(e=>!!this._lightColorCaps(this._hass.states[e])[kind]);
+      if(!compatible.length)return;
+      if(kind==="rgb"&&/^#[0-9a-f]{6}$/i.test(value)){
+        const rgb_color=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
+        this._hass.callService("light","turn_on",{entity_id:compatible,rgb_color});
+      }else if(kind==="kelvin"&&Number.isFinite(Number(value))){
+        const caps=this._lightColorRows(compatible).kelvin;
+        if(!caps)return;
+        this._hass.callService("light","turn_on",{entity_id:compatible,color_temp_kelvin:clamp(Math.round(Number(value)),caps.min,caps.max)});
+      }
     }
 
     _toggleLights(ids) {
@@ -1530,7 +1566,7 @@
     _armTimer() {
       clearTimeout(this._dlgTimer);
       const sec = num(this._cfg.dialog_timeout, 0);
-      if (sec > 0) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
+      if (sec > 0 && !this._editingLightColor && !this._draggingLight) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
     }
     _armSubmenuTimer() {
       clearTimeout(this._subTimer);
@@ -1646,6 +1682,7 @@
       if (this._dlgEl) this._dlgEl.remove();
       this._dlgEl = null;
       this._draggingLight = false;
+      this._editingLightColor = false;
       this._dlgStyle = null;
       this._dlgHtml = null;
       this._dlg = null;
@@ -1733,6 +1770,11 @@
       } else if (kind === "light") {
         right = `<button class="rsc-b${it.active ? " on" : ""}" data-light-toggle="${id}" ${it.unavailable ? "disabled" : ""}>${esc(it.unavailable ? t("rt.unavailable") : it.active ? t("rt.on") : t("rt.off"))}</button>`;
         if (it.dimmable && !it.unavailable) sub = `<label class="rsc-dim"><span>${esc(t("rt.brightness"))}</span><input type="range" min="1" max="100" value="${Math.max(1,it.brightness)}" data-light-level="${id}" aria-label="${esc(t("rt.brightness"))}"><span>${it.brightness}%</span></label>`;
+        if(this._cfg.light_color_control===true&&!it.unavailable){
+          const caps=this._lightColorRows(it.all?this._list("light"):[it.id]);
+          if(caps.rgb)sub+=`<label class="rsc-color"><span>${esc(t("rt.light_color"))}</span><input type="color" value="${caps.hex}" data-light-color="${id}" aria-label="${esc(t("rt.light_color"))}"></label>`;
+          if(caps.kelvin){const k=caps.kelvin;sub+=`<label class="rsc-dim rsc-color-temp"><span>${esc(t("rt.light_kelvin"))}</span><input type="range" min="${k.min}" max="${k.max}" step="1" value="${k.value}" data-light-kelvin="${id}" aria-label="${esc(t("rt.light_kelvin"))}"><span>${k.value} K</span></label>`;}
+        }
       } else if (GROUPABLE.includes(kind)) right = `<div class="rsc-s">${esc(it.value)}</div>`;
       else if (kind === "openings") right = `<div class="rsc-s">${it.active ? t("rt.open") : t("rt.closed")}</div>`;
       else if (kind === "locks") right = `<button class="rsc-b" data-lock="${id}" data-act="${it.active ? "lock" : "unlock"}">${it.active ? t("rt.lock") : t("rt.unlock")}</button>`;
@@ -1749,7 +1791,7 @@
 
     _renderDlg() {
       const d = this._dlg;
-      if (!d || !this._hass || this._draggingLight) return;
+      if (!d || !this._hass || this._draggingLight || this._editingLightColor) return;
       let title;
       let body;
       if (d.kind === "confirm") {
@@ -1806,7 +1848,7 @@
         // Jede Bedienung im Dialog startet den Timer für das automatische Schließen neu
         ["pointerdown", "wheel", "touchmove"].forEach((t) => ov.addEventListener(t, () => this._armTimer(), { passive: true }));
         ov.addEventListener("pointerdown", e => {
-          if (!e.target.matches("[data-light-level]")) return;
+          if (!e.target.matches("[data-light-level],[data-light-kelvin]")) return;
           this._draggingLight = true;
           clearTimeout(this._dlgTimer);
           if (e.pointerId != null) try { e.target.setPointerCapture(e.pointerId); } catch {}
@@ -1817,14 +1859,19 @@
           this._armTimer();
         };
         ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => ov.addEventListener(ev, finishDrag));
+        ov.addEventListener("focusin",e=>{if(e.target.matches("[data-light-color]")){this._editingLightColor=true;clearTimeout(this._dlgTimer);}});
+        ov.addEventListener("focusout",e=>{if(e.target.matches("[data-light-color]")){this._editingLightColor=false;this._armTimer();}});
         ov.addEventListener("input", e => {
           if (e.target.matches("[data-light-level]")) e.target.nextElementSibling.textContent = e.target.value + "%";
+          if (e.target.matches("[data-light-kelvin]")) e.target.nextElementSibling.textContent = e.target.value + " K";
         });
         ov.addEventListener("change", e => {
           if (e.target.matches("[data-vac-fan]") && this._dlg?.kind === "vacuum") {
             this._hass.callService("vacuum","set_fan_speed",{entity_id:e.target.dataset.vacFan,fan_speed:e.target.value});
             this._armTimer(); return;
           }
+          if(e.target.matches("[data-light-color]")){this._setLightColor(e.target.dataset.lightColor,"rgb",e.target.value);this._armTimer();return;}
+          if(e.target.matches("[data-light-kelvin]")){this._setLightColor(e.target.dataset.lightKelvin,"kelvin",e.target.value);this._armTimer();return;}
           if (!e.target.matches("[data-light-level]")) return;
           const id = e.target.dataset.lightLevel;
           this._hass.callService("light", "turn_on", { entity_id: id ? [id] : this._list("light"), brightness_pct: Number(e.target.value) });
@@ -1942,6 +1989,7 @@
     d.name_span = 3;
     d.power_confirm_mode = "none";
     d.power_confirm_seconds = 3;
+    d.light_color_control = false;
     return d;
   }
   const designDefaults = () => ({ grid_align: "start", low_performance_mode:false });
@@ -1967,6 +2015,7 @@
       if (mode === "manual") f.push({ name: `${p}text`, selector: { text: {} } });
     }
     f.push({ name: `${p}span`, selector: num0(1, 12) });
+    if(id==="light")f.push({name:"light_color_control",selector:{boolean:{}}});
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
 
@@ -2135,7 +2184,7 @@
       else out[k] = v;
     });
     if (schemaKeys(schema).has("name_width") && value.name_width === "auto") delete out.name_span;
-    if (schemaKeys(schema).has("light_source")) GROUPABLE.forEach(id => {
+    GROUPABLE.filter(id=>schemaKeys(schema).has(`${id}_source`)).forEach(id => {
       const old = `${id}_entity`, next = `${id}_entities`;
       if (out[old] != null && out[next] == null && !schemaKeys(schema).has(next)) out[next] = arr(out[old]);
       delete out[old];
@@ -2197,7 +2246,7 @@
         this._build(); // Sprache hat sich geändert: Editor neu aufbauen
         return;
       }
-      [this._main, this._design, ...this._itemForms].forEach((f) => f && (f.hass = h));
+      [...(this._mainForms||[]), this._design, ...this._itemForms].forEach((f) => f && (f.hass = h));
     }
 
     _emit() {
@@ -2280,16 +2329,16 @@
       st.textContent = ED_CSS;
       this.appendChild(st);
 
-      this._main = this._mkForm({ schema: mainSchema, kind: "main", defaults: mainDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: mainSig, overlay: legacyOverlay });
-      this.appendChild(this._main);
+      this._mainForms=[];
+      this._elementPanels={};
+      this._submenuBodies={};
+      this._buildMainPanels();
 
       this._pBtn = this._panel(t("sec.buttons"), "mdi:gesture-tap-button");
       this._pAlarm = this._panel(t("sec.alarms"), "mdi:alert-outline");
       this._pOrder = this._panel(t("sec.order"), "mdi:sort");
-      this._pSub = this._panel(t("sec.submenus"), "mdi:chevron-down");
       this.appendChild(this._pBtn.el);
       this.appendChild(this._pAlarm.el);
-      this.appendChild(this._pSub.el);
       this.appendChild(this._pOrder.el);
 
       this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: () => "" });
@@ -2305,28 +2354,57 @@
 
       this._renderList("buttons");
       this._renderList("alarms");
-      this._renderSubmenus();
       this._renderOrder();
     }
 
     _refreshAll() {
-      this._main._refresh();
+      this._mainForms.forEach(f=>f._refresh());
       this._design._refresh();
       this._renderList("buttons");
       this._renderList("alarms");
-      this._renderSubmenus();
+      this._refreshMainSubmenus();
       this._renderOrder();
     }
 
-    _renderSubmenus() {
-      this._pSub.body.innerHTML = "";
-      this._itemForms = this._itemForms.filter(f => f._list !== "main-submenus");
-      for (const id of ["icon","name",...MAIN_IDS,"nowplaying","alarmtext"]) {
-        const label = id === "icon" ? t("sec.roomicon") : id === "name" ? t("f.name") : id === "nowplaying" ? t("order.nowplaying") : id === "alarmtext" ? t("sec.alarms") : t(`el.${id}`);
-        const sub = this._panel(label,ICON_OF[id] || "mdi:chevron-down");
-        this._renderSubmenuList(sub.body,()=>arr(this._cfg[`${id}_submenu`]),items=>{const next={...this._cfg}; if(items.length) next[`${id}_submenu`]=items; else delete next[`${id}_submenu`];this._cfg=next;},"main-submenus");
-        this._pSub.body.appendChild(sub.el);
-      }
+    _mainForm(schema,body){
+      const f=this._mkForm({schema,kind:"main",defaults:mainDefaults(),get:()=>this._cfg,set:n=>this._cfg=n,sig:mainSig,overlay:legacyOverlay});
+      this._mainForms.push(f);body.appendChild(f);return f;
+    }
+    _elementSubmenu(body,id){
+      const panel=this._panel(t("sec.submenus"),"mdi:chevron-down");
+      panel.el.dataset.submenuEditor=id;
+      this._submenuBodies[id]=panel.body;body.appendChild(panel.el);
+      this._refreshElementSubmenu(id);
+    }
+    _refreshElementSubmenu(id){
+      this._renderSubmenuList(this._submenuBodies[id],()=>arr(this._cfg[id+"_submenu"]),items=>{
+        const next={...this._cfg};if(items.length)next[id+"_submenu"]=items;else delete next[id+"_submenu"];this._cfg=next;
+      },"main-submenus");
+    }
+    _refreshMainSubmenus(){Object.keys(this._submenuBodies).forEach(id=>this._refreshElementSubmenu(id));}
+    _buildMainPanels(){
+      const getSchema=d=>mainSchema(d);
+      const initial=getSchema({...legacyOverlay(this._cfg),...this._cfg});
+      const general=this._panel(t("sec.general"),"mdi:cog-outline");
+      general.el.expanded=true;
+      this._mainForm(d=>getSchema(d)[0].schema.filter(x=>x.type!=="expandable"),general.body);
+      const bar=this._panel(t("sec.bar"),"mdi:gesture-tap");
+      this._mainForm(d=>getSchema(d)[0].schema.find(x=>x.title===t("sec.bar")).schema,bar.body);general.body.appendChild(bar.el);
+      const icon=this._panel(t("sec.roomicon"),"mdi:sofa");
+      this._mainForm(d=>getSchema(d)[0].schema.find(x=>x.title===t("sec.roomicon")).schema,icon.body);this._elementSubmenu(icon.body,"icon");general.body.appendChild(icon.el);
+      const name=this._panel(t("f.name"),"mdi:format-title");this._elementSubmenu(name.body,"name");general.body.appendChild(name.el);
+      this.appendChild(general.el);
+      MAIN_IDS.forEach((id,i)=>{
+        const schema=d=>getSchema(d)[i+1].schema;
+        const panel=this._panel(initial[i+1].title,initial[i+1].icon);
+        panel.el.dataset.elementEditor=id;this._elementPanels[id]=panel;
+        this._mainForm(d=>schema(d).filter(x=>x.type!=="expandable"),panel.body);
+        this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.actions")),panel.body);
+        this._elementSubmenu(panel.body,id);
+        this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.look")),panel.body);
+        if(id==="media"){const np=this._panel(t("order.nowplaying"),"mdi:play-circle-outline");this._elementSubmenu(np.body,"nowplaying");panel.body.appendChild(np.el);}
+        this.appendChild(panel.el);
+      });
     }
     _renderSubmenuList(body,get,set,scope) {
       const render = () => {
@@ -2354,8 +2432,9 @@
       const isBtn = key === "buttons";
       const panel = isBtn ? this._pBtn : this._pAlarm;
       const prefix = isBtn ? "btn" : "alarm";
+      const removed=new Set(panel.body.querySelectorAll("ha-form"));
       panel.body.innerHTML = "";
-      this._itemForms = this._itemForms.filter((f) => f._list !== key);
+      this._itemForms = this._itemForms.filter((f) => f._list !== key && !removed.has(f));
       const list = arr(this._cfg[key]);
       if (!list.length) {
         const e = document.createElement("div");
@@ -2366,7 +2445,7 @@
       list.forEach((item, i) => {
         const sub = this._panel(t(isBtn ? "ed.button_n" : "ed.alarm_n", { n: i + 1 }), isBtn ? "mdi:gesture-tap-button" : "mdi:alert-outline");
         const form = this._mkForm({
-          schema: isBtn ? buttonSchema : alarmSchema,
+          schema: isBtn ? d=>buttonSchema(d).filter(x=>x.title!==t("sec.look")) : alarmSchema,
           kind: isBtn ? "btn" : "alarm",
           defaults: isBtn ? itemDefaults("", "btn") : alarmDefaults(),
           get: () => arr(this._cfg[key])[i] || {},
@@ -2385,6 +2464,10 @@
           const l=[...arr(this._cfg[key])], next={...l[i]};if(items.length)next.submenu=items;else delete next.submenu;l[i]=next;this._cfg={...this._cfg,[key]:l};
         },key);
         sub.body.appendChild(subPanel.el);
+        if(isBtn){
+          const appearance=this._mkForm({schema:d=>buttonSchema(d).filter(x=>x.title===t("sec.look")),kind:"btn",defaults:itemDefaults("","btn"),get:()=>arr(this._cfg[key])[i]||{},set:n=>{const l=[...arr(this._cfg[key])];l[i]=n;this._cfg={...this._cfg,[key]:l};},sig:buttonSig});
+          appearance._list=key;this._itemForms.push(appearance);sub.body.appendChild(appearance);
+        }
         sub.body.appendChild(
           this._btn(t(isBtn ? "ed.del_button" : "ed.del_alarm"), () => {
             const l = [...arr(this._cfg[key])];
@@ -2411,6 +2494,7 @@
       });
       if (list.length >= 5) add.disabled = true;
       panel.body.appendChild(add);
+      if(!isBtn){const shared=this._panel(t("ed.alarmtext_submenu"),"mdi:alert-outline");this._elementSubmenu(shared.body,"alarmtext");panel.body.appendChild(shared.el);}
     }
 
     // Nach dem Löschen eines Eintrags die Verweise in der Reihenfolge nachziehen

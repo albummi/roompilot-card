@@ -67,7 +67,7 @@
       [...this.childNodes].forEach(n=>inner.appendChild(n));
       d.append(sm,inner); this.appendChild(d); this.classList.add('mf');
       const title=(sm.textContent||'').trim();
-      if((window.__open||[]).includes(title)) d.open=true;
+      if((window.__open||[]).includes(title)||(!window.__open&&this.expanded)) d.open=true;
     }
   });
   // Vereinfachter Nachbau von ha-form: stellt Schema und Daten nur dar (keine Bedienung)
@@ -187,8 +187,10 @@ const SCENES = {
   "dlg-submenu": { w:320, submenu:"humidity", cards:[{cfg:C({humidity_submenu:submenuExample})}] },
   "submenu-wide": { w:580, submenu:"humidity", cards:[{cfg:C({humidity_submenu:submenuExample})}] },
   "card-submenus": { w:360, cards:[{cfg:C({humidity_submenu:submenuExample, vacuum_submenu:[{icon:"mdi:robot-vacuum",label:"Strong",entity:"vacuum.roborock",action:{action:"perform-action",perform_action:"vacuum.set_fan_speed",data:{fan_speed:"Strong"},target:{entity_id:"vacuum.roborock"}}}]})}] },
-  "editor-submenus": { editor:{cfg:C({humidity_submenu:submenuExample}),open:["Submenus","Humidity","Entry 1"],w:520} },
+  "editor-submenus": { editor:{cfg:C({humidity_submenu:submenuExample}),open:["Humidity","Submenus","Entry 1"],w:520} },
   "editor-vacuum": { editor:{cfg:C({vacuum_source:"manual",vacuum_entities:["vacuum.roborock"],vacuum_text_mode:"battery"}),open:["Vacuum","Appearance"],w:520} },
+  "dlg-light-colors": { w:480, states:{...groupStates,"light.white":ST("light.white","on",{friendly_name:"White light",brightness:180,supported_color_modes:["color_temp"],color_temp_kelvin:3500,min_color_temp_kelvin:2200,max_color_temp_kelvin:6500})},open:"light",cards:[{cfg:C({light_color_control:true,light_entities:["light.living_room","light.reading","light.accent","light.white"]})}] },
+  "editor-light-colors": { editor:{cfg:C({light_color_control:true,light_submenu:[{label:"Scene",icon:"mdi:movie"}]}),open:["Light","Submenus","Appearance"],w:520} },
   "dlg-light-group": { w: 480, states: groupStates, open: "light", cards: [{ cfg: C({ light_text_mode: "count_of" }) }] },
   "dlg-sensor-group": { w: 480, states: groupStates, open: "temp", cards: [{ cfg: C({ temp_entities: ["sensor.temp","sensor.second_temp"] }) }] },
   "dlg-slide": { w: 480, open: "confirm", cards: [{ cfg: C({ power_confirm_mode: "slide" }) }] },

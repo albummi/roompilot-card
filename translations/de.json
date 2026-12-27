@@ -244,5 +244,10 @@
   "sub.color": "Aktive Farbe",
   "sub.action": "Aktion",
   "f.low_performance_mode": "Ressourcensparmodus",
-  "h.low_performance_mode": "Reduziert Animationen und Laufschrift. Alarme bleiben sichtbar, Steuerung und Bestätigungen bleiben vollständig aktiv."
+  "h.low_performance_mode": "Reduziert Animationen und Laufschrift. Alarme bleiben sichtbar, Steuerung und Bestätigungen bleiben vollständig aktiv.",
+  "f.light_color_control": "Farbsteuerung anzeigen",
+  "h.light_color_control": "Farbe und Farbtemperatur im Lichtdialog anzeigen, sofern unterstützt. Standard: aus.",
+  "rt.light_color": "Farbe",
+  "rt.light_kelvin": "Farbtemperatur",
+  "ed.alarmtext_submenu": "Alarmtext-Untermenü"
 }

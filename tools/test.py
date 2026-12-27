@@ -252,6 +252,30 @@ def run_browser():
         check("Sensor dialog lists both values and old light config works", g["sensorRows"] == 2 and g["legacy"] == ["light.living_room"], str(g))
         check("Automatic include, power and exclude", g["included"] == g["power"] and "light.second" in g["power"] and g["hidden"], str(g))
 
+
+        section("Optional light color and temperature controls")
+        colors=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass,calls=[];
+          const mk=(id,modes,attrs={},state='on')=>({entity_id:id,state,attributes:{friendly_name:id,supported_color_modes:modes,brightness:128,...attrs}});
+          const S={...h.states,'light.rgb':mk('light.rgb',['rgb'],{rgb_color:[12,34,56]}),'light.hs':mk('light.hs',['hs'],{hs_color:[30,90]}),'light.white':mk('light.white',['color_temp'],{min_color_temp_kelvin:2700,max_color_temp_kelvin:5000,color_temp_kelvin:3200}),'light.white2':mk('light.white2',['color_temp'],{min_color_temp_kelvin:3000,max_color_temp_kelvin:6500}),'light.dim':mk('light.dim',['brightness']),'light.offline':mk('light.offline',['rgb'],{},'unavailable')};
+          const ids=['light.rgb','light.hs','light.white','light.white2','light.dim','light.offline'];
+          const set=(enabled,list=ids)=>{c.setConfig({type:'custom:roompilot-card',area:'living',light_entities:list,light_color_control:enabled});c.hass={...h,states:S,callService:(...a)=>calls.push(a)};c._run(c._actionFor('light','tap'),'light');};
+          set(false);const def=!document.querySelector('[data-light-color],[data-light-kelvin]');c._closeDlg();
+          set(true);const rgb=[...document.querySelectorAll('[data-light-color]')].map(e=>e.dataset.lightColor),kel=[...document.querySelectorAll('[data-light-kelvin]')].map(e=>e.dataset.lightKelvin);
+          const input=document.querySelector('[data-light-color=""]');input.value='#123456';input.dispatchEvent(new Event('input',{bubbles:true}));const noInput=calls.length===0;input.dispatchEvent(new Event('change',{bubbles:true}));
+          const white=document.querySelector('[data-light-kelvin=""]');const bounds=[white.min,white.max];white.value='4200';white.dispatchEvent(new Event('change',{bubbles:true}));
+          const single=document.querySelector('[data-light-color="light.rgb"]');single.value='#abcdef';single.dispatchEvent(new Event('change',{bubbles:true}));
+          c._closeDlg();set(true,['light.rgb']);const singleDialog=!!document.querySelector('[data-light-color="light.rgb"]');c._closeDlg();
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({type:'custom:roompilot-card',area:'living',light_submenu:[{label:'Saved'}]});document.body.append(ed);
+          const form=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance');
+          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_color_control:true}}}));
+          const enabled=ed._cfg.light_color_control===true&&ed._cfg.light_submenu[0].label==='Saved';
+          form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_color_control:false}}}));
+          const disabled=!ed._cfg.light_color_control;ed.remove();
+          return {def,rgb,kel,bounds,noInput,calls,singleDialog,enabled,disabled};}""")
+        check("Color disabled by default; capability-filtered individual and group controls", colors["def"] and colors["rgb"]==["","light.rgb","light.hs"] and colors["kel"]==["","light.white","light.white2"] and colors["bounds"]==["3000","5000"],str(colors))
+        check("Color service only on commit and targets compatible lights",colors["noInput"] and colors["calls"][0][2]=={"entity_id":["light.rgb","light.hs"],"rgb_color":[18,52,86]} and colors["calls"][1][2]=={"entity_id":["light.white","light.white2"],"color_temp_kelvin":4200} and colors["calls"][2][2]=={"entity_id":["light.rgb"],"rgb_color":[171,205,239]},str(colors))
+        check("Single light opt-in and editor toggle preserves existing submenu",colors["singleDialog"] and colors["enabled"] and colors["disabled"],str(colors))
+
         section("Alarme")
         a = pg.evaluate(ALARM_JS)
         check("Trigger niedriger / höher / nicht zwischen / wahr / falsch", a["hits"] == [True, True, True, True, True], str(a["hits"]))
@@ -370,8 +394,10 @@ def run_browser():
         section("Submenu editor and pointer isolation")
         sub = pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const el=document.createElement('roompilot-card-editor');document.body.appendChild(el);el.hass=h;el.setConfig({type:'custom:roompilot-card',area:'living',buttons:[{icon:'mdi:gesture-tap'}]});
-          const panels=el._pSub.body.children, index=Array.from(panels).findIndex(p=>p.textContent.includes('Vacuum'));
-          const panel=panels[index],body=panel.querySelector('.rsc-ed-b');
+          const body=el._submenuBodies.vacuum;
+          const light=el._elementPanels.light.body;
+          const order=[...light.children].map(n=>n.dataset.submenuEditor||n.schema?.[0]?.title||'entities');
+          const inline=order.join(',')==='entities,Actions,light,Appearance'&&!el._pSub;
           for(let i=0;i<5;i++)body.lastElementChild.click();
           const cap=body.lastElementChild.disabled, count=el._cfg.vacuum_submenu.length;
           const form=body.querySelector('ha-form');form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,label:'Clean',entity:'vacuum.roborock',active_state:'cleaning',action:{action:'more-info'}}}}));
@@ -390,8 +416,8 @@ def run_browser():
           document.body.dispatchEvent(new Event('click',{bubbles:true,composed:true}));const outside=!c._subOwner;
           arrow.click();await new Promise(r=>setTimeout(r,1150));const timeout=!c._subOwner;
           pointer(c._els.light.el,'pointerdown');pointer(c._els.light.el,'pointerup');await new Promise(r=>setTimeout(r,300));
-          return {cap,count,edited,deleted,nestedOk,isolated,outside,timeout,parent:calls===1};}""")
-        check("Submenu editor adds five, edits, deletes and supports custom buttons", sub["cap"] and sub["count"]==5 and sub["edited"] and sub["deleted"] and sub["nestedOk"],str(sub))
+          return {cap,count,edited,deleted,nestedOk,inline,isolated,outside,timeout,parent:calls===1};}""")
+        check("Submenu editor adds five, edits, deletes and supports custom buttons", sub["inline"] and sub["cap"] and sub["count"]==5 and sub["edited"] and sub["deleted"] and sub["nestedOk"],str(sub))
         check("Arrow preserves parent gesture; outside tap and timeout close", sub["isolated"] and sub["outside"] and sub["timeout"] and sub["parent"],str(sub))
         touch = b.new_page(viewport={"width":320,"height":480},has_touch=True,is_mobile=True)
         touch.goto(f"{URL}?scene=flow&theme=dark&lang=en")

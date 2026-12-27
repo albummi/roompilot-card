@@ -244,5 +244,10 @@
   "sub.color": "Colore attivo",
   "sub.action": "Azione",
   "f.low_performance_mode": "Modalità a basso consumo di risorse",
-  "h.low_performance_mode": "Riduce animazioni e testo scorrevole. Gli allarmi restano visibili e i comandi e le conferme funzionano normalmente."
+  "h.low_performance_mode": "Riduce animazioni e testo scorrevole. Gli allarmi restano visibili e i comandi e le conferme funzionano normalmente.",
+  "f.light_color_control": "Mostra controlli colore",
+  "h.light_color_control": "Mostra i controlli supportati di colore e temperatura colore. Disattivato per impostazione predefinita.",
+  "rt.light_color": "Colore",
+  "rt.light_kelvin": "Temperatura colore",
+  "ed.alarmtext_submenu": "Sottomenu testo allarme"
 }

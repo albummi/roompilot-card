@@ -244,5 +244,10 @@
   "sub.color": "Active color",
   "sub.action": "Action",
   "f.low_performance_mode": "Low performance mode",
-  "h.low_performance_mode": "Reduces animations and scrolling text. Alarms remain visible and controls and confirmations remain fully functional."
+  "h.low_performance_mode": "Reduces animations and scrolling text. Alarms remain visible and controls and confirmations remain fully functional.",
+  "f.light_color_control": "Show color controls",
+  "h.light_color_control": "Show supported color and color temperature controls in the light dialog. Default: off.",
+  "rt.light_color": "Color",
+  "rt.light_kelvin": "Color temperature",
+  "ed.alarmtext_submenu": "Alarm text submenu"
 }
