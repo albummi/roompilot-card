@@ -6,7 +6,7 @@ Tired of building a pile of dashboard tiles for every room? RoomPilot brings the
 
 ⚡ **New in 1.0.1:** targeted state updates, more efficient live submenus and an optional Low Performance Mode. In our synthetic benchmark against 1.0.0, Standard mode uses around 83% less processing time per light update. Measured browser task time drops from 724 ms to 543 ms, or 399 ms in Low mode (−45%). The low mode reduces decorative animations and scrolling text; live values, alarms and all controls remain available.
 
-Also new: configure submenus inside their owning element and optionally adjust color and color temperature in the light dialog where supported.
+Also new: configure submenus inside their owning element and optionally adjust hue, saturation and color temperature with inline sliders in the light dialog where supported.
 
 New: average or individual values for numeric groups, including cover positions, battery levels and custom buttons.
 

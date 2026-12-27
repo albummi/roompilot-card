@@ -86,6 +86,13 @@
     const f = (n) => 1 - s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
     return [Math.round(255 * f(5)), Math.round(255 * f(3)), Math.round(255 * f(1))];
   }
+  function rgb2hs(rgb) {
+    const [r,g,b]=rgb.map(v=>clamp(num(v,255),0,255)/255);
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+    let h=0;
+    if(d)h=max===r?60*((g-b)/d):max===g?60*((b-r)/d+2):60*((r-g)/d+4);
+    return [Math.round((h+360)%360)%360,Math.round(max?100*d/max:0)];
+  }
   function k2rgb(kelvin) {
     const t = clamp(kelvin, 1000, 40000) / 100;
     let r, g, b;
@@ -285,9 +292,17 @@
     .rsc-dim{display:flex;align-items:center;gap:8px;font-size:12px;padding:2px 6px 10px 24px;color:var(--secondary-text-color,#777)}
     .rsc-dim input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4);touch-action:none}
     .rsc-dim span:last-child{min-width:36px;text-align:right}
-    .rsc-color{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;padding:2px 6px 10px 24px;color:var(--secondary-text-color,#777)}
-    .rsc-color input[type=color]{width:64px;height:40px;padding:3px;border:1px solid var(--divider-color,#8886);border-radius:8px;background:var(--card-background-color,#fff);cursor:pointer}
-    .rsc-color-temp input{accent-color:#e9a658}
+    .rsc-color{--rsc-hue:0;--rsc-sat:100%}
+    .rsc-color .rsc-dim span:last-child{min-width:36px}
+    .rsc-color input,.rsc-color-temp input{appearance:none;-webkit-appearance:none;height:28px;background:transparent;cursor:pointer;margin:0;touch-action:none}
+    .rsc-color input::-webkit-slider-runnable-track,.rsc-color-temp input::-webkit-slider-runnable-track{height:12px;border-radius:999px;background:var(--rsc-track);border:1px solid #8885;box-sizing:border-box}
+    .rsc-color input::-moz-range-track,.rsc-color-temp input::-moz-range-track{height:12px;border-radius:999px;background:var(--rsc-track);border:1px solid #8885;box-sizing:border-box}
+    .rsc-color input::-webkit-slider-thumb,.rsc-color-temp input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border:3px solid white;border-radius:50%;background:var(--rsc-thumb,#eee);box-shadow:0 1px 4px #0008;margin-top:-7px}
+    .rsc-color input::-moz-range-thumb,.rsc-color-temp input::-moz-range-thumb{width:18px;height:18px;border:3px solid white;border-radius:50%;background:var(--rsc-thumb,#eee);box-shadow:0 1px 4px #0008}
+    .rsc-color input:focus-visible,.rsc-color-temp input:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px;border-radius:8px}
+    .rsc-color [data-light-color]{--rsc-track:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);--rsc-thumb:hsl(var(--rsc-hue),100%,50%)}
+    .rsc-color [data-light-saturation]{--rsc-track:linear-gradient(to right,#fff,hsl(var(--rsc-hue),100%,50%));--rsc-thumb:hsl(var(--rsc-hue),var(--rsc-sat),calc(100% - var(--rsc-sat) / 2))}
+    .rsc-color-temp input{--rsc-track:linear-gradient(to right,#ffac50,#fff1d6,#c6deff);--rsc-thumb:#fff1d6}
     .rsc-p:focus{outline:none}
     .rsc-ov.rsc-low .rsc-slide-label::after,.rsc-ov.rsc-low .rsc-wrong{animation:none!important}
     .rsc-ov.rsc-low .rsc-slide-fill,.rsc-ov.rsc-low .rsc-slide-grip,.rsc-ov.rsc-low .rsc-slide-label{transition:none}
@@ -987,16 +1002,18 @@
       const max=white.length?Math.min(...white.map(x=>x.kelvin.max)):0;
       const kelvin=white.length&&min<=max?{min,max,value:clamp(Math.round(white.reduce((n,x)=>n+x.kelvin.value,0)/white.length),min,max)}:null;
       const colors=rgb.map(x=>lightRGB(this._hass.states[x.id],[255,255,255]));
-      const hex=colors.length?"#"+[0,1,2].map(i=>clamp(Math.round(colors.reduce((n,c)=>n+c[i],0)/colors.length),0,255).toString(16).padStart(2,"0")).join(""):"#ffffff";
-      return {rgb:rgb.length>0,hex,kelvin};
+      const mean=colors.length?[0,1,2].map(i=>colors.reduce((n,c)=>n+c[i],0)/colors.length):[255,255,255];
+      const hs=rgb.length===1?this._hass.states[rgb[0].id]?.attributes?.hs_color:null;
+      const [hue,saturation]=Array.isArray(hs)&&hs.length>=2&&hs.every(Number.isFinite)?[Math.round(clamp(hs[0],0,359)),Math.round(clamp(hs[1],0,100))]:rgb2hs(mean);
+      return {rgb:rgb.length>0,hue,saturation,kelvin};
     }
     _setLightColor(id,kind,value) {
       if(this._cfg.light_color_control!==true||this._dlg?.kind!=="light")return;
       const ids=(id?[id]:this._list("light")).filter(e=>this._list("light").includes(e));
       const compatible=ids.filter(e=>!!this._lightColorCaps(this._hass.states[e])[kind]);
       if(!compatible.length)return;
-      if(kind==="rgb"&&/^#[0-9a-f]{6}$/i.test(value)){
-        const rgb_color=[1,3,5].map(i=>parseInt(value.slice(i,i+2),16));
+      if(kind==="rgb"&&Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)){
+        const rgb_color=hs2rgb(clamp(value[0],0,359),clamp(value[1],0,100));
         this._hass.callService("light","turn_on",{entity_id:compatible,rgb_color});
       }else if(kind==="kelvin"&&Number.isFinite(Number(value))){
         const caps=this._lightColorRows(compatible).kelvin;
@@ -1618,7 +1635,7 @@
     _armTimer() {
       clearTimeout(this._dlgTimer);
       const sec = num(this._cfg.dialog_timeout, 0);
-      if (sec > 0 && !this._editingLightColor && !this._draggingLight) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
+      if (sec > 0 && !this._draggingLight) this._dlgTimer = setTimeout(() => this._closeDlg(), sec * 1000);
     }
     _armSubmenuTimer() {
       clearTimeout(this._subTimer);
@@ -1734,7 +1751,6 @@
       if (this._dlgEl) this._dlgEl.remove();
       this._dlgEl = null;
       this._draggingLight = false;
-      this._editingLightColor = false;
       this._dlgStyle = null;
       this._dlgHtml = null;
       this._dlg = null;
@@ -1824,7 +1840,7 @@
         if (it.dimmable && !it.unavailable) sub = `<label class="rsc-dim"><span>${esc(t("rt.brightness"))}</span><input type="range" min="1" max="100" value="${Math.max(1,it.brightness)}" data-light-level="${id}" aria-label="${esc(t("rt.brightness"))}"><span>${it.brightness}%</span></label>`;
         if(this._cfg.light_color_control===true&&!it.unavailable){
           const caps=this._lightColorRows(it.all?this._list("light"):[it.id]);
-          if(caps.rgb)sub+=`<label class="rsc-color"><span>${esc(t("rt.light_color"))}</span><input type="color" value="${caps.hex}" data-light-color="${id}" aria-label="${esc(t("rt.light_color"))}"></label>`;
+          if(caps.rgb)sub+=`<div class="rsc-color" style="--rsc-hue:${caps.hue};--rsc-sat:${caps.saturation}%"><label class="rsc-dim"><span>${esc(t("rt.light_color"))}</span><input type="range" min="0" max="359" step="1" value="${caps.hue}" data-light-color="${id}" aria-label="${esc(t("rt.light_color"))}"><span>${caps.hue}°</span></label><label class="rsc-dim"><span>${esc(t("rt.light_saturation"))}</span><input type="range" min="0" max="100" step="1" value="${caps.saturation}" data-light-saturation="${id}" aria-label="${esc(t("rt.light_saturation"))}"><span>${caps.saturation}%</span></label></div>`;
           if(caps.kelvin){const k=caps.kelvin;sub+=`<label class="rsc-dim rsc-color-temp"><span>${esc(t("rt.light_kelvin"))}</span><input type="range" min="${k.min}" max="${k.max}" step="1" value="${k.value}" data-light-kelvin="${id}" aria-label="${esc(t("rt.light_kelvin"))}"><span>${k.value} K</span></label>`;}
         }
       } else if (GROUPABLE.includes(kind)) right = `<div class="rsc-s">${esc(it.value)}</div>`;
@@ -1843,7 +1859,7 @@
 
     _renderDlg() {
       const d = this._dlg;
-      if (!d || !this._hass || this._draggingLight || this._editingLightColor) return;
+      if (!d || !this._hass || this._draggingLight) return;
       let title;
       let body;
       if (d.kind === "confirm") {
@@ -1900,7 +1916,7 @@
         // Jede Bedienung im Dialog startet den Timer für das automatische Schließen neu
         ["pointerdown", "wheel", "touchmove"].forEach((t) => ov.addEventListener(t, () => this._armTimer(), { passive: true }));
         ov.addEventListener("pointerdown", e => {
-          if (!e.target.matches("[data-light-level],[data-light-kelvin]")) return;
+          if (!e.target.matches("[data-light-level],[data-light-kelvin],[data-light-color],[data-light-saturation]")) return;
           this._draggingLight = true;
           clearTimeout(this._dlgTimer);
           if (e.pointerId != null) try { e.target.setPointerCapture(e.pointerId); } catch {}
@@ -1911,18 +1927,30 @@
           this._armTimer();
         };
         ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => ov.addEventListener(ev, finishDrag));
-        ov.addEventListener("focusin",e=>{if(e.target.matches("[data-light-color]")){this._editingLightColor=true;clearTimeout(this._dlgTimer);}});
-        ov.addEventListener("focusout",e=>{if(e.target.matches("[data-light-color]")){this._editingLightColor=false;this._armTimer();}});
+        const previewColor = (input, selectHue=false) => {
+          const row=input.closest(".rsc-color");
+          const hue=row.querySelector("[data-light-color]"),sat=row.querySelector("[data-light-saturation]");
+          if(selectHue&&Number(sat.value)===0)sat.value="100";
+          row.style.setProperty("--rsc-hue",hue.value);
+          row.style.setProperty("--rsc-sat",sat.value+"%");
+          hue.nextElementSibling.textContent=hue.value+"°";
+          sat.nextElementSibling.textContent=sat.value+"%";
+          return [Number(hue.value),Number(sat.value)];
+        };
         ov.addEventListener("input", e => {
           if (e.target.matches("[data-light-level]")) e.target.nextElementSibling.textContent = e.target.value + "%";
           if (e.target.matches("[data-light-kelvin]")) e.target.nextElementSibling.textContent = e.target.value + " K";
+          if(e.target.matches("[data-light-color],[data-light-saturation]"))previewColor(e.target,e.target.matches("[data-light-color]"));
         });
         ov.addEventListener("change", e => {
           if (e.target.matches("[data-vac-fan]") && this._dlg?.kind === "vacuum") {
             this._hass.callService("vacuum","set_fan_speed",{entity_id:e.target.dataset.vacFan,fan_speed:e.target.value});
             this._armTimer(); return;
           }
-          if(e.target.matches("[data-light-color]")){this._setLightColor(e.target.dataset.lightColor,"rgb",e.target.value);this._armTimer();return;}
+          if(e.target.matches("[data-light-color],[data-light-saturation]")){
+            this._setLightColor(e.target.dataset.lightColor??e.target.dataset.lightSaturation,"rgb",previewColor(e.target,e.target.matches("[data-light-color]")));
+            this._armTimer();return;
+          }
           if(e.target.matches("[data-light-kelvin]")){this._setLightColor(e.target.dataset.lightKelvin,"kelvin",e.target.value);this._armTimer();return;}
           if (!e.target.matches("[data-light-level]")) return;
           const id = e.target.dataset.lightLevel;

@@ -257,5 +257,6 @@
   "h.co2_value_entity": "Zeigt den Wert einer der ausgewählten Sensor-Entitäten.",
   "mode.average_battery": "Durchschnittlicher Akkustand",
   "mode.group_summary": "Gruppenstatus",
-  "s.average_entities": "Entitäten für Durchschnitt"
+  "s.average_entities": "Entitäten für Durchschnitt",
+  "rt.light_saturation": "Sättigung"
 }

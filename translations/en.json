@@ -257,5 +257,6 @@
   "h.co2_value_entity": "Displays the reading of one of the selected sensor entities.",
   "mode.average_battery": "Average battery level",
   "mode.group_summary": "Group summary",
-  "s.average_entities": "Entities for average"
+  "s.average_entities": "Entities for average",
+  "rt.light_saturation": "Saturation"
 }

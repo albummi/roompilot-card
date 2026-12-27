@@ -35,7 +35,7 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 - **Flexible numerical display:** Average or an individual source for temperature, humidity, CO₂, lights, covers, batteries and vacuums; average arbitrary compatible numeric entities in custom buttons. Sensor and light defaults retain averaging. Other groups keep the existing summary unless Average is selected. [Details and YAML](docs/manual.md#average-numeric-groups).
 
 - **Element-local submenu editor:** open the relevant element and expand Submenus between Actions and Appearance; no separate top-level panel. Existing submenu YAML is unchanged.
-- **Optional light color controls:** Light → Appearance → Show color controls (`light_color_control: true`). Default off. Supported color lights get a color picker; supported tunable whites get a Kelvin slider. Group commands target compatible available lights only.
+- **Optional light color controls:** Light → Appearance → Show color controls (`light_color_control: true`). Default off. Supported color lights get inline rainbow hue and saturation sliders (no browser popup); supported tunable whites get a warm-to-cool Kelvin slider. Group commands target compatible available lights only.
 
 | Light dialog | Element editor |
 |---|---|

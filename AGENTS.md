@@ -310,3 +310,5 @@ In jedem Release-Branch nur die aktuelle Facebook-Kampagne (DE/EN) und die vom a
 Keep submenu configuration in the owning element between Actions and Appearance, not in a separate global panel. Preserve existing submenu YAML. `light_color_control` defaults off; use advertised supported_color_modes and available states to filter RGB and Kelvin service targets. Send changes only on commit; never add a brightness field to color commands. Keep controls functional in low performance mode. Update tests, manual and screenshots.
 
 Numerical averages must exclude invalid and binary readings, preserve units and old display defaults, and maintain independent action targets. Generated manual builds must never overwrite a newer branch revision; use branch-level concurrency and non-force pushes.
+
+Light color UI: inline touch/keyboard range sliders for hue and saturation, warm-to-cool Kelvin track, no native browser color picker. Preview locally during drag; send compatible color service only on change. Preserve brightness and card sizing.

@@ -379,9 +379,14 @@ def run_browser():
           const set=(enabled,list=ids)=>{c.setConfig({type:'custom:roompilot-card',area:'living',light_entities:list,light_color_control:enabled});c.hass={...h,states:S,callService:(...a)=>calls.push(a)};c._run(c._actionFor('light','tap'),'light');};
           set(false);const def=!document.querySelector('[data-light-color],[data-light-kelvin]');c._closeDlg();
           set(true);const rgb=[...document.querySelectorAll('[data-light-color]')].map(e=>e.dataset.lightColor),kel=[...document.querySelectorAll('[data-light-kelvin]')].map(e=>e.dataset.lightKelvin);
-          const input=document.querySelector('[data-light-color=""]');input.value='#123456';input.dispatchEvent(new Event('input',{bubbles:true}));const noInput=calls.length===0;input.dispatchEvent(new Event('change',{bubbles:true}));
+          const input=document.querySelector('[data-light-color=""]'),sat=document.querySelector('[data-light-saturation=""]');
+          const ranges=input.type==='range'&&sat.type==='range'&&!document.querySelector('.rsc-color input[type=color]');
+          const gradient=getComputedStyle(input).getPropertyValue('--rsc-track').includes('linear-gradient');
+          input.value='120';sat.value='100';input.dispatchEvent(new Event('input',{bubbles:true}));const noInput=calls.length===0;
+          const preview=input.nextElementSibling.textContent==='120°'&&sat.nextElementSibling.textContent==='100%';
+          input.dispatchEvent(new Event('change',{bubbles:true}));
           const white=document.querySelector('[data-light-kelvin=""]');const bounds=[white.min,white.max];white.value='4200';white.dispatchEvent(new Event('change',{bubbles:true}));
-          const single=document.querySelector('[data-light-color="light.rgb"]');single.value='#abcdef';single.dispatchEvent(new Event('change',{bubbles:true}));
+          const single=document.querySelector('[data-light-color="light.rgb"]'),singleSat=document.querySelector('[data-light-saturation="light.rgb"]');single.value='240';singleSat.value='50';singleSat.dispatchEvent(new Event('input',{bubbles:true}));singleSat.dispatchEvent(new Event('change',{bubbles:true}));
           c._closeDlg();set(true,['light.rgb']);const singleDialog=!!document.querySelector('[data-light-color="light.rgb"]');c._closeDlg();
           const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({type:'custom:roompilot-card',area:'living',light_submenu:[{label:'Saved'}]});document.body.append(ed);
           const form=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance');
@@ -389,9 +394,9 @@ def run_browser():
           const enabled=ed._cfg.light_color_control===true&&ed._cfg.light_submenu[0].label==='Saved';
           form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_color_control:false}}}));
           const disabled=!ed._cfg.light_color_control;ed.remove();
-          return {def,rgb,kel,bounds,noInput,calls,singleDialog,enabled,disabled};}""")
+          return {def,rgb,kel,bounds,noInput,calls,singleDialog,enabled,disabled,ranges,gradient,preview};}""")
         check("Color disabled by default; capability-filtered individual and group controls", colors["def"] and colors["rgb"]==["","light.rgb","light.hs"] and colors["kel"]==["","light.white","light.white2"] and colors["bounds"]==["3000","5000"],str(colors))
-        check("Color service only on commit and targets compatible lights",colors["noInput"] and colors["calls"][0][2]=={"entity_id":["light.rgb","light.hs"],"rgb_color":[18,52,86]} and colors["calls"][1][2]=={"entity_id":["light.white","light.white2"],"color_temp_kelvin":4200} and colors["calls"][2][2]=={"entity_id":["light.rgb"],"rgb_color":[171,205,239]},str(colors))
+        check("Color service only on commit and targets compatible lights",colors["ranges"] and colors["gradient"] and colors["preview"] and colors["noInput"] and colors["calls"][0][2]=={"entity_id":["light.rgb","light.hs"],"rgb_color":[0,255,0]} and colors["calls"][1][2]=={"entity_id":["light.white","light.white2"],"color_temp_kelvin":4200} and colors["calls"][2][2]=={"entity_id":["light.rgb"],"rgb_color":[128,128,255]},str(colors))
         check("Single light opt-in and editor toggle preserves existing submenu",colors["singleDialog"] and colors["enabled"] and colors["disabled"],str(colors))
 
         section("Alarme")

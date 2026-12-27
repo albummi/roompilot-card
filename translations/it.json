@@ -257,5 +257,6 @@
   "h.co2_value_entity": "Mostra il valore di una delle entità selezionate.",
   "mode.average_battery": "Livello medio batteria",
   "mode.group_summary": "Riepilogo gruppo",
-  "s.average_entities": "Entità per la media"
+  "s.average_entities": "Entità per la media",
+  "rt.light_saturation": "Saturazione"
 }

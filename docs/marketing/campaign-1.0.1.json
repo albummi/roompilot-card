@@ -89,7 +89,7 @@
       "lead": "Mehrere Geräte zusammenfassen und trotzdem einzeln bedienen.",
       "bullets": [
         "Automatische oder manuelle Lichtgruppen",
-        "Lichtbalken: mittlere Helligkeit und Farbe; optionale Farbsteuerung",
+        "Lichtbalken: mittlere Helligkeit und Farbe; optionale Farbregler",
         "Mittelwerte oder Einzelwert: Sensoren, Rollos, Akkus & eigene Buttons"
       ]
     },
@@ -99,7 +99,7 @@
       "lead": "Combine devices without losing individual controls.",
       "bullets": [
         "Automatic or manual light groups",
-        "Light bar: average brightness and color; optional color controls",
+        "Light bar: average brightness and color; optional color sliders",
         "Average or single value: sensors, covers, batteries & custom buttons"
       ]
     }
