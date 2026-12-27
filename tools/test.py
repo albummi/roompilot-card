@@ -157,7 +157,8 @@ def run_browser():
             raw = [k for k, v in labels[l].items() if v == k and not k.startswith("opt:")]
             check(f"{l}: alle {len(labels[l])} Felder haben eine Beschriftung (kein Rohname)", not raw, str(raw[:5]))
         for l in LANGS[1:]:
-            same = [k for k in labels["en"] if labels[l].get(k) == labels["en"][k] and len(labels["en"][k]) > 6]
+            # Dynamic entity names are user data, not translated interface strings.
+            same = [k for k in labels["en"] if labels[l].get(k) == labels["en"][k] and len(labels["en"][k]) > 6 and not (k.startswith("opt:") and "_value_entity=" in k and "." in k.split("=", 1)[-1])]
             check(f"{l}: keine Beschriftung identisch zum Englischen", not same, str(same[:5]))
 
         pg = page("en")
