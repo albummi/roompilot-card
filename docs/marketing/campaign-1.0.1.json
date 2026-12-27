@@ -90,7 +90,7 @@
       "bullets": [
         "Automatische oder manuelle Lichtgruppen",
         "Lichtbalken: mittlere Helligkeit und Farbe; optionale Farbsteuerung",
-        "Temperatur, Feuchtigkeit & CO₂ mitteln; Einzelwerte per Tipp"
+        "Mittelwerte oder Einzelwert: Sensoren, Rollos, Akkus & eigene Buttons"
       ]
     },
     "en": {
@@ -100,7 +100,7 @@
       "bullets": [
         "Automatic or manual light groups",
         "Light bar: average brightness and color; optional color controls",
-        "Average temperature, humidity & CO₂; tap for individual values"
+        "Average or single value: sensors, covers, batteries & custom buttons"
       ]
     }
   },

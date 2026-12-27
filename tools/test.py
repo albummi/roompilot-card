@@ -281,6 +281,24 @@ def run_browser():
         check("Selected sensor uses formatted reading, warning color, missing state and keeps group tap",sensor_mode["single"]==["19.5°C","54%","1800 ppm"] and "error-color" in sensor_mode["color"] and sensor_mode["group"]=="temp" and sensor_mode["missing"]=="–",str(sensor_mode))
         check("Editor offers only selected entities, refreshes after edits and resets average",sensor_mode["def"]=="average" and sensor_mode["opts"]==["sensor.temp","sensor.t2"] and sensor_mode["saved"]=="sensor.t2" and sensor_mode["refreshed"]==["sensor.temp"] and sensor_mode["fallback"]=="sensor.temp" and sensor_mode["cleared"],str(sensor_mode))
 
+        section("Average light, cover, battery, vacuum and custom button")
+        extra_avg=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass;
+          const mk=(id,state,attributes)=>({entity_id:id,state,attributes});
+          const S={...h.states,'light.a':mk('light.a','on',{brightness:51,supported_color_modes:['brightness']}),'light.b':mk('light.b','on',{brightness:153,supported_color_modes:['brightness']}),'light.c':mk('light.c','off',{brightness:255,supported_color_modes:['brightness']}),'cover.a':mk('cover.a','open',{current_position:20}),'cover.b':mk('cover.b','open',{current_position:80}),'sensor.b1':mk('sensor.b1','20',{unit_of_measurement:'%'}),'sensor.b2':mk('sensor.b2','80',{unit_of_measurement:'%'}),'binary_sensor.b':mk('binary_sensor.b','on',{}),'sensor.n1':mk('sensor.n1','10',{unit_of_measurement:'W'}),'sensor.n2':mk('sensor.n2','30',{unit_of_measurement:'W'}),'sensor.bad':mk('sensor.bad','999',{unit_of_measurement:'V'}),'vacuum.a':mk('vacuum.a','docked',{battery_level:20}),'vacuum.b':mk('vacuum.b','docked',{battery_level:80})};
+          const cfg={type:'custom:roompilot-card',area:'living',light_entities:['light.a','light.b','light.c'],covers_entities:['cover.a','cover.b'],batteries_entities:['sensor.b1','sensor.b2','binary_sensor.b'],vacuum_entities:['vacuum.a','vacuum.b'],covers_visibility:'always',batteries_visibility:'always',vacuum_visibility:'always',covers_display:'icon_text',batteries_display:'icon_text',vacuum_display:'icon_text',covers_text_mode:'average',batteries_text_mode:'average',vacuum_text_mode:'average',buttons:[{icon:'mdi:flash',entity:'switch.tv_socket',display:'icon_text',text_mode:'average',average_entities:['sensor.n1','sensor.n2','sensor.bad']}]};
+          const set=x=>{c.setConfig({...cfg,...x});c.hass={...h,states:S};};
+          const values=()=>['light','covers','batteries','vacuum','btn1'].map(id=>c._els[id].t.textContent);
+          set({});const avg=values();
+          S['sensor.n2']={...S['sensor.n2'],state:'50'};c.hass={...h,states:S};const updated=values()[4];
+          set({light_text_mode:'value',light_value_entity:'light.a',covers_text_mode:'value',covers_value_entity:'cover.b',batteries_text_mode:'value',batteries_value_entity:'sensor.b1'});const individual=values();
+          const ed=document.createElement('roompilot-card-editor');ed.hass={...h,states:S};ed.setConfig(cfg);document.body.append(ed);
+          const modes=id=>[...ed._elementPanels[id].body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance').schema[0].schema.find(f=>f.name===id+'_text_mode')?.selector.select.options.map(o=>o.value)||[];
+          const options=['light','covers','batteries','vacuum','openings'].map(modes);
+          const custom=[...ed._pBtn.body.querySelectorAll('ha-form')].some(f=>f.schema[0]?.schema?.some(x=>x.name==='average_entities'));
+          ed.remove();return {avg,updated,individual,options,custom};}""")
+        check("Light mean, cover position, numeric batteries, vacuum battery and compatible button values",extra_avg["avg"]==["40%","50%","50%","50%","20 W"] and extra_avg["updated"]=="30 W",str(extra_avg))
+        check("Individual numeric display and average choices exclude binary group",extra_avg["individual"][:3]==["20%","80%","20%"] and all("average" in x for x in extra_avg["options"][:4]) and "average" not in extra_avg["options"][4] and extra_avg["custom"],str(extra_avg))
+
         section("Optional light color and temperature controls")
         colors=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass,calls=[];
           const mk=(id,modes,attrs={},state='on')=>({entity_id:id,state,attributes:{friendly_name:id,supported_color_modes:modes,brightness:128,...attrs}});

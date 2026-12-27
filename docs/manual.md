@@ -71,7 +71,7 @@ name_width: "auto"
 
 ### Light {#light}
 
-Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the group controls if more than one light is selected; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls). To enable direct color controls, see [optional color controls](#light-color-controls).
+Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the group controls if more than one light is selected; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls). To enable direct color controls, see [optional color controls](#light-color-controls). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -126,7 +126,7 @@ light_color_control: true
 
 ### Temperature {#temperature}
 
-Shows the mean of valid selected temperature readings; unavailable or invalid values are excluded. Climate current_temperature is supported. Tap opens a list when multiple sources are selected, or native more-info for a single source. See [temperature averaging](#temperature-average), [automatic sensor selection](#automatic-sensor-averaging) and [display a value but open another entity](#display-value-open-other-entity).
+Shows the mean of valid selected temperature readings; unavailable or invalid values are excluded. Climate current_temperature is supported. Tap opens a list when multiple sources are selected, or native more-info for a single source. See [temperature averaging](#temperature-average), [automatic sensor selection](#automatic-sensor-averaging) and [display a value but open another entity](#display-value-open-other-entity). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -169,7 +169,7 @@ temp_display: "icon_text"
 
 ### Humidity {#humidity}
 
-Shows the mean of valid relative humidity readings. Climate current_humidity is supported. Tap opens a list when multiple sources are selected. See [humidity averaging](#humidity-average) and [separate display and action targets](#independent-value-icon-and-target).
+Shows the mean of valid relative humidity readings. Climate current_humidity is supported. Tap opens a list when multiple sources are selected. See [humidity averaging](#humidity-average) and [separate display and action targets](#independent-value-icon-and-target). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -212,7 +212,7 @@ humidity_display: "icon_text"
 
 ### CO₂ {#co2}
 
-Shows the mean of valid CO₂ readings. Amber from 1000 ppm, red from 1500 ppm. Tap opens a list when multiple sources are selected. See [CO₂ averaging](#co2-average).
+Shows the mean of valid CO₂ readings. Amber from 1000 ppm, red from 1500 ppm. Tap opens a list when multiple sources are selected. See [CO₂ averaging](#co2-average). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -315,7 +315,7 @@ switches_sort: "recent"
 
 ### Covers and shutters {#covers-and-shutters}
 
-Summarizes open and closed covers. Tap opens individual open, stop and close buttons; position is shown if the integration provides it. Select active visibility to show open covers only.
+Summarizes open and closed covers. Tap opens individual open, stop and close buttons; position is shown if the integration provides it. Select active visibility to show open covers only. See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -338,7 +338,7 @@ covers_sort: "alpha"
 
 ### Low batteries {#low-batteries}
 
-Monitors percentage sensors and binary low-battery sensors. Percentage readings strictly below the threshold, unavailable or unknown readings, and active binary low-battery sensors count as warnings. Default threshold is 10%; active-only visibility is the default. The dialog sorts unavailable first, then ascending battery level.
+Monitors percentage sensors and binary low-battery sensors. Percentage readings strictly below the threshold, unavailable or unknown readings, and active binary low-battery sensors count as warnings. Default threshold is 10%; active-only visibility is the default. The dialog sorts unavailable first, then ascending battery level. See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -408,7 +408,7 @@ presence_text_mode: "count_of"
 
 ### Robot vacuums {#robot-vacuums}
 
-New in 1.0.0. One summary for one or more vacuums, showing error, cleaning, returning, paused, docked or idle states. Tap opens individual controls, including start, pause, stop, return, locate and fan speed when supported. Active visibility includes cleaning, returning and error. The optional battery/fan text requires corresponding attributes. See [states and counts](#vacuum-state-and-counts), [battery and fan](#vacuum-battery-and-fan-speed) and [direct actions](#vacuum-actions).
+New in 1.0.0. One summary for one or more vacuums, showing error, cleaning, returning, paused, docked or idle states. Tap opens individual controls, including start, pause, stop, return, locate and fan speed when supported. Active visibility includes cleaning, returning and error. The optional battery/fan text requires corresponding attributes. See [states and counts](#vacuum-state-and-counts), [battery and fan](#vacuum-battery-and-fan-speed) and [direct actions](#vacuum-actions). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -616,7 +616,7 @@ power_confirm_seconds: 3
 
 ### Custom buttons {#custom-buttons}
 
-Add up to five buttons with your own icon, optional entity, color, visibility, display mode and action. The linked entity supplies the state and active color. Tap, double tap and hold can each run different actions. An action-only button works without an entity. See [custom button configuration](#custom-button-display-and-action) and [custom button submenus](#submenu-custom-button).
+Add up to five buttons with your own icon, optional entity, color, visibility, display mode and action. The linked entity supplies the state and active color. Tap, double tap and hold can each run different actions. An action-only button works without an entity. See [custom button configuration](#custom-button-display-and-action) and [custom button submenus](#submenu-custom-button). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1091,6 +1091,66 @@ light_display: "icon_text"
 
 
 
+### Sensor display — average or selected value {#sensor-display-average-or-value}
+
+Temperature, Humidity and CO₂ → Appearance → Text mode: Average (default) or Value / status. The average includes valid selected readings, with compatible units; one sensor gives its own reading. Value / status offers only the configured sources (manual or automatic including Include/Exclude). Climate values are current_temperature/current_humidity. The selected CO₂ reading also determines its warning color. Missing or unavailable selections display a dash. Existing value-mode YAML without a value_entity keeps the historical mean. In the editor, removing a selected source resets it to the first remaining candidate. Tap still opens the full group; custom action targets remain independent.
+
+**Example YAML**
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+temp_entities:
+  - "sensor.temp"
+  - "sensor.outside"
+temp_text_mode: "value"
+temp_value_entity: "sensor.outside"
+```
+
+![Sensor display — average or selected value](screenshots/editor-sensor-value.png)
+
+![Sensor display — average or selected value](screenshots/card-sensor-value.png)
+
+### Average — lights, covers, batteries, vacuums and buttons {#average-numeric-groups}
+
+Average is also available for Light (brightness of switched-on lights, default unchanged), Covers (current_position), Batteries (numeric percentages only), Robot vacuums (battery_level) and Custom buttons (numeric states of selected average_entities). Off lights do not reduce the light mean; the background bar keeps its own group calculation. Binary sensors, unavailable and non-numeric values are excluded; custom button values must have matching units, with the first valid unit used. No valid reading displays a dash. For covers, batteries and vacuums the previous group summary remains the default; choose Average explicitly. In Value / status choose one configured light, cover, battery or vacuum, or retain Group summary where offered. Binary groups such as doors, locks, switches, presence and offline devices retain their existing states and count modes. A custom button's existing entity remains its state and action target; average_entities only changes its text.
+
+**Example YAML**
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+light_entities:
+  - "light.living_room"
+  - "light.reading"
+  - "light.accent"
+light_text_mode: "average"
+covers_entities:
+  - "cover.a"
+  - "cover.b"
+covers_display: "icon_text"
+covers_text_mode: "average"
+batteries_entities:
+  - "sensor.b1"
+  - "sensor.b2"
+batteries_visibility: "always"
+batteries_display: "icon_text"
+batteries_text_mode: "average"
+vacuum_text_mode: "average"
+vacuum_display: "icon_text"
+buttons:
+  - icon: "mdi:thermometer"
+    display: "icon_text"
+    text_mode: "average"
+    average_entities:
+      - "sensor.temp"
+      - "sensor.outside"
+```
+
+![Average — lights, covers, batteries, vacuums and buttons](screenshots/editor-average-groups.png)
+
+![Average — lights, covers, batteries, vacuums and buttons](screenshots/card-average-groups.png)
+
 ### Temperature — averaging {#temperature-average}
 
 Since 0.9.0. Select several sensors or climate entities manually. Arithmetic mean excludes unknown, unavailable and non-numeric readings. Climate contributes current_temperature, not the setpoint. The first valid unit determines the result; Celsius and Fahrenheit are converted, other incompatible units skipped. Tap opens a list of individual readings; tap a name for native more-info. 21.5°C and 19.5°C give 20.5°C.
@@ -1212,7 +1272,7 @@ light_display: "icon_text"
 
 ### Text modes {#what-the-text-shows}
 
-Choose value, title (entity name), entity (another entity's state), manual (your own text), or count_of, count_on and count_off for supported groups. The text modes for counts use translated state words. Text entity and custom text apply only with their corresponding mode. See [text from another entity](#text-from-another-entity) and [display one entity, open another](#display-value-open-other-entity).
+Choose value, title (entity name), entity (another entity's state), manual (your own text), or count_of, count_on and count_off for supported groups. The text modes for counts use translated state words. Text entity and custom text apply only with their corresponding mode. See [text from another entity](#text-from-another-entity) and [display one entity, open another](#display-value-open-other-entity). See [average or selected sensor value](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1849,6 +1909,8 @@ batteries_limit: 20
 ![Combined room card](screenshots/card-hero-dark.png)
 
 ## Configuration field index
+
+For numeric elements, `<element>_text_mode: average` selects the mean. `temp_value_entity`, `humidity_value_entity`, `co2_value_entity`, `light_value_entity`, `covers_value_entity`, `batteries_value_entity` and `vacuum_value_entity` select one configured reading in value mode. Custom buttons use `average_entities` inside each button. See [sensor display](#sensor-display-average-or-value) and [numeric group averages](#average-numeric-groups).
 
 Every user-facing editor field is indexed below; links lead to pages with YAML and screenshots. Element prefixes: `power`, `light`, `temp`, `humidity`, `co2`, `openings`, `locks`, `switches`, `covers`, `batteries`, `offline`, `vacuum`, `media`, `presence`. Not every option applies to every prefix. Legacy flat `btn1_*` and `alarm1_*` keys are accepted; prefer arrays. `bar` and `icon` support gesture actions. `name`, `nowplaying` and `alarmtext` have submenu options in 1.0.0.
 

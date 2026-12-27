@@ -8,6 +8,8 @@ Wer für jeden Raum viele einzelne Dashboard-Kacheln anlegt, kennt das Problem: 
 
 Neu außerdem: Untermenüs direkt im jeweiligen Element konfigurieren und optional Farbe sowie Farbtemperatur im Lichtdialog einstellen, sofern unterstützt.
 
+Neu: Durchschnitt oder Einzelwert für numerische Gruppen; auch Rollopositionen, Akkustände und eigene Buttons.
+
 **Was kann RoomPilot?**
 
 💡 Automatische/manuelle Lichtgruppen, Einzelsteuerung und farbiger Lichtbalken mit mittlerer Helligkeit der eingeschalteten Lampen.

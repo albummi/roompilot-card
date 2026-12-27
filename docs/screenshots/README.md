@@ -16,3 +16,5 @@ Only the current version's assets are maintained in this branch. Older Facebook 
 Regenerate using `python tools/run.py && python tools/marketing.py && python tools/manual_features.py && python tools/marketing_campaign.py`. The real card runs with fictional HA entities in the test harness; editor forms are approximations. The campaign includes measured synthetic performance values, not real wall-panel measurements. Do not copy previous campaign files into new releases.
 
 `dialog-light-colors.png` shows supported group/individual color and color-temperature controls; `editor-light-colors.png` shows the element-local Submenus panel and the opt-in Appearance switch. `editor-submenus.png` shows the new per-element editor.
+
+`editor-sensor-value.png`, `card-sensor-value.png`, `editor-average-groups.png` and `card-average-groups.png` show new display choices.

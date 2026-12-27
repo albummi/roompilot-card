@@ -8,6 +8,8 @@ Tired of building a pile of dashboard tiles for every room? RoomPilot brings the
 
 Also new: configure submenus inside their owning element and optionally adjust color and color temperature in the light dialog where supported.
 
+New: average or individual values for numeric groups, including cover positions, battery levels and custom buttons.
+
 **What can RoomPilot do?**
 
 💡 Automatic/manual light groups, individual controls and a light bar reflecting average brightness and color of lights that are on.

@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Add Average and selected source display choices to numerical elements and custom buttons.
+
 - Move submenu setup into the owning element, between Actions and Appearance.
 - Add optional color and Kelvin light controls (default off), filtered by supported color modes.
 
