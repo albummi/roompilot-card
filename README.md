@@ -30,6 +30,14 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ## What’s new in 1.0.1
 
+- **Element-local submenu editor:** open the relevant element and expand Submenus between Actions and Appearance; no separate top-level panel. Existing submenu YAML is unchanged.
+- **Optional light color controls:** Light → Appearance → Show color controls (`light_color_control: true`). Default off. Supported color lights get a color picker; supported tunable whites get a Kelvin slider. Group commands target compatible available lights only.
+
+| Light dialog | Element editor |
+|---|---|
+| ![Color controls](docs/screenshots/dialog-light-colors.png) | ![Element-local submenu and color setting](docs/screenshots/editor-light-colors.png) |
+
+
 - Faster steady-state updates: entity-to-element dependency tracking, layout recalculation only when required, and persistent submenu DOM nodes.
 - Optional **Low Performance Mode** under Appearance. Disables decorative transitions, marquee, pulsing and menu animation; alarm visibility, live values and all control/confirmation functions stay intact.
 
@@ -275,7 +283,7 @@ All options can be set in the visual editor. In YAML, element options use the pa
 
 ### Light groups and sensor averages
 
-Automatic lighting uses an area light-group entity if one exists, otherwise the individual area lights; Include adds and Exclude removes candidates. Manual selection accepts `light_entities`. The chip is on if any selected light is on, and can display counts. Tap a group to control all lights or individual lamps; dimming sends a `light.turn_on` call with `brightness_pct` on release. Tap a lamp name for its native more-info (including color). Double tap toggles the entire group. A single light opens native more-info. An automatically configured On/Off button uses all selected lights.
+Automatic lighting uses an area light-group entity if one exists, otherwise the individual area lights; Include adds and Exclude removes candidates. Manual selection accepts `light_entities`. The chip is on if any selected light is on, and can display counts. Tap a group to control all lights or individual lamps; dimming sends a `light.turn_on` call with `brightness_pct` on release. Tap a lamp name for its native more-info (including color). Double tap toggles the entire group. A single light opens native more-info by default; enabling `light_color_control` opens the built-in dialog for a single light as well. An automatically configured On/Off button uses all selected lights.
 
 Temperature, humidity and CO₂ accept `temp_entities`, `humidity_entities`, `co2_entities`. Automatic mode uses the first suitable area sensor (or climate fallback) plus Include, minus Exclude. Only valid numeric readings with compatible units contribute to the mean; tapping multiple selected sensors opens a list with their values. Climate readings use `current_temperature` and `current_humidity`.
 
@@ -299,7 +307,7 @@ Use `vacuum_entities` to select one or several vacuums manually, or automatic ar
 
 ### Submenus
 
-Configure built-in elements in **Submenus**, and custom buttons/alarms in their own Submenus panels. YAML uses `<element>_submenu` or `buttons[i].submenu` / `alarms[i].submenu`. Up to five entries: `icon`, `label`, `entity`, `active_state`, `color`, `action`. A separate arrow expands a non-modal menu directly beneath the element row; the card grows and the remaining rows move down. The menu aligns toward its owner on wide cards and uses the available width on narrow cards. Entries show live entity values; optional exact state matching controls highlighting. It closes on action, outside tap, Escape or configured dialog timeout. No nested menus; the original tap action and built-in group dialogs remain unchanged.
+Configure Submenus directly inside each built-in element, between Actions and Appearance, or inside custom buttons/alarms. Header submenus are in General, Now Playing under Media, shared alarm text under Alarms. YAML uses `<element>_submenu` or `buttons[i].submenu` / `alarms[i].submenu`. Up to five entries: `icon`, `label`, `entity`, `active_state`, `color`, `action`. A separate arrow expands a non-modal menu directly beneath the element row; the card grows and the remaining rows move down. The menu aligns toward its owner on wide cards and uses the available width on narrow cards. Entries show live entity values; optional exact state matching controls highlighting. It closes on action, outside tap, Escape or configured dialog timeout. No nested menus; the original tap action and built-in group dialogs remain unchanged.
 
 ```yaml
 type: custom:roompilot-card
@@ -391,7 +399,7 @@ Update in HACS after the release is available, hard-refresh the browser (Ctrl+Sh
 ## Compatibility and status
 
 * Works as a card in any dashboard view (masonry and sections). It needs a current Home Assistant; the editor uses the standard form components (expandable sections, action, color and attribute selectors).
-* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for 1.0.0. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Group color selection opens the individual lamp’s native more-info; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
+* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for 1.0.0. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Optional direct color controls are capability-dependent; native more-info remains available by tapping the lamp name; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
 * Performance: the card only recalculates when one of its own entities changes, so it stays light on wall panels. Details in [`AGENTS.md`](AGENTS.md).
 
 ## Development

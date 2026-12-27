@@ -6,6 +6,8 @@ Wer für jeden Raum viele einzelne Dashboard-Kacheln anlegt, kennt das Problem: 
 
 ⚡ **Neu in 1.0.1:** gezielte Zustandsupdates, effizientere Live-Untermenüs und ein optionaler Low Performance Mode. Im synthetischen Vergleich mit 1.0.0 benötigt der Standardmodus rund 83 % weniger Verarbeitungszeit pro Lichtänderung. Die gemessene Browser-Task-Zeit sinkt von 724 ms auf 543 ms und im Low-Modus auf 399 ms (−45 %). Der Ressourcensparmodus reduziert dekorative Animationen und Laufschrift; Live-Werte, Alarme und alle Steuerungsfunktionen bleiben erhalten.
 
+Neu außerdem: Untermenüs direkt im jeweiligen Element konfigurieren und optional Farbe sowie Farbtemperatur im Lichtdialog einstellen, sofern unterstützt.
+
 **Was kann RoomPilot?**
 
 💡 Automatische/manuelle Lichtgruppen, Einzelsteuerung und farbiger Lichtbalken mit mittlerer Helligkeit der eingeschalteten Lampen.

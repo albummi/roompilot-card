@@ -2,6 +2,9 @@
 
 ## 1.0.1
 
+- Move submenu setup into the owning element, between Actions and Appearance.
+- Add optional color and Kelvin light controls (default off), filtered by supported color modes.
+
 - Targeted steady-state state updates instead of recomputing all card elements.
 - Skip ordinary updates for offline device summaries; only availability changes affect the summary.
 - Avoid grid recalculation for ordinary numeric changes; coalesce marquee measurements.

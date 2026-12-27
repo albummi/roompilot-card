@@ -304,3 +304,7 @@ Laufende Bedienung und Zustandsupdates sind wichtiger als Erstaufbau. Dependency
 ## Aktuelle Release-Medien
 
 In jedem Release-Branch nur die aktuelle Facebook-Kampagne (DE/EN) und die vom aktuellen Handbuch/README benötigten Screenshots pflegen. Frühere Kampagnen bleiben in ihren jeweiligen Branches. Vor dem Löschen von Screenshots Referenzen in Manual, README, Beispieldaten und Generatoren prüfen. Keine Duplikate für unterschiedliche Social-Media-Formate; 4:5 PNG 1440×1800 für den Feed, 1200×630 nur für die Linkvorschau.
+
+## Element-local editor and light color controls
+
+Keep submenu configuration in the owning element between Actions and Appearance, not in a separate global panel. Preserve existing submenu YAML. `light_color_control` defaults off; use advertised supported_color_modes and available states to filter RGB and Kelvin service targets. Send changes only on commit; never add a brightness field to color commands. Keep controls functional in low performance mode. Update tests, manual and screenshots.

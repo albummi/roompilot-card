@@ -26,7 +26,7 @@
   {
     "id": "light",
     "title": "Light",
-    "desc": "Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the group controls if more than one light is selected; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls).",
+    "desc": "Select one or several lights. A native group is preferred in automatic discovery; otherwise area lights are grouped. The bar averages brightness and color of on lights. Tap opens the group controls if more than one light is selected; double tap toggles the group. See [automatic grouping](#automatic-light-grouping) and [average brightness and color](#light-average-and-controls). To enable direct color controls, see [optional color controls](#light-color-controls).",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",
@@ -544,7 +544,7 @@
   {
     "id": "submenus",
     "title": "Submenus",
-    "desc": "New in 1.0.0. Add up to five entries to an element; the separate arrow opens the menu while the normal tap remains unchanged. Entries show optional live entity values and active color; active_state matches an exact entity state. No nested menus. For custom buttons and alarms place submenu inside the item object. See [live values](#submenu-live-values), [active colors](#submenu-active-states), [custom buttons](#submenu-custom-button) and [alarm and header submenus](#submenu-alarm-and-header). The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action.",
+    "desc": "New in 1.0.0. Add up to five entries to an element; the separate arrow opens the menu while the normal tap remains unchanged. Entries show optional live entity values and active color; active_state matches an exact entity state. No nested menus. For custom buttons and alarms place submenu inside the item object. See [live values](#submenu-live-values), [active colors](#submenu-active-states), [custom buttons](#submenu-custom-button) and [alarm and header submenus](#submenu-alarm-and-header). The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action. In 1.0.1 each built-in element has its own expandable Submenus section between Actions and Appearance.",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",
@@ -1038,7 +1038,7 @@
   {
     "id": "native-light-group",
     "title": "Native light group preference",
-    "desc": "Since 0.9.0. If an area contains a native group (a light entity with an entity_id member list), automatic discovery prefers that single group rather than all lamps. The group's own state supplies brightness and color. Include can add another light; Exclude can remove the group to select individual lights instead. A single native group opens its own more-info. This demo selects light.room_group automatically.",
+    "desc": "Since 0.9.0. If an area contains a native group (a light entity with an entity_id member list), automatic discovery prefers that single group rather than all lamps. The group's own state supplies brightness and color. Include can add another light; Exclude can remove the group to select individual lights instead. A single native group opens its own more-info. This demo selects light.room_group automatically. To enable direct color controls, see [optional color controls](#light-color-controls).",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",
@@ -1055,7 +1055,7 @@
   {
     "id": "light-average-and-controls",
     "title": "Light groups — average brightness and color",
-    "desc": "Since 0.9.0. For a manual list, the mean brightness of switched-on lights that report brightness determines the bar; when no on light reports brightness, 100% is used. Off lights do not lower the mean. RGB-equivalent colors of on lights are averaged channel by channel, using fallback color as needed. Example: 60% and 100% on lights give 80%, with an off accent lamp ignored. The group popup offers All lights and individual toggles, dimming sliders for supported lights (service sent on release), and native more-info for individual lamps. Double tap turns all off if any is on, otherwise all on.",
+    "desc": "Since 0.9.0. For a manual list, the mean brightness of switched-on lights that report brightness determines the bar; when no on light reports brightness, 100% is used. Off lights do not lower the mean. RGB-equivalent colors of on lights are averaged channel by channel, using fallback color as needed. Example: 60% and 100% on lights give 80%, with an off accent lamp ignored. The group popup offers All lights and individual toggles, dimming sliders for supported lights (service sent on release), and native more-info for individual lamps. Double tap turns all off if any is on, otherwise all on. To enable direct color controls, see [optional color controls](#light-color-controls).",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",
@@ -1442,7 +1442,7 @@
   {
     "id": "submenu-live-values",
     "title": "Submenus — live readings and separate actions",
-    "desc": "Since 1.0.0. Open the editor Submenus panel, choose an element, then Add entry. Up to five entries support icon, label, entity, active_state, color and action. The arrow expands an inline menu while normal tap remains unchanged. Linked entity supplies live value and default more-info when no action is configured. Labels fall back to the entity name. An explicit action target can open a different entity. The menu closes after action, outside click, Escape or inactivity timeout. No nested menus. The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action.",
+    "desc": "Since 1.0.0. In 1.0.1, open the relevant element in the visual editor (for example Light or Humidity), expand Submenus between Actions and Appearance, then choose Add entry. There is no separate top-level Submenus panel. Up to five entries support icon, label, entity, active_state, color and action. The arrow expands an inline menu while normal tap remains unchanged. Linked entity supplies live value and default more-info when no action is configured. Labels fall back to the entity name. An explicit action target can open a different entity. The menu closes after action, outside click, Escape or inactivity timeout. No nested menus. The arrow expands a responsive menu directly below the owning row inside the card. Other rows move down without being covered; the menu uses the available width on narrow displays and aligns toward its owner on wide displays. Rounded action rows follow the Home Assistant theme. There is no overlay, no modal dialog and no backdrop. Only one submenu per card is open. Tap the arrow again, choose an entry, tap outside, press Escape or use the configured dialog timeout to collapse it. Normal element tap still opens its usual details or configured action.",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",
@@ -1559,7 +1559,7 @@
   {
     "id": "submenu-alarm-and-header",
     "title": "Submenus on alarms and header elements",
-    "desc": "Since 1.0.0. Alarm icons can expose shortcuts through a nested submenu list. Built-in icon_submenu, name_submenu, power_submenu, nowplaying_submenu and alarmtext_submenu use the same entry syntax; the relevant element must be visible. Alarm text submenu belongs to the shared text row rather than an individual alarm icon. This example links an active humidity alarm to a ventilation switch and adds a room-icon shortcut.",
+    "desc": "Since 1.0.0. Alarm icons can expose shortcuts through a nested submenu list. Built-in icon_submenu, name_submenu, power_submenu, nowplaying_submenu and alarmtext_submenu use the same entry syntax; the relevant element must be visible. Alarm text submenu belongs to the shared text row rather than an individual alarm icon. This example links an active humidity alarm to a ventilation switch and adds a room-icon shortcut. In the editor, room icon and name menus are in General, Now Playing is under Media, and the shared alarm text menu is under Alarms.",
     "cfg": {
       "type": "custom:roompilot-card",
       "area": "living",
@@ -1726,6 +1726,28 @@
     "shots": [
       "editor-low-performance.png",
       "card-low-performance.png"
+    ],
+    "extra": []
+  },
+  {
+    "id": "light-color-controls",
+    "title": "Light — optional color and color temperature",
+    "desc": "Since 1.0.1. Open Light → Appearance → Show color controls (default off). The built-in light dialog shows brightness by default. With this switch enabled, color-capable lights (hs, xy, rgb, rgbw or rgbww) get a native browser color picker; lights supporting color_temp get a Kelvin slider within their advertised range. The All lights row sends colors only to available compatible lights; its Kelvin slider is shown only if their ranges overlap. Individual controls remain available for disjoint ranges. Changes use light.turn_on with rgb_color or color_temp_kelvin, without setting brightness, and are sent on commit rather than every input event. Adjusting color may turn on an off light. Unsupported and unavailable lights do not receive color commands. A single light opens the built-in dialog when enabled; otherwise its existing native more-info behavior is preserved. Custom tap actions still take precedence. Low Performance Mode does not disable these controls.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "light_entities": [
+        "light.living_room",
+        "light.reading",
+        "light.accent",
+        "light.white"
+      ],
+      "light_color_control": true
+    },
+    "focus": null,
+    "shots": [
+      "dialog-light-colors.png",
+      "editor-light-colors.png"
     ],
     "extra": []
   }

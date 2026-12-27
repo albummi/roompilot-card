@@ -80,7 +80,7 @@
   {
     "slug": "groups",
     "shots": [
-      "dialog-light-group.png",
+      "dialog-light-colors.png",
       "dialog-sensor-group.png"
     ],
     "de": {
@@ -89,7 +89,7 @@
       "lead": "Mehrere Geräte zusammenfassen und trotzdem einzeln bedienen.",
       "bullets": [
         "Automatische oder manuelle Lichtgruppen",
-        "Lichtbalken: mittlere Helligkeit und Farbe der aktiven Lampen",
+        "Lichtbalken: mittlere Helligkeit und Farbe; optionale Farbsteuerung",
         "Temperatur, Feuchtigkeit & CO₂ mitteln; Einzelwerte per Tipp"
       ]
     },
@@ -99,7 +99,7 @@
       "lead": "Combine devices without losing individual controls.",
       "bullets": [
         "Automatic or manual light groups",
-        "Light bar: average brightness and color of lights that are on",
+        "Light bar: average brightness and color; optional color controls",
         "Average temperature, humidity & CO₂; tap for individual values"
       ]
     }
@@ -189,7 +189,7 @@
   {
     "slug": "customize",
     "shots": [
-      "editor-element.png",
+      "editor-light-colors.png",
       "card-alarm-modes.png"
     ],
     "de": {
@@ -198,7 +198,7 @@
       "lead": "Automatische Bereichserkennung oder freie Konfiguration.",
       "bullets": [
         "Wert anzeigen, andere Entität öffnen; Tap, Doppeltipp & Halten",
-        "Eigene Buttons, Alarme, Sichtbarkeit, Reihenfolge und Design",
+        "Untermenüs direkt im Element; eigene Buttons, Alarme und Design",
         "Responsive Layouts · vier Sprachen · kostenlos & Open Source"
       ]
     },
@@ -208,7 +208,7 @@
       "lead": "Automatic area discovery or custom configuration.",
       "bullets": [
         "Show one value, open another entity; tap, double tap & hold",
-        "Custom buttons, alarms, visibility, order and appearance",
+        "Submenus inside each element; custom buttons, alarms and appearance",
         "Responsive layouts · four languages · free & open source"
       ]
     }
