@@ -2,7 +2,7 @@
 
 ## 1.0.1
 
-- Reduce default row height from 40 to 32 px while preserving icon/text sizes and configured row heights.
+- Reduce default row height from 40 to 32 px while preserving icon/text sizes and configured row heights. Explicitly size icon boxes independently of the row and regression-test the actual glyph size and unchanged text metrics.
 
 - Pack the actual chip widths, eliminating empty fixed-grid space between neighboring buttons while preserving header anchors and submenu rows.
 

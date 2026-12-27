@@ -340,11 +340,16 @@ def run_browser():
             arrow.click();
             const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({...base,...extra});document.body.append(ed);
             const editor=ed._design.data.row_height;ed.remove();
-            result.push({height:r.height,icon:i.height,arrow:rect(arrow).height,text:txt.height,center:Math.abs((i.top+i.bottom-r.top-r.bottom)/2),open,stable:before.join(',')===after.join(','),editor});
+            const textStyle=getComputedStyle(t.t),nameStyle=getComputedStyle(c._els.name.t);
+            const svg=t.ic.shadowRoot?.querySelector("svg"),svgRect=svg?rect(svg):null;
+            result.push({height:r.height,icon:i.height,iconWidth:i.width,arrow:rect(arrow).height,text:txt.height,font:textStyle.fontSize,weight:textStyle.fontWeight,nameFont:nameStyle.fontSize,svg:svgRect?[svgRect.width,svgRect.height]:null,top:txt.top-r.top,bottom:r.bottom-txt.bottom,iconTop:i.top-r.top,iconBottom:r.bottom-i.bottom,center:Math.abs((i.top+i.bottom-r.top-r.bottom)/2),open,stable:before.join(',')===after.join(','),editor});
           }
           return result;}""")
         check("Default 32px, low mode identical, explicit 40/36px preserved; editor shows actual height", [x["height"] for x in heights]==[32,32,40,36] and [x["editor"] for x in heights]==[32,32,40,36],str(heights))
         check("Icons retain size, text fits, menu arrow fills row and opening preserves geometry", [x["icon"] for x in heights]==[22,22,22,24] and all(x["text"]>0 and x["text"]<=x["height"] and x["arrow"]==x["height"] and x["center"]<1 and x["open"] and x["stable"] for x in heights),str(heights))
+
+        check("Compact rows preserve old font metrics and actual icon glyph dimensions",all(x["font"]=="12px" and x["weight"]=="500" and x["nameFont"]=="15px" for x in heights) and [x["iconWidth"] for x in heights]==[22,22,22,24] and heights[0]["svg"]==heights[2]["svg"]==[22,22] and heights[0]["text"]==heights[2]["text"],str(heights))
+        check("Only vertical empty space is removed: 4px per edge compared with 40px rows",all(abs(heights[2][k]-heights[0][k]-4)<0.51 for k in ("top","bottom","iconTop","iconBottom")),str(heights))
 
         section("Automatic display sources including delayed HA registry")
         automatic=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;

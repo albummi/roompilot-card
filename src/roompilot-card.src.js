@@ -193,7 +193,7 @@
       box-sizing:border-box;overflow:hidden;height:var(--rowh);min-width:0;padding:0 8px;
       border-radius:999px;cursor:pointer;
       background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
-    .cell ha-icon{--mdc-icon-size:var(--isize);color:var(--c,var(--secondary-text-color));flex:none;display:flex}
+    .cell ha-icon{--mdc-icon-size:var(--isize);color:var(--c,var(--secondary-text-color));flex:none;display:flex;width:var(--mdc-icon-size);height:var(--mdc-icon-size);min-width:var(--mdc-icon-size);min-height:var(--mdc-icon-size);max-width:none;max-height:none}
     .cell .t{font-size:12px;font-weight:500;color:var(--primary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     .cell .t:empty{display:none}
     .cell:not(.name):not(.power):not(.wide):not(:has(.t:not(:empty))){justify-content:center}
