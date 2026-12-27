@@ -587,6 +587,7 @@ humidity_submenu:
 </code></pre>
 <p><img alt="Submenus: actual card in test environment" src="screenshots/feature-submenus.png" /></p>
 <p><img alt="Submenus: card submenus.png" src="screenshots/card-submenus.png" /></p>
+<p><img alt="Compact closed submenu arrow and left-aligned text" src="screenshots/card-compact-submenu.png" /></p>
 <p><img alt="Expanded submenu on a narrow card" src="screenshots/dialog-submenu.png" /></p>
 <p><img alt="Expanded submenu on a wide card" src="screenshots/card-submenu-wide.png" /></p>
 <p><img alt="Expanded submenu in light theme" src="screenshots/card-submenu-narrow.png" /></p>
@@ -871,7 +872,7 @@ light_display: &quot;icon_text&quot;
 <p><img alt="Light groups — average brightness and color: actual card in test environment" src="screenshots/feature-light-average-and-controls.png" /></p>
 <p><img alt="Light groups — average brightness and color: interaction in test environment" src="screenshots/feature-light-average-and-controls-interaction.png" /></p>
 <h3 id="sensor-display-average-or-value">Sensor display — average or selected value</h3>
-<p>Temperature, Humidity and CO₂ → Appearance → Text mode: Average (default) or Value / status. The average includes valid selected readings, with compatible units; one sensor gives its own reading. Value / status offers only the configured sources (manual or automatic including Include/Exclude). Climate values are current_temperature/current_humidity. The selected CO₂ reading also determines its warning color. Missing or unavailable selections display a dash. Existing value-mode YAML without a value_entity keeps the historical mean. In the editor, removing a selected source resets it to the first remaining candidate. Tap still opens the full group; custom action targets remain independent.</p>
+<p>Temperature, Humidity and CO₂ → Appearance → Text mode: Average (default) or Value / status. The average includes valid selected readings, with compatible units; one sensor gives its own reading. Value / status offers the configured manual sources or all eligible detected room entities (including Include and respecting Exclude) in automatic mode. Choosing a display source does not change automatic grouping or the average. Climate values are current_temperature/current_humidity. The selected CO₂ reading also determines its warning color. Missing or unavailable selections display a dash. The editor refreshes its detected choices when Home Assistant provides the registry; if necessary it requests the display registry. Existing value-mode YAML without a value_entity keeps the historical mean. In the editor, removing a selected source resets it to the first remaining candidate. Tap still opens the full group; custom action targets remain independent.</p>
 <p><strong>Example YAML</strong></p>
 <pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
 area: &quot;living&quot;
@@ -882,9 +883,10 @@ temp_text_mode: &quot;value&quot;
 temp_value_entity: &quot;sensor.outside&quot;
 </code></pre>
 <p><img alt="Sensor display — average or selected value" src="screenshots/editor-sensor-value.png" /></p>
+<p><img alt="Automatic source choices" src="screenshots/editor-auto-value.png" /></p>
 <p><img alt="Sensor display — average or selected value" src="screenshots/card-sensor-value.png" /></p>
 <h3 id="average-numeric-groups">Average — lights, covers, batteries, vacuums and buttons</h3>
-<p>Average is also available for Light (brightness of switched-on lights, default unchanged), Covers (current_position), Batteries (numeric percentages only), Robot vacuums (battery_level) and Custom buttons (numeric states of selected average_entities). Off lights do not reduce the light mean; the background bar keeps its own group calculation. Binary sensors, unavailable and non-numeric values are excluded; custom button values must have matching units, with the first valid unit used. No valid reading displays a dash. For covers, batteries and vacuums the previous group summary remains the default; choose Average explicitly. In Value / status choose one configured light, cover, battery or vacuum, or retain Group summary where offered. Binary groups such as doors, locks, switches, presence and offline devices retain their existing states and count modes. A custom button's existing entity remains its state and action target; average_entities only changes its text.</p>
+<p>Average is also available for Light (brightness of switched-on lights, default unchanged), Covers (current_position), Batteries (numeric percentages only), Robot vacuums (battery_level) and Custom buttons (numeric states of selected average_entities). Off lights do not reduce the light mean; the background bar keeps its own group calculation. Binary sensors, unavailable and non-numeric values are excluded; custom button values must have matching units, with the first valid unit used. No valid reading displays a dash. For covers, batteries and vacuums the previous group summary remains the default; choose Average explicitly. In Value / status choose one configured or automatically detected light, cover, battery or vacuum, or retain Group summary where offered. Binary groups such as doors, locks, switches, presence and offline devices retain their existing states and count modes. A custom button's existing entity remains its state and action target; average_entities only changes its text.</p>
 <p><strong>Example YAML</strong></p>
 <pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
 area: &quot;living&quot;
