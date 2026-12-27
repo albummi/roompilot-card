@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Reduce default row height from 40 to 32 px while preserving icon/text sizes and configured row heights.
+
 - Pack the actual chip widths, eliminating empty fixed-grid space between neighboring buttons while preserving header anchors and submenu rows.
 
 - Fix oversized chips, centered text and excess submenu arrow spacing; keep chip widths stable when opening menus.

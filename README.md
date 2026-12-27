@@ -370,7 +370,7 @@ See the [full manual](docs/manual.md) for individual examples of all supported e
 | `padding` | 10 | Inner padding in px (at least 4). |
 | `radius` | theme | Corner radius in px. |
 | `bar_opacity` | 0.35 | Opacity of the light bar. |
-| `row_height`, `icon_size`, `name_size` | 40, 22, 15 | Sizes in px. |
+| `row_height`, `icon_size`, `name_size` | 32, 22, 15 | Sizes in px; explicit heights are preserved. |
 | `columns` | 0 | Maximum number of columns (0 = as many as fit). |
 | `grid_align` | `start` | `start`, `center`, `end` (with fixed column width). |
 | `accent_fallback` | `255,183,77` | Bar color when the light has no color information (R,G,B). |

@@ -325,6 +325,27 @@ def run_browser():
         check("Text chips align left, submenu does not add a grid column or oversized gap",all(r["normal"]["align"] in ("flex-start","start","flow-start") and r["span"]==r["normal"]["span"] and 23<=r["aw"]<=25 and r["gap"]<=5 and r["padding"]<=10 and r["pre"]<=r["normal"]["width"]+35 for r in compact),str(compact))
         check("Opening submenu preserves chip widths; adjacent buttons have precisely configured gaps",all(r["stable"] and r["opened"] and r["exact"] and r["gaps"] for r in compact),str(compact))
 
+        section("Compact default row height and explicit overrides")
+        heights=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const base={type:'custom:roompilot-card',area:'living',temp_display:'icon_text',humidity_display:'icon_text',temp_submenu:[{entity:'sensor.hum'}]};
+          const rect=e=>e.getBoundingClientRect();
+          const result=[];
+          for(const extra of [{},{low_performance_mode:true},{row_height:40},{row_height:36,icon_size:24}]){
+            c.setConfig({...base,...extra});c.hass=h;await frame();
+            const t=c._els.temp,el=t.el,arrow=el.querySelector('.rsc-sub-arrow'),r=rect(el),i=rect(t.ic),txt=rect(t.t);
+            const before=[r.width,r.height];
+            arrow.click();await frame();
+            const open=!!c.shadowRoot.querySelector('.rsc-inline-menu'),after=[rect(el).width,rect(el).height];
+            arrow.click();
+            const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({...base,...extra});document.body.append(ed);
+            const editor=ed._design.data.row_height;ed.remove();
+            result.push({height:r.height,icon:i.height,arrow:rect(arrow).height,text:txt.height,center:Math.abs((i.top+i.bottom-r.top-r.bottom)/2),open,stable:before.join(',')===after.join(','),editor});
+          }
+          return result;}""")
+        check("Default 32px, low mode identical, explicit 40/36px preserved; editor shows actual height", [x["height"] for x in heights]==[32,32,40,36] and [x["editor"] for x in heights]==[32,32,40,36],str(heights))
+        check("Icons retain size, text fits, menu arrow fills row and opening preserves geometry", [x["icon"] for x in heights]==[22,22,22,24] and all(x["text"]>0 and x["text"]<=x["height"] and x["arrow"]==x["height"] and x["center"]<1 and x["open"] and x["stable"] for x in heights),str(heights))
+
         section("Automatic display sources including delayed HA registry")
         automatic=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const outside='sensor.outside',second='sensor.second_auto_temp',S={...h.states,[second]:{entity_id:second,state:'25',attributes:{device_class:'temperature',unit_of_measurement:'°C',friendly_name:'Second room sensor'}}};

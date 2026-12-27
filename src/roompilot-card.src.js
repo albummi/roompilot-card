@@ -412,7 +412,7 @@
       this._cols = this._calcCols();
       const grid = root.querySelector(".grid");
       this._grid = grid;
-      grid.style.setProperty("--rowh", `${num(c.row_height, 40)}px`);
+      grid.style.setProperty("--rowh", `${num(c.row_height, 32)}px`);
       grid.style.setProperty("--gapx", `${num(c.gap_x, num(c.gap, 6))}px`);
       grid.style.setProperty("--gapy", `${num(c.gap_y, num(c.gap, 6))}px`);
       grid.style.setProperty("--pad", `${this._pad()}px`);
@@ -591,7 +591,7 @@
 
     _chipSpec(id, text, unit, gap, limit) {
       const c=this._cfg,sub=this._submenu(id).length>0;
-      const rowh=num(c.row_height,40), icon=num(c.icon_size,22);
+      const rowh=num(c.row_height,32), icon=num(c.icon_size,22);
       const disp=c[id+"_display"];
       const textOnly=!!text&&(disp==="text"||disp==="text_plain");
       const plain=disp==="text_plain"&&!!text||disp==="icon_text_plain";
@@ -2044,7 +2044,7 @@
     d.light_color_control = false;
     return d;
   }
-  const designDefaults = () => ({ grid_align: "start", low_performance_mode:false });
+  const designDefaults = () => ({ grid_align: "start", low_performance_mode:false, row_height:32 });
 
   const actionsSec = (p) =>
     sec(t("sec.actions"), "mdi:gesture-tap", [

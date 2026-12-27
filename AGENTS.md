@@ -184,7 +184,7 @@ Listen `buttons:` und `alarms:` aus dem Editor werden in `_normalize()` zu **fla
 - Leere Zeilen werden verdichtet (`rm`-Abbildung). Spalten werden auf `usedC` gekürzt. Grid-Template: ist die letzte Spalte belegt: `repeat(n, minmax(0,1fr))` (füllt die Breite), sonst `minmax(0, colw px)` mit `justify-content: grid_align`.
 
 ### 4.7 CSS-Kniffe
-- Zellen füllen ihre Rasterfläche (`align/justify-items: stretch`), Höhe `--rowh` (Standard 40 px). Jede Zelle hat `contain: layout` (eigene Layout-Grenze: ein neuer Text berechnet nicht das ganze Raster neu).
+- Zellen füllen ihre Rasterfläche (`align/justify-items: stretch`), Höhe `--rowh` (Standard 32 px). Jede Zelle hat `contain: layout` (eigene Layout-Grenze: ein neuer Text berechnet nicht das ganze Raster neu).
 - **Balken** (`.fill`): immer 100 % breit, Füllstand über `transform: scaleX(helligkeit/100)` mit `transform-origin: 0 50%`, `will-change: transform`, Übergang `.3s`; die Farbe über `background-color`. Grund: Breite zu animieren löst bei jeder Helligkeitsänderung ein Layout aus (Messung: ca. 190 → 30 Layouts bei 30 Updates).
 - Ein/Aus-Zelle: Text links, runder Button (`.pbtn`) rechts; nur diese zwei Kinder haben `pointer-events:auto`.
 - `color-mix` mit `@supports`-Rückfall; `.plain` ohne Hintergrund; Laufschrift `.mq` (`@keyframes rsc-marq`, Weg `--d`, Dauer `--dur`, nur wenn der Text breiter ist als die Zelle, Neumessung nur bei Text-/Breitenänderung).
@@ -224,7 +224,7 @@ Standard-Tippen: Ein/Aus → `__power`; Listen-Elemente sowie Gruppen mit mehr a
 
 | Bereich | Standard |
 |---|---|
-| Spaltenbreite / Abstand / Innenabstand / Zeilenhöhe | 44 px / 6 px / 10 px (min. 4) / 40 px |
+| Spaltenbreite / Abstand / Innenabstand / Zeilenhöhe | 44 px / 6 px / 10 px (min. 4) / 32 px |
 | Balken-Deckkraft / Icongröße / Namensgröße | 0.35 / 22 px / 15 px |
 | `header_align` / `name_width` / `name_span` / `dialog_timeout` | right / auto / 3 (fixed) / 0 |
 | `power_confirm_mode` / `power_confirm_seconds` | none / 3 |
