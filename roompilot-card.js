@@ -710,7 +710,7 @@
           for(const p of items)if(!visited.has(p)){p.x+=shift;visited.add(p);}
         }
       }
-      const used=[...rows.keys()].sort((a,b)=>a-b),rm=new Map(used.map((r,i)=>[r,i+1]));
+      const usedRows=[...rows.keys()].sort((a,b)=>a-b),rm=new Map(usedRows.map((r,i)=>[r,i+1]));
       let subRow=0;
       const owner=pos[this._subOwner];
       if(this._subPanel&&owner){
@@ -730,7 +730,7 @@
       const g=this._grid;
       g.style.gridTemplateColumns="minmax(0, 1fr)";
       g.style.justifyContent="stretch";
-      g.style.gridTemplateRows=subRow?[...Array(subRow-1).fill("var(--rowh)"),"auto",...Array(Math.max(0,used.length-subRow+1)).fill("var(--rowh)")].join(" "):`repeat(${Math.max(1,used.length)}, var(--rowh))`;
+      g.style.gridTemplateRows=subRow?[...Array(subRow-1).fill("var(--rowh)"),"auto",...Array(Math.max(0,usedRows.length-subRow+1)).fill("var(--rowh)")].join(" "):`repeat(${Math.max(1,usedRows.length)}, var(--rowh))`;
       for(const id of vis){
         const p=pos[id];if(!p)continue;
         const el=this._els[id].el,r=rm.get(p.r);
