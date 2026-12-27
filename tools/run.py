@@ -32,6 +32,8 @@ SHOTS = {
     "editor-auto-value.png": ("editor-auto-value","dark","panel:Temperature"),
     "editor-sensor-value.png": ("editor-sensor-value","dark","panel:Temperature"),
     "card-sensor-value.png": ("card-sensor-value","dark","stage"),
+    "dialog-expandable-light.png": ("dlg-expandable-light","dark","dialog"),
+    "dialog-expandable-switch.png": ("dlg-expandable-switch","dark","dialog"),
     "dialog-light-colors.png": ("dlg-light-colors","dark","dialog"),
     "editor-light-colors.png": ("editor-light-colors","dark","panel:Light"),
     "dialog-light-group.png": ("dlg-light-group", "dark", "dialog"),

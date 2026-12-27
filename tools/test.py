@@ -426,6 +426,35 @@ def run_browser():
         check("Independent light switches, brightness defaults on, legacy migration and submenu preservation",colors["singleDialog"] and colors["enabled"] and colors["disabled"] and colors["defaults"] and colors["migrated"],str(colors))
         check("All 16 light control combinations render independently; standalone hue and saturation commit",all(colors["combos"]) and colors["soloHue"] and colors["soloSat"],str(colors))
 
+        section("Expandable native and legacy entity groups")
+        groups=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass,calls=[];
+          const mk=(id,state,attributes={})=>({entity_id:id,state,attributes:{friendly_name:id,...attributes}});
+          const S={...h.states,'light.g':mk('light.g','on',{entity_id:['light.a','light.n'],brightness:153,supported_color_modes:['rgb']}),'light.n':mk('light.n','on',{entity_id:['light.b','light.g'],brightness:102,supported_color_modes:['rgb']}),'light.a':mk('light.a','on',{brightness:128,rgb_color:[255,0,0],supported_color_modes:['rgb']}),'light.b':mk('light.b','off',{supported_color_modes:['brightness']}),'switch.couch':mk('switch.couch','on',{entity_id:['switch.one','switch.two']}),'switch.one':mk('switch.one','on'),'switch.two':mk('switch.two','off'),'sensor.group_temp':mk('sensor.group_temp','20',{entity_id:['sensor.ta','sensor.tb'],device_class:'temperature',unit_of_measurement:'°C'}),'sensor.ta':mk('sensor.ta','18',{unit_of_measurement:'°C',device_class:'temperature'}),'sensor.tb':mk('sensor.tb','22',{unit_of_measurement:'°C',device_class:'temperature'}),'vacuum.g':mk('vacuum.g','docked',{entity_id:['vacuum.a'],supported_features:8192}),'vacuum.a':mk('vacuum.a','idle',{supported_features:8192}),'group.plugs':mk('group.plugs','on',{entity_id:['switch.one','switch.two']})};
+          const E={...h.entities,'light.g':{area_id:'living'},'light.a':{area_id:'living'},'light.n':{area_id:'living'}};
+          const set=(kind,config)=>{c.setConfig({type:'custom:roompilot-card',area:'living',...config});c.hass={...h,states:S,entities:E,callService:(...a)=>calls.push(a)};c._run(c._actionFor(kind,'tap'),kind);};
+          const q=s=>document.querySelector(s),expand=id=>q('[data-group-expand="'+id+'"]').click(),children=()=>document.querySelectorAll('.rsc-group-children').length;
+          set('light',{light_entities:['light.g'],light_show_color:true});const closed=children()===0&&!q('[data-light-level="light.a"]')&&!q('.rsc-light-all');
+          q('[data-light-toggle="light.g"]').click();expand('light.g');
+          const light=!!q('[data-light-level="light.a"]')&&!!q('[data-light-color="light.a"]')&&!q('[data-light-color="light.b"]');
+          q('[data-light-level="light.a"]').value='45';q('[data-light-level="light.a"]').dispatchEvent(new Event('change',{bubbles:true}));
+          q('[data-light-color="light.a"]').value='120';q('[data-light-color="light.a"]').dispatchEvent(new Event('change',{bubbles:true}));
+          expand('light.g>light.n');const nested=!!q('[data-light-level="light.b"]')&&children()===2&&document.querySelectorAll('[data-group-expand]').length===2;
+          S['light.b']={...S['light.b'],state:'on',attributes:{...S['light.b'].attributes,brightness:204}};c.hass={...h,states:S,entities:E,callService:(...a)=>calls.push(a)};
+          const live=q('[data-light-level="light.b"]').nextElementSibling.textContent==='80%'&&children()===2;
+          expand('light.g');const collapsed=children()===0;c._closeDlg();
+          set('switches',{switches_entities:['switch.couch'],switches_groups_expanded:true});const swOpen=!!q('[data-toggle="switch.one"]')&&!!q('[data-toggle="switch.two"]');
+          q('[data-toggle="switch.couch"]').click();q('[data-toggle="switch.two"]').click();c._closeDlg();
+          set('temp',{temp_entities:['sensor.group_temp'],temp_groups_expanded:true});const sensor=!!q('[data-more="sensor.ta"]')&&q('[data-more="sensor.tb"]').parentElement.textContent.includes('22°C');c._closeDlg();
+          set('vacuum',{vacuum_entities:['vacuum.g'],vacuum_groups_expanded:true});q('[data-vacuum="vacuum.g"][data-act="start"]').click();q('[data-vacuum="vacuum.a"][data-act="start"]').click();c._closeDlg();
+          set('switches',{switches_entities:['group.plugs'],switches_groups_expanded:true});q('[data-legacy-group="group.plugs"]').click();const legacy=!!q('[data-toggle="switch.one"]');c._closeDlg();
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({type:'custom:roompilot-card',area:'living'});document.body.append(ed);
+          const f=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance'),def=f.data.light_groups_expanded===false;
+          f.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...f.data,light_groups_expanded:true}}}));
+          const saved=ed._cfg.light_groups_expanded===true;ed.remove();
+          return {closed,light,nested,live,collapsed,swOpen,sensor,legacy,def,saved,calls};}""")
+        check("Group expansion defaults closed, nested members, live updates, no recursion and independent controls", all(groups[k] for k in ("closed","light","nested","live","collapsed","swOpen","sensor","legacy","def","saved")),str(groups))
+        check("Native group commands target group only; member commands target member only",groups["calls"][0][2]["entity_id"]==["light.g"] and groups["calls"][1][2]=={"entity_id":["light.a"],"brightness_pct":45} and groups["calls"][2][2]=={"entity_id":["light.a"],"rgb_color":[0,255,0]} and [x[2]["entity_id"] for x in groups["calls"][3:]]==["switch.couch","switch.two","vacuum.g","vacuum.a","group.plugs"],str(groups))
+
         section("Alarme")
         a = pg.evaluate(ALARM_JS)
         check("Trigger niedriger / höher / nicht zwischen / wahr / falsch", a["hits"] == [True, True, True, True, True], str(a["hits"]))

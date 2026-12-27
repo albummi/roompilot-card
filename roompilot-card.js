@@ -927,7 +927,7 @@
         if (LISTS.includes(id)) return { action: "__dlg", kind: id };
         const group = ["bar", "icon"].includes(id) ? "light" : id;
         if (GROUPABLE.includes(group) && (this._list(group).length > 1 || (group==="light" && this._list(group).length===1))) return { action: "__dlg", kind: group };
-        if(ent&&groupMembers(this._hass?.states[ent]).length)return {action:"__dlg",kind:group};
+        if((ent&&groupMembers(this._hass?.states[ent]).length)||(group==="presence"&&this._list(group).some(id=>groupMembers(this._hass?.states[id]).length)))return {action:"__dlg",kind:group};
         return ent ? { action: "more-info", entity: ent } : null;
       }
       if (kind === "double_tap" && id === "light" && ent) return { action: "__light_toggle" };
@@ -1881,7 +1881,7 @@
       const st=this._hass.states[id],members=groupMembers(st).filter(e=>!path.includes(e));
       let kind=rootItem&&domain(id)!=="group"?owner:this._dialogRowKind(owner,id);
       const item=rootItem&&domain(id)!=="group"?rootItem:this._dialogItem(owner,id,kind);
-      if(item.unavailable&&kind!=="light"&&kind!=="vacuum"&&kind!=="batteries")kind="generic";
+      if(item.unavailable&&kind!=="light"&&kind!=="vacuum"&&kind!=="batteries"&&kind!=="offline")kind="generic";
       this._dlgMemberStates.set(id,st);this._dlgRowKinds.set(id,kind);
       const key=[...path,id].join(">");
       const expanded=this._dlg.expanded.get(key)??(this._cfg[owner+"_groups_expanded"]===true);
@@ -1949,11 +1949,11 @@
           body += `<div class="rsc-pin-label">${esc(t("rt.enter_code"))}</div><div class="rsc-pin-dots" aria-hidden="true">${[...code].map(() => "<span></span>").join("")}</div><div class="rsc-pin-error" role="status" aria-live="polite"></div><div class="rsc-keypad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-pin="${n}">${n}</button>`).join("")}<button data-cancel aria-label="${esc(t("rt.cancel"))}"><ha-icon icon="mdi:close"></ha-icon></button><button data-pin="0">0</button><button data-pin="Backspace" aria-label="${esc(t("rt.delete"))}"><ha-icon icon="mdi:backspace-outline"></ha-icon></button></div>`;
         } else body += `<div class="rsc-bar"><button class="rsc-b" data-cancel>${esc(t("rt.cancel"))}</button><button class="rsc-b rsc-ok" data-ok>${esc(t("rt.confirm"))}</button></div>`;
       } else {
-        title = /^btn\d$|^alarm\d$/.test(d.kind)?t("dlg.groups"):t(`dlg.${d.kind}`);
+        title = /^btn\d$|^alarm\d$/.test(d.kind)?t("dlg.groups"):["media","presence"].includes(d.kind)?t(`el.${d.kind}`):t(`dlg.${d.kind}`);
         this._dlgMemberStates=new Map();this._dlgRowKinds=new Map();
         const roots=this._dialogRoots(d.kind),original=this._collect(d.kind).items;
         const byId=new Map(original.map(it=>[it.id,it]));
-        const items=this._sortItems(d.kind,roots.filter(id=>byId.has(id)||groupMembers(this._hass.states[id]).length).map(id=>byId.get(id)||this._dialogItem(d.kind,id,this._dialogRowKind(d.kind,id))));
+        const items=this._sortItems(d.kind,roots.filter(id=>d.kind==="presence"||byId.has(id)||groupMembers(this._hass.states[id]).length).map(id=>byId.get(id)||this._dialogItem(d.kind,id,this._dialogRowKind(d.kind,id))));
         const automatic=(this._cfg[d.kind+"_source"]||(ownEntities(this._cfg,d.kind).length?"manual":"auto"))==="auto";
         const visible=automatic?items.filter(it=>!items.some(g=>g.id!==it.id&&groupMembers(this._hass.states[g.id]).includes(it.id)&&!groupMembers(this._hass.states[it.id]).includes(g.id))):items;
         const budget={remaining:500};
