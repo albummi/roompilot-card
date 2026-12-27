@@ -426,6 +426,10 @@ Bugs and ideas: please open an [issue](https://github.com/albummi/roompilot-card
 
 ## Credits
 
+
+[![Total Downloads](https://img.shields.io/github/downloads/albummi/roompilot-card/total?label=Total%20Downloads&color=blue)](https://github.com/albummi/roompilot-card/releases)
+[![Latest Downloads](https://img.shields.io/github/downloads/albummi/roompilot-card/latest/total?label=Latest%20Downloads&color=green)](https://github.com/albummi/roompilot-card/releases/latest)
+
 RoomPilot is an independent implementation, inspired by [navroom-card](https://github.com/smarthomebutbetter/navroom-card) (smarthomebutbetter), [status-card](https://github.com/xBourner/status-card) (xBourner) and [button-card](https://github.com/custom-cards/button-card) (RomRider). Icons in the test harness: Material Design Icons (Pictogrammers, Apache-2.0).
 
 ## License
