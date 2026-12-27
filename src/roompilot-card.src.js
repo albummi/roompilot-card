@@ -188,7 +188,7 @@
     @keyframes rsc-flash{0%,100%{opacity:.08}50%{opacity:.5}}
     @keyframes rsc-pulse{0%,100%{opacity:1}50%{opacity:.25}}
     .grid{position:relative;display:grid;grid-auto-flow:row;gap:var(--gapy) var(--gapx);padding:var(--pad);
-      align-items:stretch;justify-items:stretch;pointer-events:none}
+      align-items:stretch;justify-items:start;pointer-events:none;column-gap:0}
     .cell{contain:layout;pointer-events:auto;display:flex;align-items:center;justify-content:flex-start;gap:4px;max-width:100%;
       box-sizing:border-box;overflow:hidden;height:var(--rowh);min-width:0;padding:0 8px;
       border-radius:999px;cursor:pointer;
@@ -196,7 +196,6 @@
     .cell ha-icon{--mdc-icon-size:var(--isize);color:var(--c,var(--secondary-text-color));flex:none;display:flex}
     .cell .t{font-size:12px;font-weight:500;color:var(--primary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
     .cell .t:empty{display:none}
-    .cell:not(.name):not(.power):not(.wide):not(.big):not(.fixed-span){justify-self:start;width:max-content;max-width:100%;min-width:min(100%,var(--rowh))}
     .cell:not(.name):not(.power):not(.wide):not(:has(.t:not(:empty))){justify-content:center}
     .cell.textonly:not(.name):not(.power):not(.wide){justify-content:flex-start}
     .cell.textonly ha-icon{display:none}
@@ -210,7 +209,7 @@
     .cell.has-submenu:not(.power):not(.wide):not(.name){padding-left:6px;justify-content:flex-start}
     .rsc-sub-arrow{flex:0 0 24px;min-width:24px;height:100%;border:0;border-left:1px solid var(--divider-color,#8883);background:none;color:var(--primary-text-color);font-size:16px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0}
     .cell.has-submenu .t{flex:0 1 auto;min-width:0}
-    .cell.has-submenu.name{justify-self:start;width:max-content;max-width:100%}
+    .cell.has-submenu.name{justify-self:start;max-width:100%}
     .rsc-sub-arrow svg{display:block;width:16px;height:16px}
     .cell.has-submenu.power{gap:2px}
     .cell.has-submenu .rsc-sub-arrow span{transition:transform .18s ease}
@@ -444,6 +443,8 @@
       this._lk = null;
       this._layoutDirty = true;
       this._nameFont = null;
+      this._measureFonts = null;
+      this._measureCache = new Map();
       this._built = true;
       if (this.isConnected && this._ro) {
         this._ro.disconnect();
@@ -475,7 +476,7 @@
       this._raf = requestAnimationFrame(() => {
         this._raf = null;
         if (!this._built || !this._hass) return;
-        if (this._calcCols() !== this._cols || (this._nameMode() === "auto" && this._layoutWidth !== this._w)) {
+        if (this._calcCols() !== this._cols || this._layoutWidth !== this._w) {
           this._lk = null;
           this._layout();
         }
@@ -566,201 +567,180 @@
       el.appendChild(button);
     }
 
-    _spec(id, hasText) {
-      const c = this._cfg;
-      const cols = this._cols;
-      let s;
-      if (id === "nowplaying" || id === "alarmtext") s = cols;
-      else s = num(c[`${id}_span`], hasText ? 2 : 1);
-      s = clamp(Math.round(s), 1, cols);
-      let rs = 1;
-      if (id.startsWith("alarm") && c[`${id}_show`] === "icon_big") {
-        s = Math.min(2, cols);
-        rs = 2;
-      }
-      if (this._submenu(id).length && !["nowplaying","alarmtext"].includes(id)) s = Math.min(cols, id==="power" ? Math.max(2,s+1) : Math.max(2,s));
-      return { s, rs };
-    }
-
     _nameMode() {
       return this._cfg.name_width || (this._cfg.name_span != null ? "fixed" : "auto");
     }
 
-    _nameColumns(name, max, stretch) {
-      if (max < 1) return 0;
-      if (this._nameMode() === "fixed") return clamp(Math.round(num(this._cfg.name_span, 3)), 1, max);
-      if (!this._nameCanvas) this._nameCanvas = document.createElement("canvas").getContext("2d");
-      if (!this._nameFont) {
-        const st = getComputedStyle(this._els.name.t);
-        this._nameFont = `600 ${num(this._cfg.name_size, 15)}px ${st.fontFamily || "sans-serif"}`;
+    _textPixels(id, text) {
+      if(!text)return 0;
+      if(!this._measureFonts){
+        const family=getComputedStyle(this._els.temp.t).fontFamily||"sans-serif";
+        this._measureFonts={regular:"500 12px "+family,plain:"600 13px "+family,name:"600 "+num(this._cfg.name_size,15)+"px "+family};
       }
-      this._nameCanvas.font = this._nameFont;
-      const gap = num(this._cfg.gap_x, num(this._cfg.gap, 6));
-      const available = Math.max(1, (this._w || 0) - 2 * this._pad() - (this._cols - 1) * gap);
-      const width = this._w > 0 && (stretch || this._colw() <= 0) ? available / this._cols : Math.max(1, this._colw() || 44);
-      return clamp(Math.ceil((this._nameCanvas.measureText(name).width + 8 + gap + (this._submenu("name").length ? 28 : 0)) / (width + gap)), 1, max);
+      const mode=this._cfg[id+"_display"];
+      const type=id==="name"?"name":mode==="text_plain"||mode==="icon_text_plain"?"plain":"regular";
+      const key=type+"|"+text;
+      if(this._measureCache.has(key))return this._measureCache.get(key);
+      this._measureCanvas ||= document.createElement("canvas").getContext("2d");
+      this._measureCanvas.font=this._measureFonts[type];
+      const width=Math.ceil(this._measureCanvas.measureText(text).width)+1;
+      if(this._measureCache.size>=256)this._measureCache.clear();
+      this._measureCache.set(key,width);
+      return width;
+    }
+
+    _chipSpec(id, text, unit, gap, limit) {
+      const c=this._cfg,sub=this._submenu(id).length>0;
+      const rowh=num(c.row_height,40), icon=num(c.icon_size,22);
+      const disp=c[id+"_display"];
+      const textOnly=!!text&&(disp==="text"||disp==="text_plain");
+      const plain=disp==="text_plain"&&!!text||disp==="icon_text_plain";
+      const explicit=c[id+"_span"]!=null&&c[id+"_span"]!=="";
+      const spanWidth=n=>Math.max(1,Math.round(n*unit+(n-1)*gap));
+      const textW=this._textPixels(id,text);
+      let w,rs=1;
+      if(id==="name"){
+        w=this._nameMode()==="fixed"?spanWidth(Math.max(1,num(c.name_span,3))):textW+8+(sub?28:0);
+      }else if(id==="icon"){
+        w=Math.max(rowh,icon+2)+(sub?28:0);
+      }else if(id==="power"){
+        w=(textOnly?0:rowh)+(text?textW+(textOnly?0:8):0)+(sub?28:0);
+        if(explicit)w=Math.max(w,spanWidth(num(c.power_span,1)));
+      }else if(id==="nowplaying"||id==="alarmtext"){
+        w=limit;
+      }else if(id.startsWith("alarm")&&c[id+"_show"]==="icon_big"){
+        rs=2;w=Math.max(rowh*2+gap,icon*1.9+16+(sub?28:0));
+      }else if(explicit||this._colw()<=0){
+        w=spanWidth(Math.max(1,num(c[id+"_span"],text?2:1)));
+        if(sub)w=Math.max(w,24+icon+12);
+      }else{
+        const pad=plain?8:sub?9:16;
+        w=Math.max(rowh,pad+(textOnly?0:icon)+(text?textW+(textOnly?0:4):0)+(sub?28:0));
+      }
+      return {w:clamp(Math.ceil(w),1,limit),rs};
     }
 
     _layout() {
       this._layoutDirty=false;
-      this._cols = this._calcCols();
-      const cols = this._cols;
-      const vis = IDS.filter((id) => !this._els[id].el.classList.contains("hidden"));
-      const txtOf = (id) => (this._els[id].mq || this._els[id].t).textContent;
-      this._layoutWidth = this._w;
-      const key = cols + "|" + vis.map((id) => id + (txtOf(id) ? "t" : "")).join(",") + "|" + txtOf("name") + "|" + (this._nameMode() === "auto" ? this._w : "fixed") + "|" + (this._subOwner || "");
-      if (key === this._lk) return;
-      this._lk = key;
-      const isV = (id) => vis.includes(id);
-      const occ = new Set();
-      const fits = (r, c0, s, rs) => {
-        if (c0 + s - 1 > cols) return false;
-        for (let y = 0; y < rs; y++) for (let i = 0; i < s; i++) if (occ.has(`${r + y},${c0 + i}`)) return false;
-        return true;
-      };
-      const pos = {};
-      const put = (id, r, c0, s, rs) => {
-        pos[id] = { r, c: c0, s, rs };
-        for (let y = 0; y < rs; y++) for (let i = 0; i < s; i++) occ.add(`${r + y},${c0 + i}`);
-      };
-      const slot = (r0, s, rs) => {
-        for (let r = r0; r < r0 + 300; r++) for (let c0 = 1; c0 <= cols - s + 1; c0++) if (fits(r, c0, s, rs)) return [r, c0];
-        return [r0, 1];
-      };
-      const rowsMap = this._cfg.layout_rows || {};
-      const rowOf = (id) => {
-        const r = Math.round(num(rowsMap[id], 0));
-        return r >= 1 ? Math.min(r, 40) : 0;
-      };
-      const seq = this._orderIds().filter(isV);
-      const specs = {};
-      seq.forEach((id) => (specs[id] = this._spec(id, !!txtOf(id))));
-      // Zeile 1: Raum-Icon, Name, gewählte Icons (Ausrichtung einstellbar), Ein/Aus-Button
-      if (isV("icon")) put("icon", 1, 1, this._submenu("icon").length ? Math.min(cols,2) : 1, 1);
-      let powerCol = cols + 1;
-      if (isV("power")) {
-        const ps = Math.min(this._spec("power", !!txtOf("power")).s, Math.max(1, cols - (pos.icon?.s || 0)));
-        if ((!this._submenu("power").length || ps >= Math.min(2,cols)) && fits(1, cols - ps + 1, ps, 1)) {
-          put("power", 1, cols - ps + 1, ps, 1);
-          powerCol = cols - ps + 1;
-        } else {
-          const span = Math.min(cols, this._spec("power", !!txtOf("power")).s);
-          const [r, c0] = slot(2, span, 1);
-          put("power", r, c0, span, 1);
+      this._cols=this._calcCols();
+      const c=this._cfg,cols=this._cols,gap=Math.max(0,num(c.gap_x,num(c.gap,6)));
+      const gapY=Math.max(0,num(c.gap_y,num(c.gap,6)));
+      const raw=this._w||this._bar?.clientWidth||((this._colw()||44)*cols+gap*(cols-1)+2*this._pad());
+      const width=Math.max(1,Math.floor(raw-2*this._pad()));
+      const unit=this._colw()>0?Math.min(this._colw(),width):Math.max(1,(width-(cols-1)*gap)/cols);
+      const capacity=this._colw()>0&&num(c.columns,0)>0?Math.min(width,Math.round(cols*unit+(cols-1)*gap)):width;
+      const vis=IDS.filter(id=>!this._els[id].el.classList.contains("hidden"));
+      const isV=id=>vis.includes(id);
+      const txtOf=id=>(this._els[id].mq||this._els[id].t).textContent;
+      const specs={};
+      vis.forEach(id=>specs[id]=this._chipSpec(id,txtOf(id),unit,gap,width));
+      const key=width+"|"+capacity+"|"+vis.map(id=>id+":"+specs[id].w).join(",")+"|"+(this._subOwner||"");
+      this._layoutWidth=this._w;
+      if(key===this._lk)return;
+      this._lk=key;
+      const pos={},rows=new Map();
+      const rowOf=id=>clamp(Math.round(num(c.layout_rows?.[id],0)),0,40);
+      const put=(id,r,x,w,rs=1)=>{
+        pos[id]={r,x,w,rs};
+        for(let y=r;y<r+rs;y++){
+          if(!rows.has(y))rows.set(y,[]);
+          rows.get(y).push(pos[id]);
         }
-      }
-      const midStart = pos.icon ? pos.icon.s + 1 : 1;
-      const midEnd = powerCol - 1;
-      const M = midEnd - midStart + 1;
-      const nameV = isV("name");
-      const hdr = seq.filter((id) => rowOf(id) === 1 && specs[id].rs === 1);
-      const npIn = hdr.includes("nowplaying");
-      const fitted = [];
-      let k = 0;
-      const nameNeed = nameV && (!this._submenu("name").length || M >= Math.min(2,cols)) ? this._nameColumns(txtOf("name"), M, powerCol <= cols) : 0;
-      const avail = M - nameNeed - (npIn && M > nameNeed ? 1 : 0);
-      hdr
-        .filter((id) => id !== "nowplaying")
-        .forEach((id) => {
-          const s = specs[id].s;
-          if (avail > 0 && k + s <= avail) {
-            fitted.push(id);
-            k += s;
-            specs[id].s = s;
+      };
+      // Pack exact visible widths, maintaining the configured gap across every occupied row.
+      const place=(id,start)=>{
+        const rs=specs[id].rs,w=Math.min(capacity,specs[id].w);
+        for(let r=start;r<start+300;r++){
+          let intervals=[];
+          for(let y=r;y<r+rs;y++)intervals.push(...(rows.get(y)||[]));
+          intervals.sort((a,b)=>a.x-b.x);
+          let x=0;
+          for(const p of intervals){
+            if(x+w+gap<=p.x)break;
+            x=Math.max(x,p.x+p.w+gap);
           }
-        });
-      const npFit = npIn && M - nameNeed - k >= (this._submenu("nowplaying").length ? Math.min(2,cols) : 1);
-      let n = 0;
-      if (nameV) {
-        if (nameNeed >= 1) {
-          n = nameNeed;
-          put("name", 1, midStart, n, 1);
-        } else {
-          const w = Math.min(3, cols);
-          const [r, c0] = slot(2, w, 1);
-          put("name", r, c0, w, 1);
+          if(x+w<=capacity+.01){put(id,r,x,w,rs);return;}
+        }
+      };
+      // Header stays anchored: room icon/name left, power right, optional header elements in between.
+      let left=0,right=width;
+      if(isV("icon")){const w=specs.icon.w;put("icon",1,0,w);left=w+gap;}
+      if(isV("power")){
+        const w=specs.power.w;
+        if(left+w<=width){put("power",1,width-w,w);right=width-w-gap;}
+        else place("power",2);
+      }
+      const seq=this._orderIds().filter(isV);
+      const hdr=seq.filter(id=>rowOf(id)===1&&specs[id].rs===1);
+      const mid=Math.max(0,right-left);
+      if(isV("name")){
+        const w=Math.min(mid,specs.name.w);
+        if(w>=Math.min(16,specs.name.w)){put("name",1,left,w);left+=w+gap;}
+        else place("name",2);
+      }
+      const fitted=[];
+      let avail=Math.max(0,right-left),used=0;
+      const np=hdr.includes("nowplaying");
+      const minNP=Math.min(70,avail);
+      for(const id of hdr){
+        if(id==="nowplaying")continue;
+        const w=specs[id].w;
+        if(used+w+(fitted.length?gap:0)+(np?minNP+gap:0)<=avail){used+=w+(fitted.length?gap:0);fitted.push(id);}
+      }
+      const npW=np?avail-used-(fitted.length?gap:0):0;
+      const npFit=np&&npW>=Math.min(40,minNP)&&npW>0;
+      const align=c.header_align||"right";
+      let x=left+(npFit?0:align==="left"?0:align==="center"?Math.max(0,(avail-used)/2):Math.max(0,avail-used));
+      for(const id of hdr.filter(id=>fitted.includes(id)||(id==="nowplaying"&&npFit))){
+        const w=id==="nowplaying"?npW:specs[id].w;
+        put(id,1,x,w);x+=w+gap;
+      }
+      if(isV("alarmtext"))place("alarmtext",2);
+      const rest=seq.filter(id=>!pos[id]);
+      rest.filter(id=>rowOf(id)>=2).forEach(id=>place(id,rowOf(id)));
+      rest.filter(id=>rowOf(id)<2).forEach(id=>place(id,2));
+      // Body row alignment, with multi-row alarms kept at their original coordinates.
+      const gridAlign=c.grid_align||"start";
+      if(gridAlign!=="start"){
+        const visited=new Set();
+        for(const [r,items] of rows){
+          if(r===1||items.some(p=>p.rs>1))continue;
+          const end=Math.max(...items.map(p=>p.x+p.w));
+          const shift=Math.max(0,width-end)*(gridAlign==="center"?.5:1);
+          for(const p of items)if(!visited.has(p)){p.x+=shift;visited.add(p);}
         }
       }
-      const areaStart = midStart + n;
-      const W = midEnd - areaStart + 1;
-      if (W > 0 && (fitted.length || npFit)) {
-        const npSpan = npFit ? W - k : 0;
-        const align = this._cfg.header_align || "right";
-        let cur = areaStart + (npFit ? 0 : align === "left" ? 0 : align === "center" ? Math.floor((W - k) / 2) : W - k);
-        hdr
-          .filter((id) => fitted.includes(id) || (id === "nowplaying" && npFit))
-          .forEach((id) => {
-            const s = id === "nowplaying" ? npSpan : specs[id].s;
-            put(id, 1, cur, s, 1);
-            cur += s;
-          });
+      const used=[...rows.keys()].sort((a,b)=>a-b),rm=new Map(used.map((r,i)=>[r,i+1]));
+      let subRow=0;
+      const owner=pos[this._subOwner];
+      if(this._subPanel&&owner){
+        let boundary=rm.get(owner.r)+owner.rs-1;
+        for(let changed=true;changed;){
+          changed=false;
+          for(const p of Object.values(pos)){
+            const first=rm.get(p.r),last=first+p.rs-1;
+            if(first<=boundary&&last>boundary){boundary=last;changed=true;}
+          }
+        }
+        subRow=boundary+1;
+        this._subPanel.style.gridRow=String(subRow);
+        const mid=owner.x+owner.w/2;
+        this._subPanel.dataset.align=mid>width*2/3?"end":mid<width/3?"start":"center";
       }
-      if (isV("alarmtext")) {
-        const [r, c0] = slot(2, cols, 1);
-        put("alarmtext", r, c0, cols, 1);
+      const g=this._grid;
+      g.style.gridTemplateColumns="minmax(0, 1fr)";
+      g.style.justifyContent="stretch";
+      g.style.gridTemplateRows=subRow?[...Array(subRow-1).fill("var(--rowh)"),"auto",...Array(Math.max(0,used.length-subRow+1)).fill("var(--rowh)")].join(" "):`repeat(${Math.max(1,used.length)}, var(--rowh))`;
+      for(const id of vis){
+        const p=pos[id];if(!p)continue;
+        const el=this._els[id].el,r=rm.get(p.r);
+        el.style.gridColumn="1";
+        el.style.gridRow=`${r+(subRow&&r>=subRow?1:0)} / span ${p.rs}`;
+        el.style.marginInlineStart=p.x+"px";
+        el.style.width=p.w+"px";
+        el.style.justifySelf="start";
+        el.classList.toggle("big",p.rs>1);
       }
-      // Rest ab Zeile 2: erst Elemente mit fester Zeile, dann der Reihe nach
-      const rest = seq.filter((id) => !pos[id]);
-      rest.filter((id) => rowOf(id) >= 2).forEach((id) => {
-        const { s, rs } = specs[id];
-        const [r, c0] = slot(rowOf(id), s, rs);
-        put(id, r, c0, s, rs);
-      });
-      rest.filter((id) => rowOf(id) < 2).forEach((id) => {
-        const { s, rs } = specs[id];
-        const [r, c0] = slot(2, s, rs);
-        put(id, r, c0, s, rs);
-      });
-      // leere Zeilen entfernen
-      const used = new Set();
-      let usedC = 1;
-      Object.values(pos).forEach((p) => {
-        for (let y = 0; y < p.rs; y++) used.add(p.r + y);
-        usedC = Math.max(usedC, p.c + p.s - 1);
-      });
-      const rowsSorted = [...used].sort((a, b) => a - b);
-      const rm = {};
-      rowsSorted.forEach((r, i) => (rm[r] = i + 1));
-      // Insert a variable-height row after the owning element, never across a two-row alarm.
-      let subRow = 0;
-      const ownerPos = pos[this._subOwner];
-      if (this._subPanel && ownerPos) {
-        let boundary = rm[ownerPos.r] + ownerPos.rs - 1;
-        let next;
-        do {
-          next = boundary;
-          Object.values(pos).forEach(p => {
-            const start = rm[p.r], end = start + p.rs - 1;
-            if (start <= boundary && end > boundary) next = Math.max(next,end);
-          });
-          if (next === boundary) break;
-          boundary = next;
-        } while (true);
-        subRow = boundary + 1;
-        // Opening a menu must not stretch or resize the existing chip columns.
-        this._subPanel.style.gridRow = String(subRow);
-        const mid = ownerPos.c + (ownerPos.s-1)/2;
-        this._subPanel.dataset.align = mid > usedC*2/3 ? "end" : mid < usedC/3 ? "start" : "center";
-      }
-      vis.forEach((id) => {
-        const p = pos[id];
-        if (!p) return;
-        const el = this._els[id].el;
-        el.style.gridColumn = `${p.c} / span ${p.s}`;
-        el.style.gridRow = `${rm[p.r] + (subRow && rm[p.r] >= subRow ? 1 : 0)} / span ${p.rs}`;
-        el.classList.toggle("big", p.rs > 1);
-        el.classList.toggle("fixed-span", this._cfg[id+"_span"]!=null && this._cfg[id+"_span"]!=="");
-      });
-      const colw = this._colw();
-      const g = this._grid;
-      if (colw > 0) {
-        // Belegt die Kopfzeile die letzte Spalte, füllen die Spalten die ganze Breite (Abstände bleiben fest, Button sitzt bündig rechts)
-        g.style.gridTemplateColumns = usedC === cols ? `repeat(${usedC}, minmax(0, 1fr))` : `repeat(${usedC}, minmax(0, ${colw}px))`;
-        g.style.justifyContent = this._cfg.grid_align || "start";
-      } else {
-        g.style.gridTemplateColumns = `repeat(${usedC}, minmax(0, 1fr))`;
-      }
-      g.style.gridTemplateRows = subRow ? [...Array(subRow-1).fill("var(--rowh)"),"auto",...Array(Math.max(0,rowsSorted.length-subRow+1)).fill("var(--rowh)")].join(" ") : `repeat(${Math.max(1, rowsSorted.length)}, var(--rowh))`;
       this._queueMarquee();
     }
 
@@ -1265,7 +1245,7 @@
     _setText(id, txt) {
       const n = this._els[id].mq || this._els[id].t;
       if(n.textContent!==txt){
-        if(id==="name"||!!n.textContent!==!!txt)this._layoutDirty=true;
+        if(id==="name"||!!n.textContent!==!!txt||(!["nowplaying","alarmtext"].includes(id)&&this._cfg[id+"_span"]==null&&this._colw()>0&&this._textPixels(id,n.textContent)!==this._textPixels(id,txt)))this._layoutDirty=true;
         n.textContent=txt;
         if(id==="nowplaying"||id==="alarmtext")this._queueMarquee();
       }

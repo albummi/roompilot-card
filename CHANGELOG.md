@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Pack the actual chip widths, eliminating empty fixed-grid space between neighboring buttons while preserving header anchors and submenu rows.
+
 - Fix oversized chips, centered text and excess submenu arrow spacing; keep chip widths stable when opening menus.
 - Populate automatic value/status source dropdowns from detected room entities, including late registry loading.
 

@@ -30,7 +30,7 @@ Everything is set up in the **visual editor**, no YAML needed. The card detects 
 
 ## What’s new in 1.0.1
 
-- Compact text chips with left-aligned icon and value; a submenu arrow no longer reserves an extra full column for text chips. Automatic display source dropdowns refresh when the entity registry becomes available.
+- Compact content-width chips are packed directly next to one another using the configured gap; no empty fixed-grid slots. Header alignment and explicit spans are preserved. Automatic display source dropdowns refresh when the entity registry becomes available.
 
 - **Flexible numerical display:** Average or an individual source for temperature, humidity, CO₂, lights, covers, batteries and vacuums; average arbitrary compatible numeric entities in custom buttons. Sensor and light defaults retain averaging. Other groups keep the existing summary unless Average is selected. [Details and YAML](docs/manual.md#average-numeric-groups).
 

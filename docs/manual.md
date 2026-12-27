@@ -961,7 +961,7 @@ name_width: "fixed"
 
 ### Responsive layout {#fixed-spacing-more-icons-when-wider}
 
-Fixed column width and gaps keep icon spacing consistent. A wider card fits more icons; narrower cards wrap to further rows. Empty rows disappear. columns is the maximum; 0 means automatic. column_width: 0 uses the older equal-width layout.
+Buttons use their actual content widths and are packed directly next to each other with exactly gap_x (or gap) spacing. No unused grid cells remain between adjacent ordinary buttons. Wider cards fit more items and narrower cards wrap. Explicit span and fixed name width still use column_width as the reference; columns can cap the body width (0 = automatic). column_width: 0 retains equal-width span sizing. The header keeps the power button right-aligned, and header_align and grid_align retain intentional alignment. Large alarms reserve two rows. Opening a submenu adds a row without widening its owner.
 
 **Example YAML** — replace the example entity and area IDs with your own.
 

@@ -65,7 +65,7 @@ LAYOUT_JS = """async()=>{const c=window.__cards[0],h=window.__hass,o={};
  const set=(cfg)=>{c.setConfig({type:'custom:roompilot-card',area:'living',...cfg});c.hass={...h};};
  const pos=(id)=>{const e=c._els[id].el;return {row:e.style.gridRow,col:e.style.gridColumn,hidden:e.classList.contains('hidden')};};
  set({}); o.def={icon:pos('icon'),name:pos('name'),power:pos('power'),light:pos('light')};
- const colStart=(id)=>parseInt(c._els[id].el.style.gridColumn);
+ const colStart=(id)=>parseFloat(c._els[id].el.style.marginInlineStart);
  const hide={openings_visibility:'hidden',locks_visibility:'hidden',switches_visibility:'hidden',covers_visibility:'hidden',batteries_visibility:'hidden',offline_visibility:'hidden',presence_visibility:'hidden',media_visibility:'hidden',light_visibility:'hidden',co2_visibility:'hidden'};
  const al={};
  for(const a of ['left','center','right']){ set({...hide,header_align:a,layout_rows:{temp:1,humidity:1},temp_display:'icon',humidity_display:'icon'}); al[a]=colStart('temp'); }
@@ -180,13 +180,13 @@ def run_browser():
           const rows={temp:1,humidity:1,co2:1}, name='A very long room name';
           document.getElementById('stage').style.setProperty('--stage-w','320px');
           await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-          set({name,layout_rows:rows});const auto=c._els.name.el.style.gridColumn;
+          set({name,layout_rows:rows});const auto=parseFloat(c._els.name.el.style.width);
           const overflow=['temp','humidity','co2'].some(id=>parseInt(c._els[id].el.style.gridRow)>1);
-          set({name,name_span:1,layout_rows:rows});const fixed=c._els.name.el.style.gridColumn;
+          set({name,name_span:1,layout_rows:rows});const fixed=parseFloat(c._els.name.el.style.width);
           return {btn,auto,fixed,overflow};}""")
         check("Custom button default tap resolves its entity", r["btn"], str(r))
-        check("Automatic name width reserves columns and moves icons", r["auto"] != r["fixed"] and r["overflow"], str(r))
-        check("Legacy name_span is fixed", r["fixed"].endswith("span 1"), str(r))
+        check("Automatic name width reserves columns and moves icons", r["auto"] > r["fixed"] and r["overflow"], str(r))
+        check("Legacy name_span is fixed", r["fixed"]==44, str(r))
 
         section("Entitäten-Auswahl")
         e = pg.evaluate(ENTITY_JS)
@@ -315,12 +315,15 @@ def run_browser():
             const pre=rect(el).width,span=el.style.gridColumn,aw=rect(arrow).width,gap=rect(arrow).left-rect(txt).right;
             const cols=c._grid.style.gridTemplateColumns;arrow.click();await frame();
             const stable=cols===c._grid.style.gridTemplateColumns&&Math.abs(rect(el).width-pre)<1;
+            const all=Object.entries(c._els).filter(([id,e])=>!e.el.classList.contains("hidden")&&id!=="name"&&id!=="icon"&&id!=="power"&&parseInt(e.el.style.gridRow)>1).map(([id,e])=>({id,r:rect(e.el),row:parseInt(e.el.style.gridRow)}));
+            const gaps=[];for(const row of new Set(all.map(x=>x.row))){const cells=all.filter(x=>x.row===row).sort((a,b)=>a.r.left-b.r.left);for(let i=1;i<cells.length;i++)gaps.push(cells[i].r.left-cells[i-1].r.right);}
+            const exact=gaps.every(g=>Math.abs(g-6)<1);
             const opened=!!c.shadowRoot.querySelector('.rsc-inline-menu');arrow.click();
-            result.push({w,normal,span,aw,gap,padding,stable,opened,pre});
+            result.push({w,normal,span,aw,gap,padding,stable,opened,pre,exact,gaps});
           }
           return result;}""")
         check("Text chips align left, submenu does not add a grid column or oversized gap",all(r["normal"]["align"] in ("flex-start","start","flow-start") and r["span"]==r["normal"]["span"] and 23<=r["aw"]<=25 and r["gap"]<=5 and r["padding"]<=10 and r["pre"]<=r["normal"]["width"]+35 for r in compact),str(compact))
-        check("Opening submenu preserves grid column widths",all(r["stable"] and r["opened"] for r in compact),str(compact))
+        check("Opening submenu preserves chip widths; adjacent buttons have precisely configured gaps",all(r["stable"] and r["opened"] and r["exact"] and r["gaps"] for r in compact),str(compact))
 
         section("Automatic display sources including delayed HA registry")
         automatic=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
@@ -576,7 +579,7 @@ def run_browser():
           push('sensor.hum','71');const placeholder=c._els.alarmtext.mq.textContent.includes('71');
           push('light.living_room','on',{rgb_color:[0,100,200]});
           const accent=c._els.switches.el.style.getPropertyValue('--c').replaceAll(' ','')==='rgb(0,100,200)';
-          const snap=()=>Object.fromEntries(Object.entries(c._els).filter(([id,e])=>!e.el.classList.contains('hidden')).map(([id,e])=>[id,[e.ic?.icon,e.t.textContent,e.el.style.getPropertyValue('--c'),e.el.style.gridRow,e.el.style.gridColumn]]));
+          const snap=()=>Object.fromEntries(Object.entries(c._els).filter(([id,e])=>!e.el.classList.contains('hidden')).map(([id,e])=>[id,[e.ic?.icon,e.t.textContent,e.el.style.getPropertyValue('--c'),e.el.style.gridRow,e.el.style.gridColumn,e.el.style.width,e.el.style.marginInlineStart]]));
           let equal=true;
           for(const [id,state,attrs] of [
             ['binary_sensor.window_terrace','off',{}],['lock.side_door','unlocked',{}],
