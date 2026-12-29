@@ -1993,3 +1993,20 @@ RoomPilot is free. If it makes your dashboard better, a small donation is very w
 
 Inspired by [navroom-card](https://github.com/smarthomebutbetter/navroom-card) (smarthomebutbetter), [status-card](https://github.com/xBourner/status-card) (xBourner) and [button-card](https://github.com/custom-cards/button-card) (RomRider). MIT license.
 
+
+
+### Surface styles (development)
+
+Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Each supported element's Appearance → Surface style can inherit or override the button defaults. Custom buttons use unprefixed design keys within their list item. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as `#7851b8`. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using `card_design_style`, `button_design_style`, `light_design_style` and corresponding suffixes. Default style and theme leave the original appearance unchanged.
+
+```yaml
+type: custom:roompilot-card
+area: living
+card_design_style: gradient
+card_design_start: "#253a56"
+card_design_end: "#493557"
+button_design_style: glass
+button_design_theme: ios
+light_design_style: accent_shadow
+light_design_accent: "#6a9de8"
+```

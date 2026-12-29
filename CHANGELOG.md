@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (1.1.0 development)
+
+- Optional FlexButton-inspired surface presets and themes, with global and per-element overrides.
+- Cache editor schema generation and avoid unnecessary runtime allocations and resize scheduling.
+
+
 ## 1.0.1
 
 Includes the 0.9.0 and 1.0.0 development features; see [release notes](docs/releases/v1.0.1.md).

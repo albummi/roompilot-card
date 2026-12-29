@@ -447,3 +447,7 @@ RoomPilot is an independent implementation, inspired by [navroom-card](https://g
 ## License
 
 [MIT](LICENSE)
+
+### Development: surface styles
+
+Optional card, default-button and per-element styles: frosted glass, shadow, gradient, accent and accent shadow. See [surface styles](docs/manual.md#surface-styles-development). Existing appearance remains the default.

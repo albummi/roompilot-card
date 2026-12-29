@@ -51,6 +51,21 @@
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const domain = (id) => id.split(".")[0];
   const groupMembers = st => [...new Set((Array.isArray(st?.attributes?.entity_id)?st.attributes.entity_id:[]).filter(id=>typeof id==="string"&&/^[a-z0-9_]+\.[a-z0-9_]+$/i.test(id)&&id!==st.entity_id))];
+  // Style presets are independent of layout and entity state (FlexButton-inspired).
+  const STYLE_PRESETS=["default","glass","shadow","gradient","accent","accent_shadow"];
+  const STYLE_THEMES=["default","ios","minimal","neon","dark","warm"];
+  const STYLE_PALETTES={ios:["rgba(180,200,230,.16)","rgba(255,255,255,.5)"],minimal:["rgba(128,128,128,.08)","rgba(128,128,128,.25)"],neon:["rgba(82,40,130,.2)","#a779ff"],dark:["#232832","#434b5b"],warm:["rgba(230,160,80,.18)","#e7b77b"]};
+  const STYLE_KEYS=["style","theme","blur","shadow","accent","start","end","angle","opacity","border"];
+  const styleConfig=(c,p)=>Object.fromEntries(STYLE_KEYS.filter(k=>c[p+k]!=null&&c[p+k]!=="").map(k=>[k,c[p+k]]));
+  function applySurface(el,d,low,card=false){
+    const style=STYLE_PRESETS.includes(d.style)?d.style:"default",theme=STYLE_THEMES.includes(d.theme)?d.theme:"default";
+    if(style==="default"&&theme==="default")return;
+    const palette=STYLE_PALETTES[theme]||[];
+    const color=(v,f)=>typeof v==="string"&&v.length<=120&&CSS.supports("color",v)?v:f;
+    el.dataset.surfaceStyle=style;el.dataset.surfaceTheme=theme;
+    const values={fill:palette[0]||(card?"var(--ha-card-background,var(--card-background-color,#fff))":"color-mix(in srgb,var(--primary-text-color) 8%,transparent)"),accent:color(d.accent,palette[1]||"var(--primary-color,#6a9de8)"),start:color(d.start,"#7851b8"),end:color(d.end,"#2167a9"),angle:clamp(num(d.angle,135),0,360)+"deg",blur:(low?0:clamp(num(d.blur,12),0,30))+"px",shadow:(low?0:clamp(num(d.shadow,10),0,30))+"px",opacity:clamp(num(d.opacity,100),0,100)+"%",border:clamp(num(d.border,1),0,4)+"px"};
+    for(const [k,v] of Object.entries(values))el.style.setProperty("--rp-surface-"+k,v);
+  }
   /* ---------- Sprachen ---------- */
   // Wird beim Bauen (tools/build.py) aus translations/*.json eingesetzt: { de: {...}, en: {...}, es: {...}, it: {...} }
   const I18N = /*__I18N__*/ {};
@@ -264,6 +279,26 @@
       .cell.alarmtext{background:rgba(244,67,54,.28)}
     }
     @keyframes rsc-marq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(var(--d) * -1))}}
+
+    /* Inset outlines do not consume chip width. Separate card background preserves the light fill. */
+    ha-card[data-surface-style],.cell[data-surface-style]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style]{
+      --rp-tint:color-mix(in srgb,var(--rp-surface-fill) var(--rp-surface-opacity),transparent);
+      background:var(--rp-tint,var(--rp-surface-fill));
+    }
+    [data-surface-style=glass]{--rp-tint:color-mix(in srgb,var(--rp-surface-fill) 55%,transparent)}
+    ha-card[data-surface-style=glass],.cell[data-surface-style=glass]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=glass]{
+      background:color-mix(in srgb,var(--rp-surface-fill) calc(var(--rp-surface-opacity) * .55),transparent);
+      backdrop-filter:blur(var(--rp-surface-blur));-webkit-backdrop-filter:blur(var(--rp-surface-blur));box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)
+    }
+    ha-card[data-surface-style=gradient],.cell[data-surface-style=gradient]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=gradient]{
+      background:linear-gradient(var(--rp-surface-angle),color-mix(in srgb,var(--rp-surface-start) var(--rp-surface-opacity),transparent),color-mix(in srgb,var(--rp-surface-end) var(--rp-surface-opacity),transparent))
+    }
+    ha-card[data-surface-style=shadow],.cell[data-surface-style=shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=shadow]{box-shadow:inset 0 1px 5px #ffffff18,inset 0 -3px var(--rp-surface-shadow) #0003}
+    ha-card[data-surface-style=accent],.cell[data-surface-style=accent]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=accent]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)}
+    ha-card[data-surface-style=accent_shadow],.cell[data-surface-style=accent_shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent),inset 0 0 var(--rp-surface-shadow) color-mix(in srgb,var(--rp-surface-accent) 45%,transparent)}
+    :host([data-low-performance]) [data-surface-style]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+    :host([data-low-performance]) [data-surface-style=shadow]{box-shadow:none!important}
+    :host([data-low-performance]) [data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)!important}
     /* Optional low-cost rendering: keep state colors and all functional controls. */
     :host([data-low-performance]) .fill{transition:none;will-change:auto}
     :host([data-low-performance]) .alarm-card,:host([data-low-performance]) .pulse,
@@ -357,8 +392,7 @@
         typeof ResizeObserver === "function"
           ? new ResizeObserver((entries) => {
               const w = entries[entries.length - 1]?.contentRect?.width;
-              if (w > 0) this._w = w;
-              this._onResize();
+              if (w > 0 && w !== this._w) { this._w = w; this._onResize(); }
             })
           : null;
     }
@@ -433,6 +467,8 @@
       const root = this.shadowRoot;
       root.innerHTML = `<style>${CSS}</style><ha-card><div class="bar"><div class="fill"></div><div class="alarm-card"></div><div class="grid"></div></div></ha-card>`;
       const card = root.querySelector("ha-card");
+      applySurface(card,styleConfig(c,"card_design_"),c.low_performance_mode===true,true);
+      const buttonDesign=styleConfig(c,"button_design_");
       this._bar = root.querySelector(".bar");
       this._fill = root.querySelector(".fill");
       this._fw = this._fc = undefined;
@@ -459,6 +495,10 @@
           : id === "power"
           ? `<span class="t"></span><span class="pbtn"><ha-icon></ha-icon></span>`
           : `<ha-icon></ha-icon><span class="t"></span>`;
+        const own=styleConfig(c,id+"_design_");
+        if(own.style==="inherit")delete own.style;
+        if(own.theme==="inherit")delete own.theme;
+        if(id!=="name"&&id!=="alarmtext")applySurface(id==="power"?el.querySelector(".pbtn"):el,{...buttonDesign,...own},c.low_performance_mode===true);
         grid.appendChild(el);
         this._els[id] = { el, ic: el.querySelector("ha-icon"), t: el.querySelector(".t"), mq: el.querySelector(".mq") };
         if (id === "power") {
@@ -1221,7 +1261,7 @@
       if(discChanged)this._cc={};
       if(discChanged||!this._watch)this._watch=this._buildWatch();
       const full=this._force||discChanged||fullMeta;
-      const dirty=new Set();
+      let dirty=null;
       const S=h.states;
       if(full)this._prev=Object.create(null);
       for(const id of this._watch){
@@ -1231,24 +1271,25 @@
         if(full)continue;
         for(const group of this._deps.get(id)){
           if(group.startsWith("sub:")){
-            if(group==="sub:"+this._subOwner)dirty.add(group);
+            if(group==="sub:"+this._subOwner)(dirty||(dirty=new Set())).add(group);
           }else if(group==="offline"){
             // Offline summaries depend on existence/unavailability, not ordinary value changes.
             if((!prev)!==(!next) || (prev?.state==="unavailable")!==(next?.state==="unavailable") ||
-              (this._dlg?.kind==="offline"&&next?.state==="unavailable"))dirty.add(group);
-          }else dirty.add(group);
+              (this._dlg?.kind==="offline"&&next?.state==="unavailable"))(dirty||(dirty=new Set())).add(group);
+          }else (dirty||(dirty=new Set())).add(group);
         }
       }
-      const memberDirty=this._dlgMemberStates&&[...this._dlgMemberStates].some(([id,st])=>S[id]!==st);
-      if(!full&&!dirty.size){if(memberDirty)this._renderDlg();return;}
+      let memberDirty=false;
+      if(this._dlgMemberStates)for(const [id,st] of this._dlgMemberStates)if(S[id]!==st){memberDirty=true;break;}
+      if(!full&&!dirty?.size){if(memberDirty)this._renderDlg();return;}
       this._force=false;
-      const render=full||[...dirty].some(g=>!g.startsWith("sub:")&&this._groupNeeded(g));
+      const render=full||Array.from(dirty||[]).some(g=>!g.startsWith("sub:")&&this._groupNeeded(g));
       if(render)this._update(full?null:dirty);
       if(this._subOwner&&this._els[this._subOwner]?.el.classList.contains("hidden"))this._closeSubmenu();
-      if(this._subOwner&&(full||dirty.has("sub:"+this._subOwner)))this._renderSubmenu();
+      if(this._subOwner&&(full||dirty?.has("sub:"+this._subOwner)))this._renderSubmenu();
       if(this._layoutDirty)this._layout();
       const dlg=this._dlg?.kind;
-      if(dlg&&dlg!=="confirm"&&(memberDirty||full||dirty.has(dlg)||(dirty.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
+      if(dlg&&dlg!=="confirm"&&(memberDirty||full||dirty?.has(dlg)||(dirty?.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
     }
 
     // Sichtbarkeit: immer / nur wenn aktiv / ausblenden
@@ -2106,6 +2147,8 @@
     if (kind === "btn" && (v = find(`b.${name}`))) return v;
     if (kind === "submenu" && (v = find(`sub.${name}`))) return v;
     if ((v = find(`f.${name}`))) return v;
+    const surface=name.match(/(?:^|_)design_(style|theme|blur|shadow|accent|start|end|angle|opacity|border)$/);
+    if(surface)return find("surface."+surface[1])||name;
     for (const id of [...IDS, "bar"]) {
       if (name.startsWith(`${id}_`) && (v = find(`s.${name.slice(id.length + 1)}`))) return v;
     }
@@ -2179,7 +2222,22 @@
     Object.assign(d,LIGHT_CONTROLS);
     return d;
   }
-  const designDefaults = () => ({ grid_align: "start", low_performance_mode:false, row_height:32 });
+  const designDefaults = () => ({ grid_align:"start", low_performance_mode:false, row_height:32 });
+  function surfaceFields(p,d,inherit=false){
+    const style=d[p+"style"]||(inherit?"inherit":"default");
+    const theme=d[p+"theme"]||(inherit?"inherit":"default");
+    const fields=[{name:p+"style",selector:dd(opt("style",inherit?["inherit",...STYLE_PRESETS]:STYLE_PRESETS))},
+      {name:p+"theme",selector:dd(opt("theme",inherit?["inherit",...STYLE_THEMES]:STYLE_THEMES))}];
+    if(style==="default"&&theme==="default"||style==="inherit"&&theme==="inherit")return fields;
+    fields.push({name:p+"opacity",selector:num0(0,100)});
+    if(style==="glass"||style==="inherit")fields.push({name:p+"blur",selector:num0(0,30)});
+    if(["shadow","accent_shadow","inherit"].includes(style))fields.push({name:p+"shadow",selector:num0(0,30)});
+    if(["accent","accent_shadow","glass","inherit"].includes(style)){
+      fields.push({name:p+"accent",selector:{text:{}}},{name:p+"border",selector:num0(0,4)});
+    }
+    if(style==="gradient"||style==="inherit")fields.push({name:p+"start",selector:{text:{}}},{name:p+"end",selector:{text:{}}},{name:p+"angle",selector:num0(0,360)});
+    return fields;
+  }
 
   const actionsSec = (p) =>
     sec(t("sec.actions"), "mdi:gesture-tap", [
@@ -2232,6 +2290,7 @@
     f.push({ name: `${p}span`, selector: num0(1, 12) });
     if(id==="light")for(const name of Object.keys(LIGHT_CONTROLS))f.push({name,selector:{boolean:{}}});
     f.push({name:p+"groups_expanded",selector:{boolean:{}}});
+    f.push(sec(t("sec.surface"),"mdi:palette",surfaceFields(p+"design_",data,true)));
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
 
@@ -2324,7 +2383,7 @@
       lookSec("", "btn", d),
     ];
   }
-  const buttonSig = (d) => `${d.display || ""}.${d.text_mode || ""}`;
+  const buttonSig = (d) => `${d.display || ""}.${d.text_mode || ""}.${d.design_style||""}.${d.design_theme||""}`;
 
   function alarmSchema(d) {
     const trig = d.trigger || "true";
@@ -2348,9 +2407,11 @@
   const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}`;
   const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false });
 
-  function designSchema() {
+  function designSchema(d={}) {
     return [
       sec(t("sec.design"), "mdi:palette", [
+        sec(t("sec.card_surface"),"mdi:card-outline",surfaceFields("card_design_",d)),
+        sec(t("sec.button_surface"),"mdi:gesture-tap-button",surfaceFields("button_design_",d)),
         { name: "low_performance_mode", selector: { boolean: {} } },
         {
           name: "",
@@ -2393,26 +2454,26 @@
   }
   // Übernimmt nur die Felder dieses Formulars in die Konfiguration; Standardwerte werden nicht gespeichert
   function applyKeys(schema, value, defaults, target) {
-    const out = { ...target };
-    schemaKeys(schema).forEach((k) => {
+    const out = { ...target }, keys=schemaKeys(schema);
+    keys.forEach((k) => {
       const v = value[k];
       const empty = v === undefined || v === null || v === "" || (v === false && defaults[k] !== true) || (Array.isArray(v) && !v.length);
       if (empty || v === defaults[k]) delete out[k];
       else out[k] = v;
     });
-    if (schemaKeys(schema).has("name_width") && value.name_width === "auto") delete out.name_span;
-    GROUPABLE.filter(id=>schemaKeys(schema).has(`${id}_source`)).forEach(id => {
+    if (keys.has("name_width") && value.name_width === "auto") delete out.name_span;
+    GROUPABLE.filter(id=>keys.has(`${id}_source`)).forEach(id => {
       const old = `${id}_entity`, next = `${id}_entities`;
-      if (out[old] != null && out[next] == null && !schemaKeys(schema).has(next)) out[next] = arr(out[old]);
+      if (out[old] != null && out[next] == null && !keys.has(next)) out[next] = arr(out[old]);
       delete out[old];
     });
-    if (schemaKeys(schema).has("power_confirm_mode")) {
+    if (keys.has("power_confirm_mode")) {
       delete out.power_confirm;
       if (value.power_confirm_mode !== "code") delete out.power_confirm_code;
       if (value.power_confirm_mode !== "hold") delete out.power_confirm_seconds;
     }
     // "Automatisch" ausdrücklich speichern, wenn noch eine manuelle Liste existiert (sonst gälte sie als ältere Konfiguration = manuell)
-    schemaKeys(schema).forEach((k) => {
+    keys.forEach((k) => {
       if (!k.endsWith("_source") || out[k]) return;
       const id = k.slice(0, -7);
       const stale = SINGLE.includes(id) ? arr(out[`${id}_entity`]) : arr(out[`${id}_entities`]);
@@ -2463,7 +2524,7 @@
       else this._refreshAll();
     }
     set hass(h) {
-      const old = LANG,oldHass=this._hass;
+      const old = LANG;
       this._hass = h;
       this._loadEditorRegistry(h);
       setLang(h && h.language);
@@ -2505,6 +2566,7 @@
       const key=JSON.stringify(AVG_GROUPS.filter(id=>this._cfg[id+"_text_mode"]==="value").map(id=>[id,sensorCandidates(h,this._cfg,id)]));
       if(key===this._editorChoiceKey)return;
       this._editorChoiceKey=key;
+      this._schemaMemo=null;
       this._mainForms.forEach(f=>f._refresh());
     }
     _emit() {
@@ -2549,7 +2611,8 @@
       f.computeLabel = (s) => labelFor(s.name, kind);
       f.computeHelper = (s) => helperFor(s.name, kind);
       // Schema und Anzeige richten sich nach der Konfiguration inkl. Overlay (z. B. ältere Konfigurationen = "manuell")
-      const view = (cfg) => ({ ...overlay(cfg), ...cfg });
+      let lastCfg,lastView;
+      const view = (cfg) => {if(cfg!==lastCfg){lastCfg=cfg;lastView={...overlay(cfg),...cfg};}return lastView;};
       let cur = sig(view(get()));
       f.hass = this._hass;
       f.schema = schema(view(get()));
@@ -2599,7 +2662,7 @@
       this.appendChild(this._pAlarm.el);
       this.appendChild(this._pOrder.el);
 
-      this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: () => "" });
+      this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: d=>JSON.stringify([d.card_design_style,d.card_design_theme,d.button_design_style,d.button_design_theme]) });
       this.appendChild(this._design);
 
       const donate = document.createElement("a");
@@ -2616,6 +2679,7 @@
     }
 
     _refreshAll() {
+      this._schemaMemo=null;
       this._mainForms.forEach(f=>f._refresh());
       this._design._refresh();
       this._renderList("buttons");
@@ -2653,7 +2717,13 @@
     }
     _refreshMainSubmenus(){Object.keys(this._submenuBodies).forEach(id=>this._refreshElementSubmenu(id));}
     _buildMainPanels(){
-      const getSchema=d=>mainSchema(d,this._choiceHass());
+      this._schemaMemo=null;
+      const getSchema=d=>{
+        // All forms see the same effective config. Share the expensive full schema for that config.
+        const key=JSON.stringify(d);
+        if(this._schemaMemo?.key!==key)this._schemaMemo={key,value:mainSchema(d,this._choiceHass())};
+        return this._schemaMemo.value;
+      };
       const initial=getSchema({...legacyOverlay(this._cfg),...this._cfg});
       const general=this._panel(t("sec.general"),"mdi:cog-outline");
       general.el.expanded=true;

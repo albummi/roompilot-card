@@ -318,3 +318,7 @@ Light slider visibility is independently configurable in Light → Appearance: l
 Expandable groups: use explicit entity_id member arrays; never replace the parent group service target with its children. Each member uses its own domain and capabilities. Collapsed by default, per-element *_groups_expanded setting. Bound cycles/depth/rows; missing members are read-only. Track member states only while the dialog is open and visible, preserve custom tap actions, and do not alter card aggregate counts/brightness. Legacy group.* mixed domains are read-only at the parent unless direct on/off group action is safe. Document and test the behavior in all languages.
 
 Release preparation: main documentation follows the approved version, old preview URLs redirect to the current manual after merge. Keep historical versions in Git history, not duplicate screenshot trees. Update benchmark claims across README/manual/marketing only from the same verified JS blob. Use Closes #1–#6 in the release PR per maintainer request; no merge or release without explicit approval.
+
+## 1.1.0 development: surfaces and editor
+
+Use card_design_* and button_design_* global fields, <element>_design_* overrides and design_* within custom buttons. No geometry changes or override of alarm/state colors. Preserve transparent display modes. In low performance mode remove backdrop blur and decorative shadows. Defaults preserve 1.0.1. Cache full editor schema by effective config; invalidate when registry choices change. Measure before claiming performance improvement.
