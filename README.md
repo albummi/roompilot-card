@@ -7,6 +7,10 @@
 </p>
 
 <h1 align="center">RoomPilot</h1>
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=albummi&amp;repository=roompilot-card&amp;category=plugin"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open RoomPilot in HACS"></a>
+</p>
+
 <p align="center"><b>The room card for Home Assistant.</b><br>A light bar in the color of your light, plus everything that matters in a room, in one card and fully configurable in the visual editor.</p>
 
 <p align="center">
@@ -185,6 +189,10 @@ Tap a summary icon to see the details. Everything switchable can be switched rig
 ## Installation
 
 ### HACS (custom repository)
+
+[![Open RoomPilot in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=albummi&repository=roompilot-card&category=plugin)
+
+Click the button to open RoomPilot in HACS, confirm adding the custom repository if prompted, and download the card. Alternatively, follow the manual HACS steps below.
 
 1. Open **HACS → Dashboard** (menu ⋮) → **Custom repositories**.
 2. Repository: `https://github.com/albummi/roompilot-card`, category **Dashboard** (older HACS: *Lovelace*).
