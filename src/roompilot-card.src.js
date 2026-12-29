@@ -1,5 +1,5 @@
 /*
- * RoomPilot v1.0.1
+ * RoomPilot v1.1.0-dev
  * Raumkarte für Home Assistant: Licht-Balken, Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos,
  * Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme, Ein/Aus-Button und 5 freie Buttons in einem Raster.
  * Komplett über den GUI-Editor konfigurierbar. Eine Datei, keine Abhängigkeiten.
@@ -7,7 +7,7 @@
  * Inspiriert von navroom-card (smarthomebutbetter), status-card (xBourner) und button-card (RomRider).
  */
 (() => {
-  const VERSION = "1.0.1";
+  const VERSION = "1.1.0-dev";
 
   /* ---------- Elemente ---------- */
   const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "nowplaying", "presence"];

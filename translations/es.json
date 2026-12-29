@@ -315,6 +315,6 @@
   "theme.inherit": "Heredar",
   "f.gap_mode": "Modo de separación",
   "gapmode.uniform": "Uniforme",
-  "gapmode.separate": "Horizontal / vertical",
+  "gapmode.separate": "Horizontal y vertical",
   "sec.performance": "Rendimiento"
 }
