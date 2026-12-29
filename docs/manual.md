@@ -1,6 +1,6 @@
-# RoomPilot manual — 1.0.1 (development)
+# RoomPilot manual — 1.1.0 development preview
 
-**Documentation for RoomPilot 1.0.1.** Install a published version from [GitHub Releases](https://github.com/albummi/roompilot-card/releases). Older releases may not support all features described here.
+**Development documentation for RoomPilot 1.1.0. The published stable version is 1.0.1.** Install a published version from [GitHub Releases](https://github.com/albummi/roompilot-card/releases). Older releases may not support all features described here.
 
 RoomPilot is a room card for Home Assistant. Each function has its own chapter with a description, complete YAML example and screenshots. Use the menu or search to jump directly to a feature. The visual editor is an alternative to YAML; choose the corresponding element panel. Screenshots are from the actual card running with fictional Home Assistant entities in the browser test harness. Editor screenshots reproduce Home Assistant form controls approximately; they are not live Home Assistant captures.
 
@@ -28,7 +28,7 @@ Update through HACS, or replace the file and hard-refresh the browser (Ctrl+Shif
 
 1. Edit a dashboard, **Add card**, search for **RoomPilot**.
 2. Pick the **Area** under *General*. The card now detects the light, sensors, windows, locks and more of that area by itself.
-3. Open the sections of the editor to adjust what you want. Defaults are already filled in; only changes are saved.
+3. Use Live design preview and Appearance to adjust the card, then Elements to configure individual devices (Room climate and Device monitoring group related elements). Custom buttons, Alarms and Order and rows are separate sections. Defaults are already filled in; only changes are saved.
 
 Minimal YAML:
 
@@ -1344,7 +1344,7 @@ Create up to five conditional warnings; choose thresholds, text, colors, effects
 
 ### Alarm below threshold {#alarm-below-threshold}
 
-Up to five alarms. Triggers strictly below a numeric limit; for example humidity below 50%. Choose icon, large icon, card color, text or combined display; pulse or static effect.
+Up to five alarms. Triggers strictly below a numeric limit; for example humidity below 50%. Choose icon, large icon, card color, text or combined display; pulse, static or running border effect (1.1.0 development).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1800,7 +1800,7 @@ Compared with the 1.0.0 development baseline, 1.0.1 Standard reduces light-updat
 
 ### Low Performance Mode {#low-performance-mode}
 
-Since 1.0.1. In the visual editor open **Appearance → Low performance mode** (default off). This is a per-card setting for slower wall displays. It disables decorative light-bar transitions, marquee scrolling (long text is truncated with an ellipsis), pulsing alarms (the alarm stays visible with its configured color), submenu opening animation and decorative slide/PIN animation. The hold progress ring, slide gesture, PIN validation, live values, all actions and responsive layouts remain functional. No polling interval or state-update delay is introduced. Selective state updates and incremental submenu rendering are enabled in both modes. Disable the switch to restore normal animation.
+Since 1.0.1. In the visual editor open **Appearance → Performance → Low performance mode** (default off). This is a per-card setting for slower wall displays. It disables decorative light-bar transitions, marquee scrolling (long text is truncated with an ellipsis), pulsing alarms (the alarm stays visible with its configured color), submenu opening animation and decorative slide/PIN animation. The hold progress ring, slide gesture, PIN validation, live values, all actions and responsive layouts remain functional. No polling interval or state-update delay is introduced. Selective state updates and incremental submenu rendering are enabled in both modes. Disable the switch to restore normal animation.
 
 **Example YAML**
 
@@ -1969,6 +1969,8 @@ Every user-facing editor field is indexed below; links lead to pages with YAML a
 | `<element>_submenu; submenu.icon`, `label`, `entity`, `active_state`, `color`, `action` | Five entries, live values, exact active state and actions. [Documentation](#submenu-live-values) |
 | `buttons; icon`, `entity`, `color`, `visibility`, `display`, `text_mode`, `text_entity`, `text`, `span`, `tap_action`, `double_tap_action`, `hold_action`, `submenu` | Custom button configuration and nested submenu. [Documentation](#custom-button-display-and-action) |
 | `alarms; entity`, `attribute`, `trigger`, `value`, `from`, `to`, `show`, `effect`, `icon`, `color`, `text`, `tap_action`, `double_tap_action`, `hold_action`, `submenu` | Conditions, visual warnings, actions, placeholders and submenu. [Documentation](#alarm-display-modes) |
+| `card_design_*`, `button_design_*`, `<element>_design_*`, `design_*` | Surface presets, themes and parameters. [Documentation](#surface-styles-development) |
+| `frame_width`, `frame_duration`, `frame_length`, `frame_glow` | Running alarm border settings inside alarms. [Documentation](#running-alarm-border) |
 | `action.entity`, `action.entity_id`, `action.navigation_path`, `action.navigation_replace`, `action.perform_action`, `action.service`, `action.data`, `action.service_data`, `action.target`, `action.url_path` | More-info, navigation, calls, URLs and target overrides. [Documentation](#explicit-action-targets) |
 
 ## Troubleshooting

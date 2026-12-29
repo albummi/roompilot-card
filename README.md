@@ -111,6 +111,21 @@ Standard reduces light-update processing by 86.7%; Low Performance Mode reduces 
 |---|---|---|
 | ![Slide](docs/screenshots/dialog-slide-confirm.png) | ![PIN](docs/screenshots/dialog-pin-confirm.png) | ![Hold](docs/screenshots/card-hold-confirm.png) |
 
+## What's new in 1.1.0 (development preview)
+
+The published release remains 1.0.1 until the new version is approved. The [development PR](https://github.com/albummi/roompilot-card/pull/9) introduces:
+
+- Six surface styles (Default, Frosted Glass, Shadow, Gradient, Accent, Accent Shadow) and five optional themes, configurable for the card, default buttons and individual elements.
+- Live, non-interactive design preview, grouped element settings, conditional style controls and unified or separate spacing.
+- Running alarm border with adjustable color, width, lap duration, segment length and glow; static fallback in Low Performance Mode and reduced-motion mode.
+- Targeted rendering and editor optimizations, preserving all controls and existing YAML. No device-specific performance claim.
+
+| Surface styles | Live design preview | Running alarm border |
+|---|---|---|
+| ![Styles](docs/screenshots/feature-surface-glass.png) | ![Preview](docs/screenshots/editor-preview.png) | ![Alarm border](docs/screenshots/feature-running-alarm-border.png) |
+
+See the [surface styles](docs/manual.md#surface-styles-development), [live preview](docs/manual.md#live-design-preview) and [running border](docs/manual.md#running-alarm-border) documentation.
+
 ## Highlights
 
 | | |
@@ -260,7 +275,7 @@ Every option is listed in the [configuration reference](#configuration-reference
 
 ## Complete illustrated manual
 
-[Version 1.0.1 manual](docs/manual.md) · [Online documentation](https://albummi.github.io/roompilot-card/) · [Published releases](https://github.com/albummi/roompilot-card/releases). Every feature has a page with YAML, focused card screenshots and, where applicable, an interaction or editor screenshot. Key pages: [automatic grouping and averages](https://albummi.github.io/roompilot-card/#auto-grouping-and-averages), [display a value and open a different entity](https://albummi.github.io/roompilot-card/#display-value-open-other-entity), [power confirmations](https://albummi.github.io/roompilot-card/#onoff-button), [vacuum](https://albummi.github.io/roompilot-card/#robot-vacuums), [submenus](https://albummi.github.io/roompilot-card/#submenus), [field index](https://albummi.github.io/roompilot-card/#configuration-field-index).
+[Development manual (1.1.0)](docs/manual.md) · [Online documentation](https://albummi.github.io/roompilot-card/) · [Published releases](https://github.com/albummi/roompilot-card/releases). Every feature has a page with YAML, focused card screenshots and, where applicable, an interaction or editor screenshot. Key pages: [automatic grouping and averages](https://albummi.github.io/roompilot-card/#auto-grouping-and-averages), [display a value and open a different entity](https://albummi.github.io/roompilot-card/#display-value-open-other-entity), [power confirmations](https://albummi.github.io/roompilot-card/#onoff-button), [vacuum](https://albummi.github.io/roompilot-card/#robot-vacuums), [submenus](https://albummi.github.io/roompilot-card/#submenus), [field index](https://albummi.github.io/roompilot-card/#configuration-field-index).
 
 ## Configuration reference
 
@@ -365,7 +380,8 @@ See the [full manual](docs/manual.md) for individual examples of all supported e
 | `entity`, `attribute` | The entity and optionally one of its attributes (for example `temperature`, `volume_level` in %). |
 | `trigger` | `below`, `above` (with `value`), `outside` (with `from` and `to`), `true`, `false`. |
 | `show` | `icon`, `icon_big`, `card`, `card_icon`, `card_text`, `card_text_icon`, `text`, `text_icon`. |
-| `effect` | `pulse` or `static`. |
+| `effect` | `pulse`, `static`, or `frame` (1.1.0 development). |
+| `frame_width`, `frame_duration`, `frame_length`, `frame_glow` | Optional running-border width (1–10 px), lap duration (0.5–20 s), segment length (5–90%), and glow. Defaults 3, 3, 22, false. |
 | `icon`, `color` | Alarm icon and color (default red). |
 | `text` | Alarm text with placeholders `{value}`, `{limit}`, `{name}`, `{sensor.xyz}` (state) and `{sensor.xyz\|attribute}`. |
 | `tap_action`, `double_tap_action`, `hold_action` | Actions of the alarm icon. |
@@ -390,6 +406,8 @@ See the [full manual](docs/manual.md) for individual examples of all supported e
 | `columns` | 0 | Maximum number of columns (0 = as many as fit). |
 | `grid_align` | `start` | `start`, `center`, `end` (with fixed column width). |
 | `accent_fallback` | `255,183,77` | Bar color when the light has no color information (R,G,B). |
+
+Surface options (1.1.0 development): `card_design_*`, `button_design_*`, `<element>_design_*`, or `design_*` within custom items. Suffixes: `style`, `theme`, `opacity`, `blur`, `shadow`, `accent`, `border`, `start`, `end`, `angle`. Default styling stays unchanged. `gap_mode` is editor-only; YAML uses `gap`, `gap_x`, `gap_y`.
 
 ### Popups with browser_mod
 
@@ -419,7 +437,7 @@ Update in HACS after the release is available, hard-refresh the browser (Ctrl+Sh
 ## Compatibility and status
 
 * Works as a card in any dashboard view (masonry and sections). It needs a current Home Assistant; the editor uses the standard form components (expandable sections, action, color and attribute selectors).
-* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for 1.0.0. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Optional direct color controls are capability-dependent; native more-info remains available by tapping the lamp name; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
+* RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for the 1.1.0 development build. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Optional direct color controls are capability-dependent; native more-info remains available by tapping the lamp name; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
 * Performance: the card only recalculates when one of its own entities changes, so it stays light on wall panels. Details in [`AGENTS.md`](AGENTS.md).
 
 ## Development
@@ -448,6 +466,3 @@ RoomPilot is an independent implementation, inspired by [navroom-card](https://g
 
 [MIT](LICENSE)
 
-### Development: surface styles
-
-Optional card, default-button and per-element styles: frosted glass, shadow, gradient, accent and accent shadow. See [surface styles](docs/manual.md#surface-styles-development). Existing appearance remains the default.

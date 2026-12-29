@@ -90,13 +90,21 @@ def shoot(page, scene, theme, target, path):
     elif target.startswith("panel:"):
         parts = target.split(":")
         title = parts[1]
-        # Match the exact summary title, not a nested panel such as a button's
-        # Appearance. Only select the intended visible section in the scene.
-        # CSS :has with a direct summary avoids matching enclosing details.
-        loc = page.locator(f"details:visible:has(> summary:text-is('{title}'))")
-        loc = loc.last if len(parts) > 2 and parts[2] == "last" else loc.first
+        # Select by the direct summary's actual text (the mock includes icons
+        # and a header div). Open ancestor details before taking the shot.
+        candidates = page.locator("details")
+        indices = candidates.evaluate_all(
+            "(els,title)=>els.flatMap((e,i)=>e.querySelector(':scope > summary')?.textContent.trim()===title?[i]:[])",
+            title,
+        )
+        if not indices:
+            raise RuntimeError(f"No editor panel {title!r} in {scene}")
+        visible = [i for i in indices if candidates.nth(i).is_visible()]
+        choices = visible or indices
+        index = choices[-1] if len(parts) > 2 and parts[2] == "last" else choices[0]
+        loc = candidates.nth(index)
+        loc.evaluate("(el)=>{for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}")
         loc.wait_for(state="visible", timeout=5000)
-        loc.evaluate("(el) => { el.open = true; }")
     elif target == "market":
         loc = page.locator("#market")
     else:
@@ -120,6 +128,7 @@ def main():
         page = browser.new_page(viewport={"width": 640, "height": 1100}, device_scale_factor=2)
         page.on("pageerror", lambda e: None if "marketing-ready" in str(e) else print("Seitenfehler:", e))
         for name, (scene, theme, target) in SHOTS.items():
+            print("render", name, flush=True)
             shoot(page, scene, theme, target, OUT / name)
             print("ok", name)
         # Current Open Graph link preview only; portrait campaign is generated separately.
