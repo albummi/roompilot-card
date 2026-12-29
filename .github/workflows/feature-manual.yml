@@ -1,7 +1,7 @@
 name: Build feature manual
 on:
   push:
-    branches: [main, '1.0.0', '1.0.1']
+    branches: [main, '1.0.0', '1.0.1', 'feature/1.1.0-design-performance-editor']
     # Every human push gets a new build, including README-only changes.
     # Commits made by GITHUB_TOKEN do not trigger another push workflow.
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
       - run: pip install markdown playwright pyyaml
       - run: playwright install --with-deps chromium
       - name: Validate code and regenerate all visual assets for development
-        if: github.ref == 'refs/heads/1.0.0' || github.ref == 'refs/heads/1.0.1'
+        if: github.ref == 'refs/heads/1.0.0' || github.ref == 'refs/heads/1.0.1' || github.ref == 'refs/heads/feature/1.1.0-design-performance-editor'
         run: |
           python tools/build.py
           git diff --exit-code roompilot-card.js

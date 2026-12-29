@@ -1846,5 +1846,100 @@
       "dialog-expandable-switch.png"
     ],
     "extra": []
+  },
+  {
+    "id": "surface-glass",
+    "title": "Surface style — Frosted glass",
+    "desc": "Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "glass",
+      "button_design_style": "glass",
+      "button_design_theme": "ios",
+      "light_design_style": "glass",
+      "light_design_accent": "#6a9de8"
+    },
+    "focus": "light",
+    "shots": [
+      "editor-surface-styles.png"
+    ],
+    "extra": []
+  },
+  {
+    "id": "surface-shadow",
+    "title": "Surface style — Shadow",
+    "desc": "Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "shadow",
+      "button_design_style": "shadow",
+      "button_design_theme": "ios",
+      "light_design_style": "shadow",
+      "light_design_accent": "#6a9de8"
+    },
+    "focus": "light",
+    "shots": [
+      "editor-surface-styles.png"
+    ],
+    "extra": []
+  },
+  {
+    "id": "surface-gradient",
+    "title": "Surface style — Gradient",
+    "desc": "Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "gradient",
+      "button_design_style": "gradient",
+      "button_design_theme": "ios",
+      "light_design_style": "gradient",
+      "light_design_accent": "#6a9de8"
+    },
+    "focus": "light",
+    "shots": [
+      "editor-surface-styles.png"
+    ],
+    "extra": []
+  },
+  {
+    "id": "surface-accent",
+    "title": "Surface style — Accent",
+    "desc": "Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "accent",
+      "button_design_style": "accent",
+      "button_design_theme": "ios",
+      "light_design_style": "accent",
+      "light_design_accent": "#6a9de8"
+    },
+    "focus": "light",
+    "shots": [
+      "editor-surface-styles.png"
+    ],
+    "extra": []
+  },
+  {
+    "id": "surface-accent-shadow",
+    "title": "Surface style — Accent shadow",
+    "desc": "Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "accent_shadow",
+      "button_design_style": "accent_shadow",
+      "button_design_theme": "ios",
+      "light_design_style": "accent_shadow",
+      "light_design_accent": "#6a9de8"
+    },
+    "focus": "light",
+    "shots": [
+      "editor-surface-styles.png"
+    ],
+    "extra": []
   }
 ]
