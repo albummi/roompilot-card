@@ -316,5 +316,16 @@
   "f.gap_mode": "Spacing mode",
   "gapmode.uniform": "Uniform",
   "gapmode.separate": "Horizontal / vertical",
-  "sec.performance": "Performance"
+  "sec.performance": "Performance",
+  "sec.elements": "Elements",
+  "sec.climate": "Room climate",
+  "sec.monitoring": "Device monitoring",
+  "sec.dialog": "Dialog controls",
+  "sec.lightbar": "Light bar",
+  "sec.preview": "Live design preview",
+  "effect.frame": "Running border",
+  "a.frame_width": "Border width (px)",
+  "a.frame_duration": "Lap duration (s)",
+  "a.frame_length": "Lit segment (%)",
+  "a.frame_glow": "Glow effect"
 }

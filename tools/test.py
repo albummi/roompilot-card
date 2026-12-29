@@ -329,6 +329,25 @@ def run_browser():
         check("Individual override, custom button gradient and low-mode blur fallback",all(surfaces[k] for k in ("low","override","custom")),str(surfaces))
         check("Legacy gap overrides, uniform reset, separate spacing and conditional editor controls",all(surfaces[k] for k in ("legacy","uniform","split","styled","conditional","orderStable")),str(surfaces))
 
+
+        section("Running alarm frame, grouped editor and inert live preview")
+        frame_result=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const base={type:'custom:roompilot-card',area:'living',alarms:[{entity:'sensor.temp',trigger:'above',value:0,effect:'frame',show:'card',color:'#ff3333',frame_width:4,frame_duration:2,frame_length:30,frame_glow:true}]};
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          c.setConfig(base);c.hass=h;await frame();
+          const f=c.shadowRoot.querySelector('.rsc-alarm-frame'),runner=f?.lastElementChild,first=!!f?.classList.contains('on')&&runner.getAttribute('stroke-dasharray')==='30 70'&&!c._alarmCard.classList.contains('on')&&getComputedStyle(runner).animationName==='rsc-frame-run';
+          const old=c._grid;c.setConfig({...base});const retained=old===c._grid;
+          c.setConfig({...base,low_performance_mode:true});c.hass=h;await frame();const low=getComputedStyle(c._frame.lastElementChild).display==='none'&&getComputedStyle(c._frame.firstElementChild).opacity==='1';
+          c.setConfig({...base,alarms:[{...base.alarms[0],value:999}]});c.hass=h;const inactive=!c._frame;
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig(base);document.body.appendChild(ed);
+          const grouped=ed._elementsPanel.body.contains(ed._elementPanels.temp.el)&&ed._elementPanels.temp.el.parentElement===ed._elementPanels.humidity.el.parentElement&&ed._elementPanels.batteries.el.parentElement===ed._elementPanels.offline.el.parentElement;
+          const preview=ed._preview,shadow=preview.shadowRoot,card=shadow.querySelector('ha-card');
+          ed._design.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...ed._design.data,card_design_style:'gradient'}}}));
+          const live=shadow.querySelector('ha-card').dataset.surfaceStyle==='gradient'&&shadow.querySelector('ha-card')!==card&&preview.inert;
+          const alarm=[...ed._pAlarm.body.querySelectorAll('ha-form')].some(f=>JSON.stringify(f.schema).includes('frame_width'));
+          ed.remove();return {first,retained,low,inactive,grouped,live,alarm};}""")
+        check("Animated frame, static low mode, no inactive frame, no-op identical config, grouped editor and preview",all(frame_result.values()),str(frame_result))
+
         section("Compact chip sizing and submenu arrow spacing")
         compact=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -418,7 +437,7 @@ def run_browser():
           const single=document.querySelector('[data-light-color="light.rgb"]'),singleSat=document.querySelector('[data-light-saturation="light.rgb"]');single.value='240';singleSat.value='50';singleSat.dispatchEvent(new Event('input',{bubbles:true}));singleSat.dispatchEvent(new Event('change',{bubbles:true}));
           c._closeDlg();set(true,['light.rgb']);const singleDialog=!!document.querySelector('[data-light-color="light.rgb"]');c._closeDlg();
           const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({type:'custom:roompilot-card',area:'living',light_submenu:[{label:'Saved'}]});document.body.append(ed);
-          const form=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance');
+          const form=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Dialog controls');
           const defaults=form.data.light_show_brightness===true&&['light_show_color','light_show_saturation','light_show_color_temperature'].every(k=>form.data[k]===false);
           form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_show_color:true,light_show_brightness:false}}}));
           const enabled=ed._cfg.light_show_color===true&&ed._cfg.light_show_brightness===false&&ed._cfg.light_submenu[0].label==='Saved';

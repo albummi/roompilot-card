@@ -2102,3 +2102,23 @@ light_design_accent: "#6a9de8"
 ![Surface style — Accent shadow](screenshots/feature-surface-accent-shadow.png)
 
 ![Surface style editor](screenshots/editor-surface-styles.png)
+
+## Running alarm border and editor navigation
+
+The editor groups standard elements under Elements, with Room climate and Device monitoring subgroups. Light slider switches now live under Light → Dialog controls, retaining the existing light_show_* YAML keys. The live design preview uses a non-interactive sample with shared card CSS; no service calls or subscriptions. It previews global and selected sample element surfaces, spacing and light fill, not every possible real entity or action. Alarm → Appearance offers effect: frame, using the existing alarm color and frame_width (1–10 px), frame_duration (0.5–20 seconds), frame_length (5–90 percent), frame_glow (optional). The frame follows the card without changing its layout. The first active frame alarm wins; existing icon/text displays remain independent. Low Performance Mode and reduced motion use a static outline. Existing pulse/static alarms remain unchanged.
+
+```yaml
+type: custom:roompilot-card
+area: living
+alarms:
+  - entity: sensor.temp
+    trigger: above
+    value: 25
+    effect: frame
+    show: card
+    color: '#ff3333'
+    frame_width: 3
+    frame_duration: 3
+    frame_length: 22
+    frame_glow: false
+```

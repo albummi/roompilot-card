@@ -316,5 +316,16 @@
   "f.gap_mode": "Abstandsmodus",
   "gapmode.uniform": "Einheitlich",
   "gapmode.separate": "Horizontal / vertikal",
-  "sec.performance": "Performance"
+  "sec.performance": "Performance",
+  "sec.elements": "Elemente",
+  "sec.climate": "Raumklima",
+  "sec.monitoring": "Geräteüberwachung",
+  "sec.dialog": "Dialog-Einstellungen",
+  "sec.lightbar": "Lichtbalken",
+  "sec.preview": "Live-Designvorschau",
+  "effect.frame": "Laufrahmen",
+  "a.frame_width": "Rahmenstärke (px)",
+  "a.frame_duration": "Umlaufdauer (s)",
+  "a.frame_length": "Leuchtender Abschnitt (%)",
+  "a.frame_glow": "Leuchteffekt"
 }

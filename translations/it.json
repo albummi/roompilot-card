@@ -316,5 +316,16 @@
   "f.gap_mode": "Modalità spaziatura",
   "gapmode.uniform": "Uniforme",
   "gapmode.separate": "Orizzontale / verticale",
-  "sec.performance": "Prestazioni"
+  "sec.performance": "Prestazioni",
+  "sec.elements": "Elementi",
+  "sec.climate": "Clima della stanza",
+  "sec.monitoring": "Monitoraggio dispositivi",
+  "sec.dialog": "Controlli del dialogo",
+  "sec.lightbar": "Barra luminosa",
+  "sec.preview": "Anteprima del design",
+  "effect.frame": "Bordo animato",
+  "a.frame_width": "Spessore bordo (px)",
+  "a.frame_duration": "Durata del giro (s)",
+  "a.frame_length": "Segmento luminoso (%)",
+  "a.frame_glow": "Effetto luminoso"
 }

@@ -215,6 +215,16 @@
     .alarm-card{position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--alarm-c,red);transition:opacity .3s}
     .alarm-card.on{opacity:.35}
     .alarm-card.on.pulse{animation:rsc-flash 1.2s ease-in-out infinite}
+    .rsc-alarm-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:none;overflow:visible}
+    .rsc-alarm-frame.on{display:block}
+    .rsc-alarm-frame rect{fill:none;stroke:var(--frame-color,var(--error-color,#f44336));stroke-width:var(--frame-width,3px);vector-effect:non-scaling-stroke}
+    .rsc-alarm-frame .track{opacity:.26}
+    .rsc-alarm-frame .runner{stroke-linecap:round;animation:rsc-frame-run var(--frame-duration,3s) linear infinite}
+    .rsc-alarm-frame.glow .runner{filter:drop-shadow(0 0 3px var(--frame-color,var(--error-color,#f44336)))}
+    @keyframes rsc-frame-run{to{stroke-dashoffset:-100}}
+    :host([data-low-performance]) .rsc-alarm-frame .track{opacity:1}
+    :host([data-low-performance]) .rsc-alarm-frame .runner{display:none;animation:none;filter:none}
+    @media(prefers-reduced-motion:reduce){.rsc-alarm-frame .track{opacity:1}.rsc-alarm-frame .runner{display:none;animation:none;filter:none}}
     @keyframes rsc-flash{0%,100%{opacity:.08}50%{opacity:.5}}
     @keyframes rsc-pulse{0%,100%{opacity:1}50%{opacity:.25}}
     .grid{position:relative;display:grid;grid-auto-flow:row;gap:var(--gapy) var(--gapx);padding:var(--pad);
@@ -393,6 +403,7 @@
           ? new ResizeObserver((entries) => {
               const w = entries[entries.length - 1]?.contentRect?.width;
               if (w > 0 && w !== this._w) { this._w = w; this._onResize(); }
+              if(this._frame?.classList.contains("on"))this._sizeAlarmFrame();
             })
           : null;
     }
@@ -415,9 +426,12 @@
 
     setConfig(config) {
       if (!config) throw new Error(t("rt.invalid"));
+      const next=this._normalize(config),key=JSON.stringify(next);
+      if(this._built&&key===this._configKey)return;
       this._cancelPowerHold?.();
       this._closeDlg();
-      this._cfg = this._normalize(config);
+      this._cfg = next;
+      this._configKey=key;
       this.toggleAttribute("data-low-performance",this._cfg.low_performance_mode === true);
       this._subCache = {};
       if(this._marqueeRaf) cancelAnimationFrame(this._marqueeRaf);
@@ -467,8 +481,9 @@
       const root = this.shadowRoot;
       root.innerHTML = `<style>${CSS}</style><ha-card><div class="bar"><div class="fill"></div><div class="alarm-card"></div><div class="grid"></div></div></ha-card>`;
       const card = root.querySelector("ha-card");
+      this._frame=null;this._frameKey=null;this._frameSizeKey=null;this._ac=undefined;
       applySurface(card,styleConfig(c,"card_design_"),c.low_performance_mode===true,true);
-      const buttonDesign=styleConfig(c,"button_design_");
+      const buttonDesign=styleConfig(c,"button_design_"),hasDefaultDesign=Object.keys(buttonDesign).length>0;
       this._bar = root.querySelector(".bar");
       this._fill = root.querySelector(".fill");
       this._fw = this._fc = undefined;
@@ -495,10 +510,12 @@
           : id === "power"
           ? `<span class="t"></span><span class="pbtn"><ha-icon></ha-icon></span>`
           : `<ha-icon></ha-icon><span class="t"></span>`;
-        const own=styleConfig(c,id+"_design_");
-        if(own.style==="inherit")delete own.style;
-        if(own.theme==="inherit")delete own.theme;
-        if(id!=="name"&&id!=="alarmtext")applySurface(id==="power"?el.querySelector(".pbtn"):el,{...buttonDesign,...own},c.low_performance_mode===true);
+        if(id!=="name"&&id!=="alarmtext"){
+          const own=styleConfig(c,id+"_design_");
+          if(own.style==="inherit")delete own.style;
+          if(own.theme==="inherit")delete own.theme;
+          if(hasDefaultDesign||Object.keys(own).length)applySurface(id==="power"?el.querySelector(".pbtn"):el,{...buttonDesign,...own},c.low_performance_mode===true);
+        }
         grid.appendChild(el);
         this._els[id] = { el, ic: el.querySelector("ha-icon"), t: el.querySelector(".t"), mq: el.querySelector(".mq") };
         if (id === "power") {
@@ -699,11 +716,11 @@
       const unit=this._colw()>0?Math.min(this._colw(),width):Math.max(1,(width-(cols-1)*gap)/cols);
       const capacity=this._colw()>0&&num(c.columns,0)>0?Math.min(width,Math.round(cols*unit+(cols-1)*gap)):width;
       const vis=IDS.filter(id=>!this._els[id].el.classList.contains("hidden"));
-      const isV=id=>vis.includes(id);
+      const visible=new Set(vis),isV=id=>visible.has(id);
       const txtOf=id=>(this._els[id].mq||this._els[id].t).textContent;
       const specs={};
       vis.forEach(id=>specs[id]=this._chipSpec(id,txtOf(id),unit,gap,width));
-      const key=width+"|"+capacity+"|"+vis.map(id=>id+":"+specs[id].w).join(",")+"|"+(this._subOwner||"");
+      const key=width+"|"+capacity+"|"+vis.map(id=>id+":"+specs[id].w+":"+specs[id].rs).join(",")+"|"+(this._subOwner||"");
       this._layoutWidth=this._w;
       if(key===this._lk)return;
       this._lk=key;
@@ -803,14 +820,14 @@
       for(const id of vis){
         const p=pos[id];if(!p)continue;
         const el=this._els[id].el,r=rm.get(p.r);
-        el.style.gridColumn="1";
-        el.style.gridRow=`${r+(subRow&&r>=subRow?1:0)} / span ${p.rs}`;
-        el.style.marginInlineStart=p.x+"px";
-        el.style.width=p.w+"px";
-        el.style.justifySelf="start";
+        const row=`${r+(subRow&&r>=subRow?1:0)} / span ${p.rs}`,layoutKey=row+"|"+p.x+"|"+p.w;
+        if(this._els[id]._layoutKey===layoutKey)continue;
+        this._els[id]._layoutKey=layoutKey;
+        el.style.gridColumn="1";el.style.gridRow=row;el.style.marginInlineStart=p.x+"px";el.style.width=p.w+"px";el.style.justifySelf="start";
         el.classList.toggle("big",p.rs>1);
       }
       this._queueMarquee();
+      this._sizeAlarmFrame();
     }
 
     // Laufschrift für zu lange Texte (Now Playing, Alarmtext)
@@ -1659,15 +1676,17 @@
       if(needed("alarms")){
       let cardAlarm = null;
       let textAlarm = null;
+      let frameAlarm=null;
       for (let i = 1; i <= 5; i++) {
         const id = `alarm${i}`;
         const hit = !!c[`${id}_entity`] && this._alarmHit(i);
         const show = c[`${id}_show`] || "icon";
         const color = cssColor(c[`${id}_color`]) || ERR;
-        const pulse = (c[`${id}_effect`] || "pulse") === "pulse";
+        const effect=c[`${id}_effect`]||"pulse",pulse=effect==="pulse";
+        if(hit&&effect==="frame"&&!frameAlarm)frameAlarm={color,width:clamp(num(c[id+"_frame_width"],3),1,10),duration:clamp(num(c[id+"_frame_duration"],3),.5,20),length:clamp(num(c[id+"_frame_length"],22),5,90),glow:c[id+"_frame_glow"]===true};
         const hasIcon = ["icon", "icon_big", "card_icon"].includes(show); // Icon als eigene Zelle im Raster
         const textIcon = ["card_text_icon", "text_icon"].includes(show); // Icon vor dem Alarmtext
-        if (hit && show.startsWith("card") && !cardAlarm) cardAlarm = { color, pulse };
+        if (hit && effect!=="frame" && show.startsWith("card") && !cardAlarm) cardAlarm = { color, pulse };
         if (hit && show.includes("text") && !textAlarm) textAlarm = { color, pulse, text: this._alarmText(i), icon: textIcon ? c[`${id}_icon`] || "mdi:alert" : null };
         if (this._show(id, hit && hasIcon)) {
           this._set(id, c[`${id}_icon`] || "mdi:alert", this._alarmValueText(i), color, NaN);
@@ -1682,6 +1701,7 @@
         e.el.style.setProperty("--c", textAlarm.color);
         e.el.classList.toggle("pulse", textAlarm.pulse);
       }
+      this._setAlarmFrame(frameAlarm);
       this._alarmCard.classList.toggle("on", !!cardAlarm);
       this._alarmCard.classList.toggle("pulse", !!cardAlarm?.pulse);
       if (cardAlarm && this._ac !== cardAlarm.color) {
@@ -1689,6 +1709,37 @@
         this._alarmCard.style.setProperty("--alarm-c", cardAlarm.color);
       }
       }
+    }
+
+    // Lazy SVG creation: ordinary cards never allocate an animated surface.
+    _setAlarmFrame(alarm){
+      if(!alarm){if(this._frame)this._frame.classList.remove("on");return;}
+      if(!this._frame){
+        const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+        svg.classList.add("rsc-alarm-frame");svg.setAttribute("aria-hidden","true");
+        for(const cls of ["track","runner"]){
+          const rect=document.createElementNS(ns,"rect");rect.classList.add(cls);rect.setAttribute("pathLength","100");svg.appendChild(rect);
+        }
+        this.shadowRoot.querySelector("ha-card").appendChild(svg);this._frame=svg;
+      }
+      const key=JSON.stringify(alarm);
+      if(this._frameKey!==key){
+        this._frameKey=key;
+        for(const [k,v] of Object.entries({color:alarm.color,width:alarm.width+"px",duration:alarm.duration+"s"}))this._frame.style.setProperty("--frame-"+k,v);
+        this._frame.classList.toggle("glow",alarm.glow);
+        this._frame.lastElementChild.setAttribute("stroke-dasharray",alarm.length+" "+(100-alarm.length));
+      }
+      this._frame.classList.add("on");this._sizeAlarmFrame();
+    }
+    _sizeAlarmFrame(){
+      if(!this._frame?.classList.contains("on"))return;
+      const card=this._frame.parentElement,w=card.clientWidth,h=card.clientHeight;
+      if(w<=0||h<=0)return;
+      const a=JSON.parse(this._frameKey),inset=a.width/2+.5;
+      const radius=Math.max(0,parseFloat(getComputedStyle(card).borderTopLeftRadius)||0);
+      const key=[w,h,inset,radius].join("|");if(this._frameSizeKey===key)return;this._frameSizeKey=key;
+      this._frame.setAttribute("viewBox","0 0 "+w+" "+h);
+      for(const rect of this._frame.children)for(const [k,v] of Object.entries({x:inset,y:inset,width:Math.max(0,w-2*inset),height:Math.max(0,h-2*inset),rx:Math.max(0,radius-inset)}))rect.setAttribute(k,String(v));
     }
 
     /* ---------- Dialoge ---------- */
@@ -2298,7 +2349,7 @@
       if (mode === "manual") f.push({ name: `${p}text`, selector: { text: {} } });
     }
     f.push({ name: `${p}span`, selector: num0(1, 12) });
-    if(id==="light")for(const name of Object.keys(LIGHT_CONTROLS))f.push({name,selector:{boolean:{}}});
+    // Dialog controls are functional settings, not button styling.
     f.push({name:p+"groups_expanded",selector:{boolean:{}}});
     f.push(sec(t("sec.surface"),"mdi:palette",surfaceFields(p+"design_",data,true)));
     return sec(t("sec.look"), "mdi:palette-outline", f);
@@ -2311,6 +2362,7 @@
     return sec(t(`el.${id}`), icon, [
       ...main,
       { name: `${id}_visibility`, selector: dd(simpleVis ? visSimple() : visAll()) },
+      ...(id==="light"?[sec(t("sec.dialog"),"mdi:tune",Object.keys(LIGHT_CONTROLS).map(name=>({name,selector:{boolean:{}}})))]:[]),
       actionsSec(`${id}_`),
       lookSec(`${id}_`, id, data,hass),
     ]);
@@ -2405,24 +2457,25 @@
     ];
     if (trig === "below" || trig === "above") f.push({ name: "value", selector: { number: { mode: "box", step: "any" } } });
     if (trig === "outside") f.push({ name: "", type: "grid", schema: [{ name: "from", selector: { number: { mode: "box", step: "any" } } }, { name: "to", selector: { number: { mode: "box", step: "any" } } }] });
-    f.push({ name: "icon", selector: { icon: {} } });
-    f.push({ name: "color", selector: { ui_color: {} } });
-    f.push({ name: "effect", selector: dd(opt("effect", ["pulse", "static"])) });
-    f.push({ name: "show", selector: dd(opt("show", ["icon", "icon_big", "card", "card_icon", "card_text", "card_text_icon", "text", "text_icon"])) });
-    if (String(d.show || "").includes("text")) f.push({ name: "text", selector: { text: { multiline: true } } });
-    f.push(actionsSec(""));
-    f.push(sec(t("sec.look"),"mdi:palette-outline",[{name:"groups_expanded",selector:{boolean:{}}},sec(t("sec.surface"),"mdi:palette",surfaceFields("design_",d,true))]));
+    const appearance=[
+      {name:"icon",selector:{icon:{}}},{name:"color",selector:{ui_color:{}}},
+      {name:"effect",selector:dd(opt("effect",["pulse","static","frame"]))},
+      {name:"show",selector:dd(opt("show",["icon","icon_big","card","card_icon","card_text","card_text_icon","text","text_icon"]))},
+    ];
+    if(String(d.show||"").includes("text"))appearance.push({name:"text",selector:{text:{multiline:true}}});
+    if(d.effect==="frame")appearance.push({name:"frame_width",selector:num0(1,10)},{name:"frame_duration",selector:{number:{min:.5,max:20,step:.5,mode:"box"}}},{name:"frame_length",selector:num0(5,90)},{name:"frame_glow",selector:{boolean:{}}});
+    appearance.push({name:"groups_expanded",selector:{boolean:{}}},sec(t("sec.surface"),"mdi:palette",surfaceFields("design_",d,true)));
+    f.push(actionsSec(""),sec(t("sec.look"),"mdi:palette-outline",appearance));
     return f;
   }
-  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.design_style||""}|${d.design_theme||""}`;
-  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,...surfaceDefaults("design_",true) });
+  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.effect||""}|${d.design_style||""}|${d.design_theme||""}`;
+  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,frame_width:3,frame_duration:3,frame_length:22,frame_glow:false,...surfaceDefaults("design_",true) });
 
   function designSchema(d={}) {
     return [
       sec(t("sec.design"), "mdi:palette", [
         sec(t("sec.card_surface"),"mdi:card-outline",surfaceFields("card_design_",d)),
         sec(t("sec.button_surface"),"mdi:gesture-tap-button",surfaceFields("button_design_",d)),
-        sec(t("sec.performance"),"mdi:speedometer",[{ name: "low_performance_mode", selector: { boolean: {} } }]),
         {
           name: "",
           type: "grid",
@@ -2434,7 +2487,7 @@
             { name: "radius", selector: num0(0, 60) },
           ],
         },
-        { name: "bar_opacity", selector: { number: { min: 0.05, max: 1, step: 0.05, mode: "slider" } } },
+
         sec(t("sec.more"), "mdi:ruler-square", [
           {
             name: "",
@@ -2447,8 +2500,9 @@
             ],
           },
           { name: "grid_align", selector: dd(opt("align", ["left", "center", "right"]).map((o, i) => ({ ...o, value: ["start", "center", "end"][i] }))) },
-          { name: "accent_fallback", selector: { text: {} } },
         ]),
+        sec(t("sec.lightbar"),"mdi:lightbulb",[{name:"bar_opacity",selector:{number:{min:.05,max:1,step:.05,mode:"slider"}}},{name:"accent_fallback",selector:{text:{}}}]),
+        sec(t("sec.performance"),"mdi:speedometer",[{name:"low_performance_mode",selector:{boolean:{}}}]),
       ]),
     ];
   }
@@ -2581,6 +2635,7 @@
     _emit() {
       this._cfg.type = this._cfg.type || "custom:roompilot-card";
       this._json = JSON.stringify(this._cfg);
+      this._refreshDesignPreview();
       this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._cfg }, bubbles: true, composed: true }));
     }
 
@@ -2653,6 +2708,7 @@
       this._built = true;
       setLang(this._hass && this._hass.language);
       this._itemForms = [];
+      this._listKeys={};
       this.innerHTML = "";
       const st = document.createElement("style");
       st.textContent = ED_CSS;
@@ -2671,7 +2727,8 @@
       this.appendChild(this._pOrder.el);
 
       this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = saveDesign(n)), overlay:designOverlay, sig: d=>JSON.stringify([d.card_design_style,d.card_design_theme,d.button_design_style,d.button_design_theme,d.gap_mode]) });
-      this.appendChild(this._design);
+      this.insertBefore(this._design,this._elementsPanel.el);
+      this._buildDesignPreview();
 
       const donate = document.createElement("a");
       donate.className = "rsc-donate";
@@ -2686,10 +2743,45 @@
       this._renderOrder();
     }
 
+    _buildDesignPreview(){
+      const panel=this._panel(t("sec.preview"),"mdi:eye-outline");
+      panel.el.expanded=true;
+      const preview=document.createElement("div");preview.className="rsc-design-preview";preview.setAttribute("aria-label",t("sec.preview"));preview.inert=true;
+      panel.body.appendChild(preview);this._preview=preview;this._previewKey=null;
+      this.insertBefore(panel.el,this._design);this._refreshDesignPreview();
+    }
+    _refreshDesignPreview(){
+      if(!this._preview)return;
+      const c=this._cfg,cardStyle=styleConfig(c,"card_design_"),buttonStyle=styleConfig(c,"button_design_");
+      const sampleIds=["light","temp","humidity","co2","switches","covers","btn1"];
+      const normalized={...c};arr(c.buttons).slice(0,1).forEach(b=>Object.keys(b||{}).forEach(k=>normalized["btn1_"+k]=b[k]));
+      const individual=sampleIds.map(id=>styleConfig(normalized,id+"_design_"));
+      const key=JSON.stringify([cardStyle,buttonStyle,individual,c.low_performance_mode,c.radius,c.row_height,c.icon_size,c.name_size,c.gap,c.gap_x,c.gap_y,c.padding,c.bar_opacity,LANG,c.name,c.area]);
+      if(this._previewKey===key)return;this._previewKey=key;
+      // A shared CSS sample, no Home Assistant subscriptions or callable actions.
+      const root=this._preview.shadowRoot||this._preview.attachShadow({mode:"open"});
+      root.innerHTML=`<style>${CSS}
+      :host{display:block}.grid{display:flex;flex-wrap:wrap;column-gap:var(--gapx);row-gap:var(--gapy);align-items:center}.cell{flex:none}.preview-head{display:flex;width:100%;align-items:center;gap:8px;font-size:var(--nsize);font-weight:600}.preview-head ha-icon{--mdc-icon-size:var(--isize)}ha-card{display:block;background:var(--ha-card-background,var(--card-background-color,#fff));border:1px solid var(--divider-color,#8883)}
+      </style><ha-card><div class="bar"><div class="fill"></div><div class="grid"><div class="preview-head"><ha-icon icon="mdi:home"></ha-icon><span></span></div></div></div></ha-card>`;
+      this._preview.toggleAttribute("data-low-performance",c.low_performance_mode===true);
+      const card=root.querySelector("ha-card"),grid=root.querySelector(".grid");
+      root.querySelector(".preview-head span").textContent=c.name||this._hass?.areas?.[c.area]?.name||t("sec.preview");
+      card.style.borderRadius=num(c.radius,16)+"px";
+      for(const [k,v] of Object.entries({rowh:num(c.row_height,32),gapx:num(c.gap_x,num(c.gap,6)),gapy:num(c.gap_y,num(c.gap,6)),pad:Math.max(4,num(c.padding,10)),isize:num(c.icon_size,22),nsize:num(c.name_size,15)}))grid.style.setProperty("--"+k,v+"px");
+      const fill=root.querySelector(".fill");fill.style.transform="scaleX(.65)";fill.style.backgroundColor="rgba(255,183,77,"+clamp(num(c.bar_opacity,.35),0,1)+")";
+      applySurface(card,cardStyle,c.low_performance_mode===true,true);
+      const sample=[["mdi:lightbulb","65 %"],["mdi:thermometer","21.5 °C"],["mdi:water-percent","48 %"],["mdi:molecule-co2","820 ppm"],["mdi:toggle-switch","2"],["mdi:window-shutter","70 %"],["mdi:gesture-tap",""]];
+      sample.forEach(([icon,text],i)=>{
+        const el=document.createElement("div");el.className="cell";const ic=document.createElement("ha-icon");ic.setAttribute("icon",icon);el.appendChild(ic);const span=document.createElement("span");span.className="t";span.textContent=text;el.appendChild(span);
+        const own={...individual[i]};if(own.style==="inherit")delete own.style;if(own.theme==="inherit")delete own.theme;
+        applySurface(el,{...buttonStyle,...own},c.low_performance_mode===true);grid.appendChild(el);
+      });
+    }
     _refreshAll() {
       this._schemaMemo=null;
       this._mainForms.forEach(f=>f._refresh());
       this._design._refresh();
+      this._refreshDesignPreview();
       this._renderList("buttons");
       this._renderList("alarms");
       this._refreshMainSubmenus();
@@ -2744,20 +2836,28 @@
       this._mainForm(d=>getSchema(d)[0].schema.find(x=>x.title===t("sec.roomicon")).schema,icon.body);this._elementSubmenu(icon.body,"icon");general.body.appendChild(icon.el);
       const name=this._panel(t("f.name"),"mdi:format-title");this._elementSubmenu(name.body,"name");general.body.appendChild(name.el);
       this.appendChild(general.el);
+      const elements=this._panel(t("sec.elements"),"mdi:layers");this._elementsPanel=elements;this.appendChild(elements.el);
+      const groups={};
+      const grouped={temp:"climate",humidity:"climate",co2:"climate",batteries:"monitoring",offline:"monitoring"};
       MAIN_IDS.forEach((id,i)=>{
         const schema=d=>getSchema(d)[i+1].schema;
         const panel=this._panel(initial[i+1].title,initial[i+1].icon);
         panel.el.dataset.elementEditor=id;this._elementPanels[id]=panel;
         this._mainForm(d=>schema(d).filter(x=>x.type!=="expandable"),panel.body);
+        if(id==="light")this._mainForm(d=>schema(d).filter(x=>x.title===t("sec.dialog")),panel.body);
         this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.actions")),panel.body);
         this._elementSubmenu(panel.body,id);
         this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.look")),panel.body);
         if(id==="media"){const np=this._panel(t("order.nowplaying"),"mdi:play-circle-outline");this._elementSubmenu(np.body,"nowplaying");panel.body.appendChild(np.el);}
-        this.appendChild(panel.el);
+        const group=grouped[id];
+        if(group){if(!groups[group]){groups[group]=this._panel(t("sec."+group),group==="climate"?"mdi:thermometer":"mdi:monitor-dashboard");elements.body.appendChild(groups[group].el);}groups[group].body.appendChild(panel.el);}
+        else elements.body.appendChild(panel.el);
       });
     }
     _renderSubmenuList(body,get,set,scope) {
       const render = () => {
+        const key=JSON.stringify(get().slice(0,5));
+        if(body._rscListKey===key)return;body._rscListKey=key;
         const old = [...body.querySelectorAll("ha-form")];
         this._itemForms = this._itemForms.filter(f=>!old.includes(f));
         body.innerHTML="";
@@ -2782,6 +2882,9 @@
       const isBtn = key === "buttons";
       const panel = isBtn ? this._pBtn : this._pAlarm;
       const prefix = isBtn ? "btn" : "alarm";
+      const listKey=JSON.stringify(arr(this._cfg[key]));
+      if(this._listKeys?.[key]===listKey)return;
+      (this._listKeys||={})[key]=listKey;
       const removed=new Set(panel.body.querySelectorAll("ha-form"));
       panel.body.innerHTML = "";
       this._itemForms = this._itemForms.filter((f) => f._list !== key && !removed.has(f));
