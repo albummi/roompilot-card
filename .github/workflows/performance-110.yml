@@ -29,18 +29,22 @@ jobs:
           mkdir -p perf-results
           git show 7ab1af5dc4aaf709092dd7553bdb49ca960b9d19:roompilot-card.js > /tmp/roompilot-baseline.js
           cp roompilot-card.js /tmp/roompilot-candidate.js
-          for mode in baseline normal low; do
-            if [ "$mode" = baseline ]; then cp /tmp/roompilot-baseline.js roompilot-card.js; else cp /tmp/roompilot-candidate.js roompilot-card.js; fi
+          for mode in baseline baseline-low normal low; do
+            if [[ "$mode" == baseline* ]]; then cp /tmp/roompilot-baseline.js roompilot-card.js; else cp /tmp/roompilot-candidate.js roompilot-card.js; fi
             export ROOMPILOT_LOW=0
-            if [ "$mode" = low ]; then export ROOMPILOT_LOW=1; fi
+            if [[ "$mode" == *low ]]; then export ROOMPILOT_LOW=1; fi
             echo "=== MODE $mode ==="
             for repeat in 1 2 3; do
               python tools/bench.py 20 2000 | tee perf-results/bench-$mode-$repeat.txt
             done
             python tools/perf_frames.py 6 6 | tee perf-results/frames-$mode.txt
             python tools/perf_submenus.py | tee perf-results/submenus-$mode.txt
+            python tools/perf_editor.py | tee perf-results/editor-$mode.txt
           done
           cp /tmp/roompilot-candidate.js roompilot-card.js
+          for low in 0 1; do
+            ROOMPILOT_LOW=$low ROOMPILOT_STYLE=1 python tools/perf_frames.py 6 6 | tee perf-results/styled-$low.txt
+          done
       - uses: actions/upload-artifact@v6
         with:
           name: performance-1.1.0-development

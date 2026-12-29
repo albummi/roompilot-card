@@ -105,7 +105,7 @@ light_text_mode: "count_of"
 
 ### Light — optional color and color temperature {#light-color-controls}
 
-Since 1.0.1. Open Light → Appearance. Four independent switches control the sliders: Show brightness (default on), Show color (default off), Show saturation (default off), Show color temperature (default off). Each switch works independently for individual lights and groups, in normal and low performance mode. Color-capable lights (hs, xy, rgb, rgbw or rgbww) get the enabled inline rainbow hue or saturation slider, with a local preview and no browser color picker. Choosing a hue from zero saturation sets saturation to 100%; adjust saturation for pastel or white tones. Lights supporting color_temp get a warm-to-cool Kelvin slider within their advertised range. The All lights row sends colors only to available compatible lights; its Kelvin slider is shown only if their ranges overlap. Individual controls remain available for disjoint ranges. Changes use light.turn_on with rgb_color or color_temp_kelvin, without setting brightness, and are sent on commit rather than every input event. Adjusting color may turn on an off light. Unsupported and unavailable lights do not receive color commands. A single light also opens the configurable RoomPilot dialog; tapping the lamp name or assigning a more-info action still opens Home Assistant's native dialog. Legacy light_color_control: true enables all three optional color sliders unless their individual flags override it. Custom tap actions still take precedence. Low Performance Mode does not disable these controls.
+Since 1.0.1. Open Light → Dialog controls. Four independent switches control the sliders: Show brightness (default on), Show color (default off), Show saturation (default off), Show color temperature (default off). Each switch works independently for individual lights and groups, in normal and low performance mode. Color-capable lights (hs, xy, rgb, rgbw or rgbww) get the enabled inline rainbow hue or saturation slider, with a local preview and no browser color picker. Choosing a hue from zero saturation sets saturation to 100%; adjust saturation for pastel or white tones. Lights supporting color_temp get a warm-to-cool Kelvin slider within their advertised range. The All lights row sends colors only to available compatible lights; its Kelvin slider is shown only if their ranges overlap. Individual controls remain available for disjoint ranges. Changes use light.turn_on with rgb_color or color_temp_kelvin, without setting brightness, and are sent on commit rather than every input event. Adjusting color may turn on an off light. Unsupported and unavailable lights do not receive color commands. A single light also opens the configurable RoomPilot dialog; tapping the lamp name or assigning a more-info action still opens Home Assistant's native dialog. Legacy light_color_control: true enables all three optional color sliders unless their individual flags override it. Custom tap actions still take precedence. Low Performance Mode does not disable these controls.
 
 **Example YAML**
 
@@ -2122,3 +2122,31 @@ alarms:
     frame_length: 22
     frame_glow: false
 ```
+
+### Running alarm border {#running-alarm-border}
+
+Alarm Appearance → Running border, with configurable color, width, lap duration, segment length and optional glow. Reduced motion and low performance mode use a static outline. This effect is independent of the selected icon/text display.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+alarms: [{"entity":"sensor.temp","trigger":"above","value":0,"effect":"frame","show":"card","color":"#ff3333","frame_width":4,"frame_duration":2,"frame_length":25,"frame_glow":true}]
+```
+
+![Running alarm border](screenshots/feature-running-alarm-border.png)
+
+![Running alarm border](screenshots/editor-frame.png)
+
+### Live design preview {#live-design-preview}
+
+An inert sample card demonstrates appearance changes immediately without calling services. Grouped editor navigation: Elements → Room climate or Device monitoring, Light → Dialog controls, Alarms → Appearance.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "gradient"
+button_design_style: "glass"
+button_design_theme: "ios"
+```
+
+![Live design preview](screenshots/editor-preview.png)

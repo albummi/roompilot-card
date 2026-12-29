@@ -15,13 +15,13 @@ RATE = float(sys.argv[1]) if len(sys.argv) > 1 else 1
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 6
 
 JS = """
-async ({N,LOW}) => {
+async ({N,LOW,STYLE}) => {
   const stage = document.getElementById('stage'); stage.innerHTML = '';
   const base = window.__hass; const S = { ...base.states }; const hass = { ...base, states: S };
   const cards = [];
   for (let i = 0; i < N; i++) {
     const el = document.createElement('roompilot-card');
-    el.setConfig({ type: 'custom:roompilot-card', area: 'living', name: 'Room ' + i, media_nowplaying: true, low_performance_mode: LOW });
+    el.setConfig({ type: 'custom:roompilot-card', area: 'living', name: 'Room ' + i, media_nowplaying: true, low_performance_mode: LOW, ...(STYLE?{card_design_style:'glass',button_design_style:'accent_shadow',alarms:[{entity:'sensor.temp',trigger:'above',value:0,effect:'frame',show:'card'}]}:{}) });
     stage.appendChild(el); el.hass = hass; cards.push(el);
   }
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -49,7 +49,7 @@ def main():
         cdp.send("Performance.enable")
         if RATE > 1:
             cdp.send("Emulation.setCPUThrottlingRate", {"rate": RATE})
-        pg.evaluate(JS, {"N": N,"LOW":os.environ.get("ROOMPILOT_LOW")=="1"})
+        pg.evaluate(JS, {"N": N,"LOW":os.environ.get("ROOMPILOT_LOW")=="1","STYLE":os.environ.get("ROOMPILOT_STYLE")=="1"})
         pg.wait_for_timeout(500)
         # 30 Änderungen in 3 Sekunden (alle 100 ms), wie ein Dimmvorgang
         m0 = metrics(cdp)

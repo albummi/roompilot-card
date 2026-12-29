@@ -427,7 +427,7 @@
     setConfig(config) {
       if (!config) throw new Error(t("rt.invalid"));
       const next=this._normalize(config),key=JSON.stringify(next);
-      if(this._built&&key===this._configKey)return;
+      if(this._built&&key===this._configKey&&!this._dlg&&!this._subOwner&&!this._powerHold)return;
       this._cancelPowerHold?.();
       this._closeDlg();
       this._cfg = next;
@@ -481,7 +481,7 @@
       const root = this.shadowRoot;
       root.innerHTML = `<style>${CSS}</style><ha-card><div class="bar"><div class="fill"></div><div class="alarm-card"></div><div class="grid"></div></div></ha-card>`;
       const card = root.querySelector("ha-card");
-      this._frame=null;this._frameKey=null;this._frameSizeKey=null;this._ac=undefined;
+      this._frame=null;this._frameKey=null;this._frameSizeKey=null;this._frameGeometryKey=null;this._ac=undefined;
       applySurface(card,styleConfig(c,"card_design_"),c.low_performance_mode===true,true);
       const buttonDesign=styleConfig(c,"button_design_"),hasDefaultDesign=Object.keys(buttonDesign).length>0;
       this._bar = root.querySelector(".bar");
@@ -1729,7 +1729,7 @@
         this._frame.classList.toggle("glow",alarm.glow);
         this._frame.lastElementChild.setAttribute("stroke-dasharray",alarm.length+" "+(100-alarm.length));
       }
-      this._frame.classList.add("on");this._sizeAlarmFrame();
+      const wasOn=this._frame.classList.contains("on");this._frame.classList.add("on");if(!wasOn||this._frameGeometryKey!==key){this._frameGeometryKey=key;this._sizeAlarmFrame();}
     }
     _sizeAlarmFrame(){
       if(!this._frame?.classList.contains("on"))return;

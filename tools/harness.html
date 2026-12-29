@@ -269,6 +269,8 @@ const SCENES = {
   "dlg-confirm": { w: 480, open: "confirm", cards: [{ cfg: C({ power_confirm: true, power_entities: ["light.living_room", "switch.tv_socket"] }) }] },
   "editor-low-performance": { editor: { cfg: C({low_performance_mode:true}), open: ["Appearance"], w: 520 } },
   "card-low-performance": { w: 320, cards: [{ cfg: C({name:"Low performance",low_performance_mode:true,media_nowplaying:true,alarms:[{entity:"sensor.hum",trigger:"below",value:50,show:"card_text_icon",effect:"pulse",text:"Humidity alarm: {value}, check ventilation"}]}) }] },
+  "editor-frame": { editor:{cfg:C({alarms:[{entity:"sensor.temp",trigger:"above",value:0,effect:"frame",show:"card",frame_width:4,frame_duration:2,frame_length:25,frame_glow:true}]}),open:["Alarms","Alarm 1","Appearance"],w:520} },
+  "editor-preview": { editor:{cfg:C({card_design_style:"gradient",button_design_style:"glass",button_design_theme:"ios"}),open:["Live design preview"],w:520} },
   "editor-surface-styles": { editor:{cfg:C({card_design_style:"glass",button_design_style:"accent_shadow",button_design_theme:"ios",gap_x:4,gap_y:6}),open:["Appearance","Card surface","Default button surface","Performance"],w:520} },
   "editor-design": { editor: { cfg: { type: "custom:roompilot-card", area: "living" }, open: ["Appearance", "More spacing and sizes"], w: 520 } },
   flow: { cards: [{ cfg: C({ media_nowplaying: true }) }] },
@@ -316,7 +318,7 @@ const stage = document.getElementById("stage");
 if (sc.w) stage.style.setProperty("--stage-w", sc.w + "px");
 window.__cards = [];
 if (sc.editor) {
-  window.__open = sc.editor.open || [];
+  window.__open = [...new Set([...(sc.editor.open || []),"Elements","Room climate","Device monitoring",...(scene==="editor-light-colors"?["Dialog controls"]:[]),...(scene==="editor-alarms"?["Appearance"]:[])])];
   stage.style.setProperty("--stage-w", (sc.editor.w || 520) + "px");
   const hass = makeHass(states());
   const ed = document.createElement("roompilot-card-editor");
