@@ -440,9 +440,13 @@ Update in HACS after the release is available, hard-refresh the browser (Ctrl+Sh
 * RoomPilot is checked by an automated test suite in a mocked Home Assistant (`python tools/test.py`). Real Home Assistant, HACS installation on a real instance and the Sonoff NSPanel Pro (Gen 2) have not been verified for the 1.1.0 development build. Editor screenshots are simulated; Spanish and Italian translations have not been reviewed by native speakers. Optional direct color controls are capability-dependent; native more-info remains available by tapping the lamp name; the PIN only prevents accidental taps. Please report anything that behaves differently on your system, ideally with your card YAML and the browser console output.
 * Performance: the card only recalculates when one of its own entities changes, so it stays light on wall panels. Details in [`AGENTS.md`](AGENTS.md).
 
+## Internal testing before merging
+
+Open the pull request’s source branch and download the root `roompilot-card.js` (Raw/Download raw file), or use the Validate workflow artifact `roompilot-test-<commit SHA>` (extract the ZIP). Each commit must contain the rebuilt standalone JS; CI checks it against the source before uploading. The artifact is from the exact PR head, not a synthetic merge. Replace the existing file in Home Assistant and hard-refresh its frontend; no extra files or resources are needed. Do not approve or release until the required checks and real-device testing pass.
+
 ## Development
 
-* Source: `src/roompilot-card.src.js`. Build the single file Home Assistant loads with `python tools/build.py` (embeds the language files).
+* Source: [organized fragments in `src/`](src/README.md), built in manifest order. `python tools/build.py` embeds all languages in one `roompilot-card.js`.
 * Test harness, screenshots and benchmark: [`tools/`](tools/README.md).
 * Architecture and decisions for contributors and AI agents: [`AGENTS.md`](AGENTS.md). A mini card is planned; its separate specification is not yet available.
 

@@ -1,12 +1,13 @@
 """Validate each feature page and example, and the navigation on desktop/mobile."""
 import json, re
 from pathlib import Path
+from source import read_source
 import yaml
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parent.parent
 examples=json.loads((ROOT/"docs/feature-examples.json").read_text())
 manual=(ROOT/"docs/manual.md").read_text()
-source=(ROOT/"src/roompilot-card.src.js").read_text()
+source=read_source(ROOT)
 for start,end in [("function mainSchema","const mainSig"),("function designSchema","function schemaKeys"),("function buttonSchema","const buttonSig"),("function alarmSchema","const alarmSig")]:
     body=source.split(start,1)[1].split(end,1)[0]
     for key in re.findall(r'name:\s*"([a-z][a-z0-9_]*)"',body):

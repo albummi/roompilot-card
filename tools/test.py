@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from source import read_source
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +34,7 @@ def test_files():
     built = (ROOT / "roompilot-card.js").read_text(encoding="utf-8")
     tmp = ROOT / "tools" / ".build-check.js"
     # Build in eine Kopie schreiben und vergleichen
-    src = (ROOT / "src" / "roompilot-card.src.js").read_text(encoding="utf-8")
+    src = read_source(ROOT)
     L = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "translations").glob("*.json"))}
     expected = src.replace("/*__I18N__*/ {}", json.dumps(L, ensure_ascii=False, separators=(",", ":")))
     check("roompilot-card.js ist der aktuelle Build aus src/ + translations/", built == expected)

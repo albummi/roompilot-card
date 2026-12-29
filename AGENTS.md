@@ -8,7 +8,7 @@ Diese Datei beschreibt **alles**, was ein Entwickler oder KI-Agent wissen muss, 
 
 RoomPilot ist eine **Home-Assistant-Lovelace-Custom-Card** (`custom:roompilot-card`) für eine Raum-Übersicht: ein Streifen pro Raum, dessen Hintergrund sich wie ein Balken in der Farbe und Helligkeit des Raumlichts füllt, mit Icons für Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos, Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme und eigene Buttons.
 
-- Eine einzige ausgelieferte JavaScript-Datei (`roompilot-card.js`), **keine Laufzeit-Abhängigkeiten**, Vanilla-JS mit Shadow-DOM (kein Lit). Die Quelle ist derzeit monolithisch; eine modulare Quellstruktur ist empfohlen, siehe Abschnitt 1.1.0.
+- Eine einzige ausgelieferte JavaScript-Datei (`roompilot-card.js`), **keine Laufzeit-Abhängigkeiten**, Vanilla-JS mit Shadow-DOM (kein Lit). Die Quelle ist in geordnete Funktionsfragmente aufgeteilt, siehe Abschnitt 1.1.0.
 - Komplett über den **GUI-Editor** einstellbar (kein YAML nötig).
 - Ersetzt die frühere selbstgebaute `custom:button-card`-Raumkarte des Nutzers.
 - Veröffentlichung: GitHub-Repo `albummi/roompilot-card`, installierbar über **HACS** (Kategorie *Dashboard*/plugin), MIT-Lizenz, Spendenlink PayPal.
@@ -118,7 +118,8 @@ Gewünscht (Auftrag des Nutzers) und Stand:
 ```
 roompilot-card/
 ├── roompilot-card.js            GEBAUTE Datei (HACS lädt diese). Nie von Hand ändern.
-├── src/roompilot-card.src.js    Quelle. Enthält den Platzhalter  /*__I18N__*/ {}
+├── src/{core,runtime,controls,alarms,editor,styles}/  Quellfragmente; manifest.json bestimmt Reihenfolge
+├── src/register.js            Registrierung; i18n-Platzhalter in core/i18n.js
 ├── translations/{en,de,es,it}.json   eine Datei je Sprache (identische Schlüssel in allen Sprachen)
 ├── hacs.json                    {"name":"RoomPilot","render_readme":true,"filename":"roompilot-card.js"}
 ├── README.md  AGENTS.md  CHANGELOG.md  CONTRIBUTING.md  LICENSE  .gitignore
@@ -127,7 +128,7 @@ roompilot-card/
 └── tools/build.py  run.py  bench.py  perf_frames.py  harness.html  mdi-icons.js  README.md
 ```
 
-- **Build**: `python tools/build.py` ersetzt `/*__I18N__*/ {}` durch alle Sprachdateien (kompaktes JSON) und schreibt `roompilot-card.js`. Bricht ab, wenn eine Sprachdatei andere Schlüssel hat als `en.json`.
+- **Build**: `python tools/build.py` fügt die Fragmente in Manifest-Reihenfolge zusammen und ersetzt `/*__I18N__*/ {}` durch alle Sprachdateien (kompaktes JSON) und schreibt `roompilot-card.js`. Bricht ab, wenn eine Sprachdatei andere Schlüssel hat als `en.json`.
 - **CI** (`validate.yml`): HACS-Aktion, Build, `node --check`, `git diff --exit-code roompilot-card.js` (die gebaute Datei muss eingecheckt und aktuell sein). `release.yml`: bei veröffentlichtem stabilen Release mit Tag `v*` die gebaute `roompilot-card.js` als Asset anhängen. Kein Release ohne Nutzerfreigabe.
 - **HACS-Anforderungen**: Datei `roompilot-card.js` im Repo-Root, Repo-Name `roompilot-card`, `hacs.json` im Root, README, Repo-Beschreibung und Topics (`home-assistant`, `hacs`, `lovelace`, `lovelace-card`), Releases/Tags.
 - Test-Dateien (`tools/`) gehören ins Repo. Die Python-Skripte brauchen `pip install playwright && playwright install chromium`.
@@ -337,6 +338,8 @@ Editor grouping: General, live preview/Appearance, Elements (Room climate/Device
 - Performance weiter optimieren **ohne Funktionen zu verändern**, ohne Update-Verzögerung, Polling oder geänderte Standardoptik. Nur betroffene Abhängigkeiten, Layout-/DOM-Schreibzugriffe und Editor-Neuaufbauten; keine zusätzlichen Effekte ohne opt-in. Baseline exakt veröffentlichte 1.0.1 (`7ab1af5dc4aaf709092dd7553bdb49ca960b9d19`). Beide Modi auf demselben Runner vergleichen; Editor separat und aktive Design-/Alarmeffekte messen; keine ungemessenen Beschleunigungsversprechen. Ergebnisse und Nachteile dokumentieren; reale HA/NSPanel-Tests bleiben separat.
 - Für **jede** neue Funktion: README (EN), Manual mit vollständigem YAML/GUI-Pfad, Feature-Index, echte Mock-Karten-Screenshots, alle vier Sprachdateien, Tests, CHANGELOG, AGENTS und aktuelle DE/EN Marketing-Posts/Bilder aktualisieren. Marketing keine alten Versionsnummern oder alten Benchmarkzahlen als neue ausgeben. Generierte Dateien nur über Workflow aus aktuellem SHA; vor PR-Freigabe Validate, Performance, Manual und Marketing vollständig prüfen. Marketing nur als Entwurf, 1440×1800 PNG, keine Veröffentlichung vor Release. Alte Kampagne im historischen Release-Branch behalten und erst nach erfolgreicher Generierung/Referenzprüfung aus dem neuen Release-Branch entfernen.
 
-### Empfohlenes separates Refactoring der JavaScript-Quelle (noch nicht umgesetzt)
+### JavaScript-Quellstruktur und interne Testdateien (umgesetzt)
 
-Aktuell ca. 175 KB in `src/roompilot-card.src.js`. Modularisierung ist eine Wartbarkeitsmaßnahme, kein eigenständiger Performancegewinn. Nach funktionaler Stabilisierung in separatem PR oder Commit ohne zusätzliche Features: `src/core/` (Konfiguration, i18n, Hilfsfunktionen), `src/runtime/` (Card lifecycle, Discovery, Updates, Layout), `src/controls/` (Licht, Gruppen, Dialoge, Aktionen, Untermenüs), `src/alarms/` (Bedingungen, Darstellungen, Laufrahmen), `src/editor/` (Schemas, Menüs, Listen, Vorschau), `src/styles/` (CSS und Themes), `src/register.js`. Explizite Build-Reihenfolge oder deterministischer Bundler, keine Laufzeit-Imports/Netzwerkzugriffe, keine zusätzlichen Abhängigkeiten für HA. `tools/build.py` und Test-/Dokugeneratoren an die neue Quellenstruktur anpassen. Bis dahin bleibt die aktuelle Quelldatei maßgeblich; nicht nebenbei aufteilen. Ergebnis weiterhin exakt eine `roompilot-card.js`, derselbe Ressourceneintrag, Typ/Alias/YAML und Verhalten unverändert. Build reproduzierbar, Syntax, alle Tests, Screenshots und gleiche Benchmarks vor/nach der Trennung.
+Die vorherige monolithische Quelle wurde ohne funktionale Änderung in 31 geordnete Fragmente aufgeteilt: `src/core/`, `src/runtime/`, `src/controls/`, `src/alarms/`, `src/editor/`, `src/styles/`, `src/register.js`. Die Fragmente teilen weiterhin eine private IIFE und die ursprünglichen Klassenkörper; sie sind keine einzeln importierbaren ES-Module. `src/manifest.json` legt die Reihenfolge fest. `tools/source.py` prüft Vollständigkeit und Eindeutigkeit. Der erste Split rekonstruiert den bisherigen Quellcode bytegenau; die gebaute JS bleibt unverändert. Kein Performanceversprechen allein durch die Dateiaufteilung.
+
+**Verbindlich nach jedem Commit und in jedem PR:** `python tools/build.py`, aktuelle `roompilot-card.js` im Repo-Root mit einchecken. Keine manuelle Bearbeitung der gebauten Datei. CI prüft Build-Konsistenz und Syntax und lädt die Einzeldatei als `roompilot-test-<commit SHA>` hoch (30 Tage); PR-Workflow baut den exakten Head. Datei auch direkt über Raw aus dem jeweiligen Commit/Branch herunterladbar, ohne ZIP oder zusätzliche Quellen. Artefakt ist interne Testversion, nicht Release. Vor Freigabe auf echtem Home Assistant testen. Keine zusätzlichen HA-Ressourcen, keine Runtime-Imports, keine Änderung bestehender YAML oder Aliase. Auch reine Doku-Commits müssen einen konsistenten Bundle-Stand enthalten. Keine Freigabe oder Veröffentlichung ohne Nutzerentscheidung.

@@ -17,6 +17,10 @@ python tools/build_docs.py
 
 Commit the source, translations, generated JS, documentation and screenshots. Ensure the Validate workflow is green for the exact final commit. Prepare a repository ZIP (for example `git archive --format=zip --prefix=roompilot-card/ HEAD > roompilot-card-1.0.0.zip`) and the standalone built JS.
 
+## Internal test builds
+
+Every source or translation commit includes the updated root `roompilot-card.js`. Download it directly from the PR head via Raw, or extract `roompilot-test-<commit SHA>` from the corresponding Validate run. The artifact is generated after the deterministic build and syntax check, before browser tests; it is for testing, not an approval or release. No other source files are installed in HA.
+
 ## Publish only after maintainer approval
 
 1. Merge the reviewed version branch into main; confirm the main CI succeeds.
