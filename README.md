@@ -2,6 +2,10 @@
   <img src="docs/screenshots/link-preview.png" alt="RoomPilot – the room card for Home Assistant" width="720">
 </p>
 
+<p align="center">
+  <img src="docs/roompilot-logo.svg" alt="RoomPilot logo" width="112" height="112">
+</p>
+
 <h1 align="center">RoomPilot</h1>
 <p align="center"><b>The room card for Home Assistant.</b><br>A light bar in the color of your light, plus everything that matters in a room, in one card and fully configurable in the visual editor.</p>
 
