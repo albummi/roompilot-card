@@ -2850,7 +2850,7 @@
         this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.look")),panel.body);
         if(id==="media"){const np=this._panel(t("order.nowplaying"),"mdi:play-circle-outline");this._elementSubmenu(np.body,"nowplaying");panel.body.appendChild(np.el);}
         const group=grouped[id];
-        if(group){if(!groups[group]){groups[group]=this._panel(t("sec."+group),group==="climate"?"mdi:thermometer":"mdi:monitor-dashboard");elements.body.appendChild(groups[group].el);}groups[group].body.appendChild(panel.el);}
+        if(group){if(!groups[group]){groups[group]=this._panel(t(group==="climate"?"sec.climate":"sec.monitoring"),group==="climate"?"mdi:thermometer":"mdi:monitor-dashboard");elements.body.appendChild(groups[group].el);}groups[group].body.appendChild(panel.el);}
         else elements.body.appendChild(panel.el);
       });
     }

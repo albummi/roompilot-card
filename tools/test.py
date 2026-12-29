@@ -646,7 +646,7 @@ def run_browser():
           const body=el._submenuBodies.vacuum;
           const light=el._elementPanels.light.body;
           const order=[...light.children].map(n=>n.dataset.submenuEditor||n.schema?.[0]?.title||'entities');
-          const inline=order.join(',')==='entities,Actions,light,Appearance'&&!el._pSub;
+          const inline=order.join(',')==='entities,Dialog controls,Actions,light,Appearance'&&!el._pSub;
           for(let i=0;i<5;i++)body.lastElementChild.click();
           const cap=body.lastElementChild.disabled, count=el._cfg.vacuum_submenu.length;
           const form=body.querySelector('ha-form');form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,label:'Clean',entity:'vacuum.roborock',active_state:'cleaning',action:{action:'more-info'}}}}));
