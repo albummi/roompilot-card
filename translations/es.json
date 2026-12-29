@@ -312,5 +312,9 @@
   "theme.neon": "Neón",
   "theme.dark": "Oscuro",
   "theme.warm": "Cálido",
-  "theme.inherit": "Heredar"
+  "theme.inherit": "Heredar",
+  "f.gap_mode": "Modo de separación",
+  "gapmode.uniform": "Uniforme",
+  "gapmode.separate": "Horizontal / vertical",
+  "sec.performance": "Rendimiento"
 }

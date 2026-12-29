@@ -1995,9 +1995,9 @@ Inspired by [navroom-card](https://github.com/smarthomebutbetter/navroom-card) (
 
 
 
-### Surface styles (development)
+## Surface styles (development)
 
-Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Each supported element's Appearance → Surface style can inherit or override the button defaults. Custom buttons use unprefixed design keys within their list item. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as `#7851b8`. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using `card_design_style`, `button_design_style`, `light_design_style` and corresponding suffixes. Default style and theme leave the original appearance unchanged.
+Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Each supported element's Appearance → Surface style can inherit or override the button defaults. Custom buttons use unprefixed design keys within their list item. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as `#7851b8`. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using `card_design_style`, `button_design_style`, `light_design_style` and corresponding suffixes. Default style and theme leave the original appearance unchanged. Appearance also offers a unified gap or independent horizontal and vertical gaps (gap_mode is editor-only; YAML uses gap, gap_x and gap_y). Switching to uniform removes the axis overrides; switching to separate starts with the existing uniform spacing.
 
 ```yaml
 type: custom:roompilot-card

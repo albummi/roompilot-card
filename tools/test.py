@@ -300,6 +300,35 @@ def run_browser():
         check("Light mean, cover position, numeric batteries, vacuum battery and compatible button values",extra_avg["avg"]==["40%","50%","50%","50%","20 W"] and extra_avg["updated"]=="30 W",str(extra_avg))
         check("Individual numeric display and average choices exclude binary group",extra_avg["individual"][:3]==["20%","80%","20%"] and all("average" in x for x in extra_avg["options"][:4]) and "average" not in extra_avg["options"][4] and extra_avg["custom"],str(extra_avg))
 
+
+        section("Surface presets, inheritance, editor spacing and lightweight rendering")
+        surfaces=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const base={type:'custom:roompilot-card',area:'living',temp_display:'icon_text',humidity_display:'icon_text_plain',buttons:[{icon:'mdi:gesture-tap',design_style:'gradient',design_start:'#123456',design_end:'#abcdef'}]};
+          const set=async(extra)=>{c.setConfig({...base,...extra});c.hass=h;await frame();};
+          await set({});const el=()=>c._els.temp.el,card=()=>c.shadowRoot.querySelector('ha-card'),width=el().getBoundingClientRect().width,orig=getComputedStyle(el()).backgroundColor;
+          const plain=getComputedStyle(c._els.humidity.el).backgroundColor;
+          const initial=!card().dataset.surfaceStyle&&!el().dataset.surfaceStyle;
+          const results=[];
+          for(const style of ['glass','shadow','gradient','accent','accent_shadow']){
+            await set({card_design_style:style,button_design_style:style,button_design_theme:'ios',button_design_accent:'#33aaff'});
+            const css=getComputedStyle(el());results.push({style,card:card().dataset.surfaceStyle,chip:el().dataset.surfaceStyle,width:el().getBoundingClientRect().width,plain:getComputedStyle(c._els.humidity.el).backgroundColor===plain,fill:c._fill.style.transform,icon:getComputedStyle(c._els.temp.ic).width,shadow:css.boxShadow,blur:css.backdropFilter});
+          }
+          await set({button_design_style:'accent_shadow',temp_design_style:'default',temp_design_theme:'default',light_design_style:'glass',low_performance_mode:true});
+          const low=getComputedStyle(c._els.light.el).backdropFilter==='none',override=!el().dataset.surfaceStyle&&getComputedStyle(el()).backgroundColor===orig,custom=c._els.btn1.el.dataset.surfaceStyle==='gradient';
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({...base,gap:8,gap_x:3,gap_y:11});document.body.appendChild(ed);
+          const change=(patch)=>ed._design.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...ed._design.data,...patch}}}));
+          const legacy=ed._design.data.gap_mode==='separate';change({gap_mode:'uniform'});const uniform=ed._cfg.gap_x==null&&ed._cfg.gap_y==null&&ed._cfg.gap===8;
+          change({gap_mode:'separate'});const split=ed._cfg.gap_x===8&&ed._cfg.gap_y===8&&!('gap_mode' in ed._cfg);
+          change({gap_x:2,gap_y:9,card_design_style:'glass'});const styled=ed._cfg.card_design_style==='glass'&&ed._cfg.gap_x===2&&ed._cfg.gap_y===9;
+          const names=f=>{const out=[];const walk=a=>a.forEach(x=>{if(x.name)out.push(x.name);if(x.schema)walk(x.schema)});walk(f.schema);return out;};
+          const conditional=names(ed._design).includes('card_design_blur')&&!names(ed._design).includes('card_design_angle')&&!names(ed._design).includes('gap');
+          const body=ed._pOrder.body,order=body.firstChild;ed._renderOrder();const orderStable=order===body.firstChild;
+          ed.remove();return {initial,width,results,low,override,custom,legacy,uniform,split,styled,conditional,orderStable};}""")
+        check("All five surface presets retain dimensions, light fill, icon size and transparent modes",surfaces["initial"] and all(x["style"]==x["card"]==x["chip"] and abs(x["width"]-surfaces["width"])<1 and x["plain"] and x["fill"] and x["icon"]=="22px" for x in surfaces["results"]),str(surfaces))
+        check("Individual override, custom button gradient and low-mode blur fallback",all(surfaces[k] for k in ("low","override","custom")),str(surfaces))
+        check("Legacy gap overrides, uniform reset, separate spacing and conditional editor controls",all(surfaces[k] for k in ("legacy","uniform","split","styled","conditional","orderStable")),str(surfaces))
+
         section("Compact chip sizing and submenu arrow spacing")
         compact=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));

@@ -322,3 +322,5 @@ Release preparation: main documentation follows the approved version, old previe
 ## 1.1.0 development: surfaces and editor
 
 Use card_design_* and button_design_* global fields, <element>_design_* overrides and design_* within custom buttons. No geometry changes or override of alarm/state colors. Preserve transparent display modes. In low performance mode remove backdrop blur and decorative shadows. Defaults preserve 1.0.1. Cache full editor schema by effective config; invalidate when registry choices change. Measure before claiming performance improvement.
+
+Spacing editor: uniform and separate axis modes map to existing gap/gap_x/gap_y keys; no duplicate persisted mode. Do not rebuild unrelated forms/order rows when data is unchanged.

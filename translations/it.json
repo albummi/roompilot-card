@@ -312,5 +312,9 @@
   "theme.neon": "Neon",
   "theme.dark": "Scuro",
   "theme.warm": "Caldo",
-  "theme.inherit": "Eredita"
+  "theme.inherit": "Eredita",
+  "f.gap_mode": "Modalità spaziatura",
+  "gapmode.uniform": "Uniforme",
+  "gapmode.separate": "Orizzontale / verticale",
+  "sec.performance": "Prestazioni"
 }

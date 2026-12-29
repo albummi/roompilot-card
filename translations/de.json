@@ -312,5 +312,9 @@
   "theme.neon": "Neon",
   "theme.dark": "Dunkel",
   "theme.warm": "Warm",
-  "theme.inherit": "Übernehmen"
+  "theme.inherit": "Übernehmen",
+  "f.gap_mode": "Abstandsmodus",
+  "gapmode.uniform": "Einheitlich",
+  "gapmode.separate": "Horizontal / vertikal",
+  "sec.performance": "Performance"
 }

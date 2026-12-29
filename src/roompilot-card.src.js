@@ -61,7 +61,7 @@
     const style=STYLE_PRESETS.includes(d.style)?d.style:"default",theme=STYLE_THEMES.includes(d.theme)?d.theme:"default";
     if(style==="default"&&theme==="default")return;
     const palette=STYLE_PALETTES[theme]||[];
-    const color=(v,f)=>typeof v==="string"&&v.length<=120&&CSS.supports("color",v)?v:f;
+    const color=(v,f)=>typeof v==="string"&&v.length<=120&&globalThis.CSS?.supports("color",v)?v:f;
     el.dataset.surfaceStyle=style;el.dataset.surfaceTheme=theme;
     const values={fill:palette[0]||(card?"var(--ha-card-background,var(--card-background-color,#fff))":"color-mix(in srgb,var(--primary-text-color) 8%,transparent)"),accent:color(d.accent,palette[1]||"var(--primary-color,#6a9de8)"),start:color(d.start,"#7851b8"),end:color(d.end,"#2167a9"),angle:clamp(num(d.angle,135),0,360)+"deg",blur:(low?0:clamp(num(d.blur,12),0,30))+"px",shadow:(low?0:clamp(num(d.shadow,10),0,30))+"px",opacity:clamp(num(d.opacity,100),0,100)+"%",border:clamp(num(d.border,1),0,4)+"px"};
     for(const [k,v] of Object.entries(values))el.style.setProperty("--rp-surface-"+k,v);
@@ -1283,7 +1283,8 @@
       if(this._dlgMemberStates)for(const [id,st] of this._dlgMemberStates)if(S[id]!==st){memberDirty=true;break;}
       if(!full&&!dirty?.size){if(memberDirty)this._renderDlg();return;}
       this._force=false;
-      const render=full||Array.from(dirty||[]).some(g=>!g.startsWith("sub:")&&this._groupNeeded(g));
+      let render=full;
+      if(!render&&dirty)for(const g of dirty)if(!g.startsWith("sub:")&&this._groupNeeded(g)){render=true;break;}
       if(render)this._update(full?null:dirty);
       if(this._subOwner&&this._els[this._subOwner]?.el.classList.contains("hidden"))this._closeSubmenu();
       if(this._subOwner&&(full||dirty?.has("sub:"+this._subOwner)))this._renderSubmenu();
@@ -2203,6 +2204,7 @@
     d[`${p}text_mode`] = AVG_DEFAULT.includes(id) ? "average" : "value";
     d[`${p}visibility`] = DEFVIS[id] || "always";
     d[`${p}groups_expanded`] = false;
+    Object.assign(d,surfaceDefaults(p+"design_",true));
     if (["openings", "locks", "switches", "covers"].includes(id)) d[`${p}sort`] = SORT_DEFAULT[id] || "manual";
     return d;
   }
@@ -2222,7 +2224,15 @@
     Object.assign(d,LIGHT_CONTROLS);
     return d;
   }
-  const designDefaults = () => ({ grid_align:"start", low_performance_mode:false, row_height:32 });
+  const surfaceDefaults=(p,inherit=false)=>({[p+"style"]:inherit?"inherit":"default",[p+"theme"]:inherit?"inherit":"default"});
+  const designDefaults = () => ({ grid_align:"start", low_performance_mode:false, row_height:32,gap:6,gap_mode:"uniform",...surfaceDefaults("card_design_"),...surfaceDefaults("button_design_") });
+  const designOverlay=c=>({gap_mode:c.gap_x!=null||c.gap_y!=null?"separate":"uniform",gap_x:c.gap_x??c.gap??6,gap_y:c.gap_y??c.gap??6});
+  function saveDesign(c){
+    const n={...c};
+    if(n.gap_mode==="separate"){n.gap_x=n.gap_x??n.gap??6;n.gap_y=n.gap_y??n.gap??6;}
+    else{delete n.gap_x;delete n.gap_y;}
+    delete n.gap_mode;return n;
+  }
   function surfaceFields(p,d,inherit=false){
     const style=d[p+"style"]||(inherit?"inherit":"default");
     const theme=d[p+"theme"]||(inherit?"inherit":"default");
@@ -2401,24 +2411,25 @@
     f.push({ name: "show", selector: dd(opt("show", ["icon", "icon_big", "card", "card_icon", "card_text", "card_text_icon", "text", "text_icon"])) });
     if (String(d.show || "").includes("text")) f.push({ name: "text", selector: { text: { multiline: true } } });
     f.push(actionsSec(""));
-    f.push({name:"groups_expanded",selector:{boolean:{}}});
+    f.push(sec(t("sec.look"),"mdi:palette-outline",[{name:"groups_expanded",selector:{boolean:{}}},sec(t("sec.surface"),"mdi:palette",surfaceFields("design_",d,true))]));
     return f;
   }
-  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}`;
-  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false });
+  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.design_style||""}|${d.design_theme||""}`;
+  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,...surfaceDefaults("design_",true) });
 
   function designSchema(d={}) {
     return [
       sec(t("sec.design"), "mdi:palette", [
         sec(t("sec.card_surface"),"mdi:card-outline",surfaceFields("card_design_",d)),
         sec(t("sec.button_surface"),"mdi:gesture-tap-button",surfaceFields("button_design_",d)),
-        { name: "low_performance_mode", selector: { boolean: {} } },
+        sec(t("sec.performance"),"mdi:speedometer",[{ name: "low_performance_mode", selector: { boolean: {} } }]),
         {
           name: "",
           type: "grid",
           schema: [
             { name: "column_width", selector: num0(0, 200) },
-            { name: "gap", selector: num0(0, 40) },
+            { name: "gap_mode", selector: dd(opt("gapmode",["uniform","separate"])) },
+            ...(d.gap_mode==="separate"?[{name:"gap_x",selector:num0(0,40)},{name:"gap_y",selector:num0(0,40)}]:[{name:"gap",selector:num0(0,40)}]),
             { name: "padding", selector: num0(0, 40) },
             { name: "radius", selector: num0(0, 60) },
           ],
@@ -2429,8 +2440,6 @@
             name: "",
             type: "grid",
             schema: [
-              { name: "gap_x", selector: num0(0, 40) },
-              { name: "gap_y", selector: num0(0, 40) },
               { name: "row_height", selector: num0(20, 120) },
               { name: "icon_size", selector: num0(12, 48) },
               { name: "name_size", selector: num0(10, 32) },
@@ -2621,22 +2630,21 @@
         ev.stopPropagation();
         const next = applyKeys(f.schema, ev.detail.value, defaults, get());
         set(next);
-        f.data = { ...defaults, ...overlay(next), ...next };
-        const ns = sig(view(next));
+        const saved=get();
+        f.data = { ...defaults, ...overlay(saved), ...saved };
+        const ns = sig(view(saved));
         if (ns !== cur) {
           cur = ns;
-          f.schema = schema(view(next));
+          f.schema = schema(view(saved));
         }
         this._emit();
         this._orderSoon();
       });
       f._refresh = () => {
-        const ns = sig(view(get()));
-        if (ns !== cur) {
-          cur = ns;
-          f.schema = schema(view(get()));
-        }
-        f.data = { ...defaults, ...overlay(get()), ...get() };
+        const cfg=get(),ns=sig(view(cfg)),changed=ns!==cur;
+        if(changed){cur=ns;f.schema=schema(view(cfg));}
+        const data={...defaults,...overlay(cfg),...cfg};
+        if(changed||[...schemaKeys(f.schema)].some(k=>JSON.stringify(f.data?.[k])!==JSON.stringify(data[k])))f.data=data;
       };
       return f;
     }
@@ -2662,7 +2670,7 @@
       this.appendChild(this._pAlarm.el);
       this.appendChild(this._pOrder.el);
 
-      this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: d=>JSON.stringify([d.card_design_style,d.card_design_theme,d.button_design_style,d.button_design_theme]) });
+      this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = saveDesign(n)), overlay:designOverlay, sig: d=>JSON.stringify([d.card_design_style,d.card_design_theme,d.button_design_style,d.button_design_theme,d.gap_mode]) });
       this.appendChild(this._design);
 
       const donate = document.createElement("a");
@@ -2690,8 +2698,10 @@
 
     _mainForm(schema,body){
       const f=this._mkForm({schema,kind:"main",defaults:mainDefaults(),get:()=>this._cfg,set:n=>{
+        const previous=this._cfg;
         for(const id of AVG_GROUPS){
           const key=id+"_value_entity", mode=id+"_text_mode";
+          if(previous.area===n.area&&!["source","include","exclude","entity","entities","text_mode","value_entity"].some(k=>JSON.stringify(previous[id+"_"+k])!==JSON.stringify(n[id+"_"+k])))continue;
           if(n[mode]==="value"){
             const ids=sensorCandidates(this._choiceHass(),n,id);
             if(!ids.includes(n[key])){
@@ -2913,10 +2923,11 @@
     }
 
     _renderOrder() {
-      const body = this._pOrder.body;
-      body.innerHTML = "";
-      const seq = this._orderIds();
-      const rows = { ...(this._cfg.layout_rows || {}) };
+      const body = this._pOrder.body,seq=this._orderIds(),rows={...(this._cfg.layout_rows||{})};
+      const key=JSON.stringify(seq.map(id=>[id,rows[id]||0,this._orderIcon(id),this._orderTitle(id)]));
+      if(this._orderBody===body&&this._orderRenderKey===key)return;
+      this._orderBody=body;this._orderRenderKey=key;
+      body.innerHTML="";
       const hint = document.createElement("div");
       hint.className = "rsc-ol";
       hint.innerHTML = `<div class="hint">${esc(t("ed.order_hint"))}</div>`;
