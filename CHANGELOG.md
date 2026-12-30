@@ -85,3 +85,8 @@ Includes the 0.9.0 and 1.0.0 development features; see [release notes](docs/rele
 
 ## 0.1.0 – 0.5.0
 - First versions as *room-strip-card*: light bar, sensors, windows/doors, locks, custom buttons, grid, visual editor.
+
+### 1.1.0 development – review corrections
+
+- Configure surface styles and themes only in global Appearance; remove per-element surface overrides.
+- Increase visual separation between glass, shadow, accent and accent shadow; preserve state colors and geometry.

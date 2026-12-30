@@ -1969,7 +1969,7 @@ Every user-facing editor field is indexed below; links lead to pages with YAML a
 | `<element>_submenu; submenu.icon`, `label`, `entity`, `active_state`, `color`, `action` | Five entries, live values, exact active state and actions. [Documentation](#submenu-live-values) |
 | `buttons; icon`, `entity`, `color`, `visibility`, `display`, `text_mode`, `text_entity`, `text`, `span`, `tap_action`, `double_tap_action`, `hold_action`, `submenu` | Custom button configuration and nested submenu. [Documentation](#custom-button-display-and-action) |
 | `alarms; entity`, `attribute`, `trigger`, `value`, `from`, `to`, `show`, `effect`, `icon`, `color`, `text`, `tap_action`, `double_tap_action`, `hold_action`, `submenu` | Conditions, visual warnings, actions, placeholders and submenu. [Documentation](#alarm-display-modes) |
-| `card_design_*`, `button_design_*`, `<element>_design_*`, `design_*` | Surface presets, themes and parameters. [Documentation](#surface-styles-development) |
+| `card_design_*`, `button_design_*` | Surface presets, themes and parameters. [Documentation](#surface-styles-development) |
 | `frame_width`, `frame_duration`, `frame_length`, `frame_glow` | Running alarm border settings inside alarms. [Documentation](#running-alarm-border) |
 | `action.entity`, `action.entity_id`, `action.navigation_path`, `action.navigation_replace`, `action.perform_action`, `action.service`, `action.data`, `action.service_data`, `action.target`, `action.url_path` | More-info, navigation, calls, URLs and target overrides. [Documentation](#explicit-action-targets) |
 
@@ -1999,7 +1999,7 @@ Inspired by [navroom-card](https://github.com/smarthomebutbetter/navroom-card) (
 
 ## Surface styles (development)
 
-Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Each supported element's Appearance → Surface style can inherit or override the button defaults. Custom buttons use unprefixed design keys within their list item. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as `#7851b8`. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using `card_design_style`, `button_design_style`, `light_design_style` and corresponding suffixes. Default style and theme leave the original appearance unchanged. Appearance also offers a unified gap or independent horizontal and vertical gaps (gap_mode is editor-only; YAML uses gap, gap_x and gap_y). Switching to uniform removes the axis overrides; switching to separate starts with the existing uniform spacing.
+Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Each supported element's Appearance → Surface style can inherit or override the button defaults. Custom buttons use unprefixed design keys within their list item. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as `#7851b8`. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using `card_design_style`, `button_design_style`, `button_design_style` and corresponding suffixes. Default style and theme leave the original appearance unchanged. Appearance also offers a unified gap or independent horizontal and vertical gaps (gap_mode is editor-only; YAML uses gap, gap_x and gap_y). Switching to uniform removes the axis overrides; switching to separate starts with the existing uniform spacing.
 
 ```yaml
 type: custom:roompilot-card
@@ -2009,15 +2009,13 @@ card_design_start: "#253a56"
 card_design_end: "#493557"
 button_design_style: glass
 button_design_theme: ios
-light_design_style: accent_shadow
-light_design_accent: "#6a9de8"
 ```
 
 ![Surface style editor](screenshots/editor-surface-styles.png)
 
 ### Surface style — Frosted glass {#surface-glass}
 
-Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
 
 ```yaml
 type: "custom:roompilot-card"
@@ -2025,8 +2023,6 @@ area: "living"
 card_design_style: "glass"
 button_design_style: "glass"
 button_design_theme: "ios"
-light_design_style: "glass"
-light_design_accent: "#6a9de8"
 ```
 
 ![Surface style — Frosted glass](screenshots/feature-surface-glass.png)
@@ -2035,7 +2031,7 @@ light_design_accent: "#6a9de8"
 
 ### Surface style — Shadow {#surface-shadow}
 
-Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
 
 ```yaml
 type: "custom:roompilot-card"
@@ -2043,8 +2039,6 @@ area: "living"
 card_design_style: "shadow"
 button_design_style: "shadow"
 button_design_theme: "ios"
-light_design_style: "shadow"
-light_design_accent: "#6a9de8"
 ```
 
 ![Surface style — Shadow](screenshots/feature-surface-shadow.png)
@@ -2053,7 +2047,7 @@ light_design_accent: "#6a9de8"
 
 ### Surface style — Gradient {#surface-gradient}
 
-Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
 
 ```yaml
 type: "custom:roompilot-card"
@@ -2061,8 +2055,6 @@ area: "living"
 card_design_style: "gradient"
 button_design_style: "gradient"
 button_design_theme: "ios"
-light_design_style: "gradient"
-light_design_accent: "#6a9de8"
 ```
 
 ![Surface style — Gradient](screenshots/feature-surface-gradient.png)
@@ -2071,7 +2063,7 @@ light_design_accent: "#6a9de8"
 
 ### Surface style — Accent {#surface-accent}
 
-Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
 
 ```yaml
 type: "custom:roompilot-card"
@@ -2079,8 +2071,6 @@ area: "living"
 card_design_style: "accent"
 button_design_style: "accent"
 button_design_theme: "ios"
-light_design_style: "accent"
-light_design_accent: "#6a9de8"
 ```
 
 ![Surface style — Accent](screenshots/feature-surface-accent.png)
@@ -2089,7 +2079,7 @@ light_design_accent: "#6a9de8"
 
 ### Surface style — Accent shadow {#surface-accent-shadow}
 
-Appearance → Card surface or Default button surface. Individual element Appearance → Surface style overrides the defaults. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
 
 ```yaml
 type: "custom:roompilot-card"
@@ -2097,8 +2087,6 @@ area: "living"
 card_design_style: "accent_shadow"
 button_design_style: "accent_shadow"
 button_design_theme: "ios"
-light_design_style: "accent_shadow"
-light_design_accent: "#6a9de8"
 ```
 
 ![Surface style — Accent shadow](screenshots/feature-surface-accent-shadow.png)

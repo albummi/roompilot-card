@@ -1,6 +1,6 @@
 # RoomPilot 1.1.0 – Facebook draft
 
-RoomPilot gets new appearance options: frosted glass, shadows, gradients, accent outlines and accent shadows for the whole card or individual buttons. A live design preview shows changes without controlling real devices.
+RoomPilot gets new appearance options: frosted glass, shadows, gradients, accent outlines and accent shadows globally for the card and all buttons. A live design preview shows changes without controlling real devices.
 
 The editor groups related settings, including room climate and device monitoring, while keeping each element configurable. Alarms can now use a running border with adjustable color, width, rotation duration and glow.
 

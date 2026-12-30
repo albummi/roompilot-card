@@ -115,7 +115,7 @@ Standard reduces light-update processing by 86.7%; Low Performance Mode reduces 
 
 The published release remains 1.0.1 until the new version is approved. The [development PR](https://github.com/albummi/roompilot-card/pull/9) introduces:
 
-- Six surface styles (Default, Frosted Glass, Shadow, Gradient, Accent, Accent Shadow) and five optional themes, configurable for the card, default buttons and individual elements.
+- Six surface styles (Default, Frosted Glass, Shadow, Gradient, Accent, Accent Shadow) and five optional themes, configured centrally for the card and all buttons.
 - Live, non-interactive design preview, grouped element settings, conditional style controls and unified or separate spacing.
 - Running alarm border with adjustable color, width, lap duration, segment length and glow; static fallback in Low Performance Mode and reduced-motion mode.
 - Targeted rendering and editor optimizations, preserving all controls and existing YAML. No device-specific performance claim.
@@ -420,7 +420,7 @@ See the [full manual](docs/manual.md) for individual examples of all supported e
 | `grid_align` | `start` | `start`, `center`, `end` (with fixed column width). |
 | `accent_fallback` | `255,183,77` | Bar color when the light has no color information (R,G,B). |
 
-Surface options (1.1.0 development): `card_design_*`, `button_design_*`, `<element>_design_*`, or `design_*` within custom items. Suffixes: `style`, `theme`, `opacity`, `blur`, `shadow`, `accent`, `border`, `start`, `end`, `angle`. Default styling stays unchanged. `gap_mode` is editor-only; YAML uses `gap`, `gap_x`, `gap_y`.
+Surface options (1.1.0 development): `card_design_*` and `button_design_*` only. Suffixes: `style`, `theme`, `opacity`, `blur`, `shadow`, `accent`, `border`, `start`, `end`, `angle`. Default styling stays unchanged. Obsolete individual surface overrides from earlier development builds are ignored; element display modes, state colors and alarm colors remain configurable. `gap_mode` is editor-only; YAML uses `gap`, `gap_x`, `gap_y`.
 
 ### Popups with browser_mod
 

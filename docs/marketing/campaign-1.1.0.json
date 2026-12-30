@@ -40,7 +40,7 @@
       "bullets": [
         "Milchglas, Schatten, Verlauf und Akzent",
         "Fünf optionale Themes",
-        "Globale Vorgaben oder individuelle Elemente"
+        "Global für Karte und alle Buttons"
       ]
     },
     "en": {
@@ -50,7 +50,7 @@
       "bullets": [
         "Frosted glass, shadow, gradient and accent",
         "Five optional themes",
-        "Global defaults or individual elements"
+        "Global card and button styling"
       ]
     }
   },
