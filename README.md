@@ -14,7 +14,7 @@
 <p align="center"><b>The room card for Home Assistant.</b><br>A light bar in the color of your light, plus everything that matters in a room, in one card and fully configurable in the visual editor.</p>
 
 <p align="center">
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS Custom"></a>
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Default-blue.svg" alt="HACS Default"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=QBFETK4U74HK4"><img src="https://img.shields.io/badge/Donate-PayPal-00457C.svg?logo=paypal" alt="Donate with PayPal"></a>
 </p>
@@ -203,17 +203,30 @@ Tap a summary icon to see the details. Everything switchable can be switched rig
 
 ## Installation
 
-### HACS (custom repository)
+### HACS (recommended)
+
+RoomPilot is officially included in the [HACS default repository list](https://github.com/hacs/default/pull/17560). No custom repository is required.
 
 [![Open RoomPilot in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=albummi&repository=roompilot-card&category=plugin)
 
-Click the button to open RoomPilot in HACS, confirm adding the custom repository if prompted, and download the card. Alternatively, follow the manual HACS steps below.
+1. Open HACS in Home Assistant and search for **RoomPilot**, or use the button above.
+2. Open RoomPilot and select **Download**. Choose the latest stable release and confirm.
+3. Refresh your browser or reload the Home Assistant companion app.
+4. Edit a dashboard, add a card, select **RoomPilot**, and choose an area.
 
-1. Open **HACS → Dashboard** (menu ⋮) → **Custom repositories**.
-2. Repository: `https://github.com/albummi/roompilot-card`, category **Dashboard** (older HACS: *Lovelace*).
-3. Install **RoomPilot** and reload the browser (Ctrl+Shift+R) or restart the companion app.
+### HACS (add custom repository manually)
 
-### Manual
+If RoomPilot is not yet visible in your HACS catalog, you can add it manually as a fallback:
+
+1. Open HACS and select **⋮ → Custom repositories**.
+2. Enter `https://github.com/albummi/roompilot-card` as the repository URL.
+3. Select **Dashboard** (called *Lovelace* in older versions of HACS) as the category and click **Add**.
+4. Search for **RoomPilot**, open it, and select **Download**.
+5. Refresh your browser or reload the companion app and add RoomPilot to your dashboard.
+
+If RoomPilot is already installed through HACS, do not install it a second time; continue updating your existing installation through HACS.
+
+### Manual installation (without HACS)
 
 1. Download `roompilot-card.js` from the [latest release](https://github.com/albummi/roompilot-card/releases/latest) and copy it to `config/www/`.
 2. **Settings → Dashboards → ⋮ → Resources → Add**: URL `/local/roompilot-card.js`, type **JavaScript module**.
