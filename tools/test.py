@@ -302,7 +302,7 @@ def run_browser():
         check("Individual numeric display and average choices exclude binary group",extra_avg["individual"][:3]==["20%","80%","20%"] and all("average" in x for x in extra_avg["options"][:4]) and "average" not in extra_avg["options"][4] and extra_avg["custom"],str(extra_avg))
 
 
-        section("Surface presets, inheritance, editor spacing and lightweight rendering")
+        section("Surface presets, global-only design, editor spacing and lightweight rendering")
         surfaces=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
           const base={type:'custom:roompilot-card',area:'living',temp_display:'icon_text',humidity_display:'icon_text_plain',buttons:[{icon:'mdi:gesture-tap',design_style:'gradient',design_start:'#123456',design_end:'#abcdef'}]};
@@ -313,10 +313,10 @@ def run_browser():
           const results=[];
           for(const style of ['glass','shadow','gradient','accent','accent_shadow']){
             await set({card_design_style:style,button_design_style:style,button_design_theme:'ios',button_design_accent:'#33aaff'});
-            const css=getComputedStyle(el());results.push({style,card:card().dataset.surfaceStyle,chip:el().dataset.surfaceStyle,width:el().getBoundingClientRect().width,plain:getComputedStyle(c._els.humidity.el).backgroundColor===plain,fill:c._fill.style.transform,icon:getComputedStyle(c._els.temp.ic).width,shadow:css.boxShadow,blur:css.backdropFilter});
+            const css=getComputedStyle(el());results.push({style,card:card().dataset.surfaceStyle,chip:el().dataset.surfaceStyle,width:el().getBoundingClientRect().width,plain:getComputedStyle(c._els.humidity.el).backgroundColor===plain,fill:c._fill.style.transform,icon:getComputedStyle(c._els.temp.ic).width,shadow:css.boxShadow,blur:css.backdropFilter,background:css.backgroundImage,fillColor:css.backgroundColor});
           }
           await set({button_design_style:'accent_shadow',temp_design_style:'default',temp_design_theme:'default',light_design_style:'glass',low_performance_mode:true});
-          const low=getComputedStyle(c._els.light.el).backdropFilter==='none',override=!el().dataset.surfaceStyle&&getComputedStyle(el()).backgroundColor===orig,custom=c._els.btn1.el.dataset.surfaceStyle==='gradient';
+          const low=getComputedStyle(c._els.light.el).backdropFilter==='none',override=el().dataset.surfaceStyle==='accent_shadow',custom=c._els.btn1.el.dataset.surfaceStyle==='accent_shadow';
           const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({...base,gap:8,gap_x:3,gap_y:11});document.body.appendChild(ed);
           const change=(patch)=>ed._design.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...ed._design.data,...patch}}}));
           const legacy=ed._design.data.gap_mode==='separate';change({gap_mode:'uniform'});const uniform=ed._cfg.gap_x==null&&ed._cfg.gap_y==null&&ed._cfg.gap===8;
@@ -324,10 +324,11 @@ def run_browser():
           change({gap_x:2,gap_y:9,card_design_style:'glass'});const styled=ed._cfg.card_design_style==='glass'&&ed._cfg.gap_x===2&&ed._cfg.gap_y===9;
           const names=f=>{const out=[];const walk=a=>a.forEach(x=>{if(x.name)out.push(x.name);if(x.schema)walk(x.schema)});walk(f.schema);return out;};
           const conditional=names(ed._design).includes('card_design_blur')&&!names(ed._design).includes('card_design_angle')&&!names(ed._design).includes('gap');
-          const body=ed._pOrder.body,order=body.firstChild;ed._renderOrder();const orderStable=order===body.firstChild;
-          ed.remove();return {initial,width,results,low,override,custom,legacy,uniform,split,styled,conditional,orderStable};}""")
+          const globalOnly=[...ed.querySelectorAll("ha-form")].filter(f=>f!==ed._design).every(f=>!names(f).some(k=>/(^|_)design_/.test(k))); const body=ed._pOrder.body,order=body.firstChild;ed._renderOrder();const orderStable=order===body.firstChild;
+          ed.remove();return {initial,width,results,low,override,custom,legacy,uniform,split,styled,conditional,orderStable,globalOnly};}""")
         check("All five surface presets retain dimensions, light fill, icon size and transparent modes",surfaces["initial"] and all(x["style"]==x["card"]==x["chip"] and abs(x["width"]-surfaces["width"])<1 and x["plain"] and x["fill"] and x["icon"]=="22px" for x in surfaces["results"]),str(surfaces))
-        check("Individual override, custom button gradient and low-mode blur fallback",all(surfaces[k] for k in ("low","override","custom")),str(surfaces))
+        check("Global style wins over obsolete element keys; low-mode blur fallback",all(surfaces[k] for k in ("low","override","custom","globalOnly")),str(surfaces))
+        check("All five non-default styles have distinct computed visual signatures",len({(x["shadow"],x["blur"],x["background"],x["fillColor"]) for x in surfaces["results"]})==5,str(surfaces))
         check("Legacy gap overrides, uniform reset, separate spacing and conditional editor controls",all(surfaces[k] for k in ("legacy","uniform","split","styled","conditional","orderStable")),str(surfaces))
 
 

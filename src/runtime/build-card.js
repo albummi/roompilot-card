@@ -33,12 +33,8 @@
           : id === "power"
           ? `<span class="t"></span><span class="pbtn"><ha-icon></ha-icon></span>`
           : `<ha-icon></ha-icon><span class="t"></span>`;
-        if(id!=="name"&&id!=="alarmtext"){
-          const own=styleConfig(c,id+"_design_");
-          if(own.style==="inherit")delete own.style;
-          if(own.theme==="inherit")delete own.theme;
-          if(hasDefaultDesign||Object.keys(own).length)applySurface(id==="power"?el.querySelector(".pbtn"):el,{...buttonDesign,...own},c.low_performance_mode===true);
-        }
+        if(id!=="name"&&id!=="alarmtext"&&hasDefaultDesign)
+          applySurface(id==="power"?el.querySelector(".pbtn"):el,buttonDesign,c.low_performance_mode===true);
         grid.appendChild(el);
         this._els[id] = { el, ic: el.querySelector("ha-icon"), t: el.querySelector(".t"), mq: el.querySelector(".mq") };
         if (id === "power") {

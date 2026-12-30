@@ -76,7 +76,6 @@
     d[`${p}text_mode`] = AVG_DEFAULT.includes(id) ? "average" : "value";
     d[`${p}visibility`] = DEFVIS[id] || "always";
     d[`${p}groups_expanded`] = false;
-    Object.assign(d,surfaceDefaults(p+"design_",true));
     if (["openings", "locks", "switches", "covers"].includes(id)) d[`${p}sort`] = SORT_DEFAULT[id] || "manual";
     return d;
   }
@@ -172,7 +171,6 @@
     f.push({ name: `${p}span`, selector: num0(1, 12) });
     // Dialog controls are functional settings, not button styling.
     f.push({name:p+"groups_expanded",selector:{boolean:{}}});
-    f.push(sec(t("sec.surface"),"mdi:palette",surfaceFields(p+"design_",data,true)));
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
 
@@ -266,7 +264,7 @@
       lookSec("", "btn", d),
     ];
   }
-  const buttonSig = (d) => `${d.display || ""}.${d.text_mode || ""}.${d.design_style||""}.${d.design_theme||""}`;
+  const buttonSig = (d) => `${d.display || ""}.${d.text_mode || ""}`;
 
   function alarmSchema(d) {
     const trig = d.trigger || "true";
@@ -285,12 +283,12 @@
     ];
     if(String(d.show||"").includes("text"))appearance.push({name:"text",selector:{text:{multiline:true}}});
     if(d.effect==="frame")appearance.push({name:"frame_width",selector:num0(1,10)},{name:"frame_duration",selector:{number:{min:.5,max:20,step:.5,mode:"box"}}},{name:"frame_length",selector:num0(5,90)},{name:"frame_glow",selector:{boolean:{}}});
-    appearance.push({name:"groups_expanded",selector:{boolean:{}}},sec(t("sec.surface"),"mdi:palette",surfaceFields("design_",d,true)));
+    appearance.push({name:"groups_expanded",selector:{boolean:{}}});
     f.push(actionsSec(""),sec(t("sec.look"),"mdi:palette-outline",appearance));
     return f;
   }
-  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.effect||""}|${d.design_style||""}|${d.design_theme||""}`;
-  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,frame_width:3,frame_duration:3,frame_length:22,frame_glow:false,...surfaceDefaults("design_",true) });
+  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.effect||""}`;
+  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,frame_width:3,frame_duration:3,frame_length:22,frame_glow:false });
 
   function designSchema(d={}) {
     return [

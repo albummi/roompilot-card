@@ -63,7 +63,7 @@
     const palette=STYLE_PALETTES[theme]||[];
     const color=(v,f)=>typeof v==="string"&&v.length<=120&&globalThis.CSS?.supports("color",v)?v:f;
     el.dataset.surfaceStyle=style;el.dataset.surfaceTheme=theme;
-    const values={fill:palette[0]||(card?"var(--ha-card-background,var(--card-background-color,#fff))":"color-mix(in srgb,var(--primary-text-color) 8%,transparent)"),accent:color(d.accent,palette[1]||"var(--primary-color,#6a9de8)"),start:color(d.start,"#7851b8"),end:color(d.end,"#2167a9"),angle:clamp(num(d.angle,135),0,360)+"deg",blur:(low?0:clamp(num(d.blur,12),0,30))+"px",shadow:(low?0:clamp(num(d.shadow,10),0,30))+"px",opacity:clamp(num(d.opacity,100),0,100)+"%",border:clamp(num(d.border,1),0,4)+"px"};
+    const values={fill:palette[0]||(style==="glass"?"color-mix(in srgb,var(--primary-text-color) 20%,transparent)":card?"var(--ha-card-background,var(--card-background-color,#fff))":"color-mix(in srgb,var(--primary-text-color) 8%,transparent)"),accent:color(d.accent,palette[1]||"var(--primary-color,#6a9de8)"),start:color(d.start,"#7851b8"),end:color(d.end,"#2167a9"),angle:clamp(num(d.angle,135),0,360)+"deg",blur:(low?0:clamp(num(d.blur,12),0,30))+"px",shadow:(low?0:clamp(num(d.shadow,12),0,30))+"px",opacity:clamp(num(d.opacity,100),0,100)+"%",border:clamp(num(d.border,2),0,4)+"px"};
     for(const [k,v] of Object.entries(values))el.style.setProperty("--rp-surface-"+k,v);
   }
   /* ---------- Sprachen ---------- */
@@ -297,15 +297,15 @@
     }
     [data-surface-style=glass]{--rp-tint:color-mix(in srgb,var(--rp-surface-fill) 55%,transparent)}
     ha-card[data-surface-style=glass],.cell[data-surface-style=glass]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=glass]{
-      background:color-mix(in srgb,var(--rp-surface-fill) calc(var(--rp-surface-opacity) * .55),transparent);
-      backdrop-filter:blur(var(--rp-surface-blur));-webkit-backdrop-filter:blur(var(--rp-surface-blur));box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)
+      background:linear-gradient(145deg,color-mix(in srgb,var(--primary-text-color) 18%,transparent),transparent 70%),color-mix(in srgb,var(--rp-surface-fill) var(--rp-surface-opacity),transparent);
+      backdrop-filter:blur(var(--rp-surface-blur));-webkit-backdrop-filter:blur(var(--rp-surface-blur));box-shadow:inset 0 1px 0 #ffffff66,inset 0 0 0 1px color-mix(in srgb,var(--primary-text-color) 25%,transparent)
     }
     ha-card[data-surface-style=gradient],.cell[data-surface-style=gradient]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=gradient]{
       background:linear-gradient(var(--rp-surface-angle),color-mix(in srgb,var(--rp-surface-start) var(--rp-surface-opacity),transparent),color-mix(in srgb,var(--rp-surface-end) var(--rp-surface-opacity),transparent))
     }
-    ha-card[data-surface-style=shadow],.cell[data-surface-style=shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=shadow]{box-shadow:inset 0 1px 5px #ffffff18,inset 0 -3px var(--rp-surface-shadow) #0003}
+    ha-card[data-surface-style=shadow],.cell[data-surface-style=shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=shadow]{box-shadow:inset 0 2px 3px #ffffff55,inset 0 -4px var(--rp-surface-shadow) #0007,0 2px 4px #0005}
     ha-card[data-surface-style=accent],.cell[data-surface-style=accent]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=accent]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)}
-    ha-card[data-surface-style=accent_shadow],.cell[data-surface-style=accent_shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent),inset 0 0 var(--rp-surface-shadow) color-mix(in srgb,var(--rp-surface-accent) 45%,transparent)}
+    ha-card[data-surface-style=accent_shadow],.cell[data-surface-style=accent_shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent),inset 0 0 var(--rp-surface-shadow) color-mix(in srgb,var(--rp-surface-accent) 75%,transparent),0 0 4px color-mix(in srgb,var(--rp-surface-accent) 55%,transparent)}
     :host([data-low-performance]) [data-surface-style]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
     :host([data-low-performance]) [data-surface-style=shadow]{box-shadow:none!important}
     :host([data-low-performance]) [data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)!important}
@@ -510,12 +510,8 @@
           : id === "power"
           ? `<span class="t"></span><span class="pbtn"><ha-icon></ha-icon></span>`
           : `<ha-icon></ha-icon><span class="t"></span>`;
-        if(id!=="name"&&id!=="alarmtext"){
-          const own=styleConfig(c,id+"_design_");
-          if(own.style==="inherit")delete own.style;
-          if(own.theme==="inherit")delete own.theme;
-          if(hasDefaultDesign||Object.keys(own).length)applySurface(id==="power"?el.querySelector(".pbtn"):el,{...buttonDesign,...own},c.low_performance_mode===true);
-        }
+        if(id!=="name"&&id!=="alarmtext"&&hasDefaultDesign)
+          applySurface(id==="power"?el.querySelector(".pbtn"):el,buttonDesign,c.low_performance_mode===true);
         grid.appendChild(el);
         this._els[id] = { el, ic: el.querySelector("ha-icon"), t: el.querySelector(".t"), mq: el.querySelector(".mq") };
         if (id === "power") {
@@ -2255,7 +2251,6 @@
     d[`${p}text_mode`] = AVG_DEFAULT.includes(id) ? "average" : "value";
     d[`${p}visibility`] = DEFVIS[id] || "always";
     d[`${p}groups_expanded`] = false;
-    Object.assign(d,surfaceDefaults(p+"design_",true));
     if (["openings", "locks", "switches", "covers"].includes(id)) d[`${p}sort`] = SORT_DEFAULT[id] || "manual";
     return d;
   }
@@ -2351,7 +2346,6 @@
     f.push({ name: `${p}span`, selector: num0(1, 12) });
     // Dialog controls are functional settings, not button styling.
     f.push({name:p+"groups_expanded",selector:{boolean:{}}});
-    f.push(sec(t("sec.surface"),"mdi:palette",surfaceFields(p+"design_",data,true)));
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
 
@@ -2445,7 +2439,7 @@
       lookSec("", "btn", d),
     ];
   }
-  const buttonSig = (d) => `${d.display || ""}.${d.text_mode || ""}.${d.design_style||""}.${d.design_theme||""}`;
+  const buttonSig = (d) => `${d.display || ""}.${d.text_mode || ""}`;
 
   function alarmSchema(d) {
     const trig = d.trigger || "true";
@@ -2464,12 +2458,12 @@
     ];
     if(String(d.show||"").includes("text"))appearance.push({name:"text",selector:{text:{multiline:true}}});
     if(d.effect==="frame")appearance.push({name:"frame_width",selector:num0(1,10)},{name:"frame_duration",selector:{number:{min:.5,max:20,step:.5,mode:"box"}}},{name:"frame_length",selector:num0(5,90)},{name:"frame_glow",selector:{boolean:{}}});
-    appearance.push({name:"groups_expanded",selector:{boolean:{}}},sec(t("sec.surface"),"mdi:palette",surfaceFields("design_",d,true)));
+    appearance.push({name:"groups_expanded",selector:{boolean:{}}});
     f.push(actionsSec(""),sec(t("sec.look"),"mdi:palette-outline",appearance));
     return f;
   }
-  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.effect||""}|${d.design_style||""}|${d.design_theme||""}`;
-  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,frame_width:3,frame_duration:3,frame_length:22,frame_glow:false,...surfaceDefaults("design_",true) });
+  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.effect||""}`;
+  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,frame_width:3,frame_duration:3,frame_length:22,frame_glow:false });
 
   function designSchema(d={}) {
     return [
@@ -2753,15 +2747,12 @@
     _refreshDesignPreview(){
       if(!this._preview)return;
       const c=this._cfg,cardStyle=styleConfig(c,"card_design_"),buttonStyle=styleConfig(c,"button_design_");
-      const sampleIds=["light","temp","humidity","co2","switches","covers","btn1"];
-      const normalized={...c};arr(c.buttons).slice(0,1).forEach(b=>Object.keys(b||{}).forEach(k=>normalized["btn1_"+k]=b[k]));
-      const individual=sampleIds.map(id=>styleConfig(normalized,id+"_design_"));
-      const key=JSON.stringify([cardStyle,buttonStyle,individual,c.low_performance_mode,c.radius,c.row_height,c.icon_size,c.name_size,c.gap,c.gap_x,c.gap_y,c.padding,c.bar_opacity,LANG,c.name,c.area]);
+      const key=JSON.stringify([cardStyle,buttonStyle,c.low_performance_mode,c.radius,c.row_height,c.icon_size,c.name_size,c.gap,c.gap_x,c.gap_y,c.padding,c.bar_opacity,LANG,c.name,c.area]);
       if(this._previewKey===key)return;this._previewKey=key;
       // A shared CSS sample, no Home Assistant subscriptions or callable actions.
       const root=this._preview.shadowRoot||this._preview.attachShadow({mode:"open"});
       root.innerHTML=`<style>${CSS}
-      :host{display:block}.grid{display:flex;flex-wrap:wrap;column-gap:var(--gapx);row-gap:var(--gapy);align-items:center}.cell{flex:none}.preview-head{display:flex;width:100%;align-items:center;gap:8px;font-size:var(--nsize);font-weight:600}.preview-head ha-icon{--mdc-icon-size:var(--isize)}ha-card{display:block;background:var(--ha-card-background,var(--card-background-color,#fff));border:1px solid var(--divider-color,#8883)}
+      :host{display:block}.grid{display:flex;flex-wrap:wrap;column-gap:var(--gapx);row-gap:var(--gapy);align-items:center}.cell{flex:none}.preview-head{display:flex;width:100%;align-items:center;gap:8px;font-size:var(--nsize);font-weight:600}.preview-head ha-icon{--mdc-icon-size:var(--isize)}ha-card{display:block;border:1px solid var(--divider-color,#8883)}ha-card:not([data-surface-style]){background:var(--ha-card-background,var(--card-background-color,#fff))}
       </style><ha-card><div class="bar"><div class="fill"></div><div class="grid"><div class="preview-head"><ha-icon icon="mdi:home"></ha-icon><span></span></div></div></div></ha-card>`;
       this._preview.toggleAttribute("data-low-performance",c.low_performance_mode===true);
       const card=root.querySelector("ha-card"),grid=root.querySelector(".grid");
@@ -2773,8 +2764,7 @@
       const sample=[["mdi:lightbulb","65 %"],["mdi:thermometer","21.5 °C"],["mdi:water-percent","48 %"],["mdi:molecule-co2","820 ppm"],["mdi:toggle-switch","2"],["mdi:window-shutter","70 %"],["mdi:gesture-tap",""]];
       sample.forEach(([icon,text],i)=>{
         const el=document.createElement("div");el.className="cell";const ic=document.createElement("ha-icon");ic.setAttribute("icon",icon);el.appendChild(ic);const span=document.createElement("span");span.className="t";span.textContent=text;el.appendChild(span);
-        const own={...individual[i]};if(own.style==="inherit")delete own.style;if(own.theme==="inherit")delete own.theme;
-        applySurface(el,{...buttonStyle,...own},c.low_performance_mode===true);grid.appendChild(el);
+        applySurface(el,buttonStyle,c.low_performance_mode===true);grid.appendChild(el);
       });
     }
     _refreshAll() {
