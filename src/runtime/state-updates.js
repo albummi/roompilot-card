@@ -1,8 +1,10 @@
     /* ---------- Update ---------- */
     set hass(h) {
+      const previous=this._hass;
       this._hass=h;
       setLang(h&&h.language);
       if(!this._built||!h)return;
+      if(this._dlgEl&&(previous?.themes!==h.themes||previous?.selectedTheme!==h.selectedTheme||previous?.darkMode!==h.darkMode))syncDialogNativeTheme(this._dlgEl,this,this._cfg);
       const area=h.areas?.[this._cfg.area];
       const unit=h.config?.unit_system?.temperature;
       const fullMeta=this._renderLang!==LANG||this._renderAreaName!==area?.name||this._renderAreaIcon!==area?.icon||this._renderUnit!==unit;

@@ -327,5 +327,7 @@
   "a.frame_width": "Rahmenstärke (px)",
   "a.frame_duration": "Umlaufdauer (s)",
   "a.frame_length": "Leuchtender Abschnitt (%)",
-  "a.frame_glow": "Leuchteffekt"
+  "a.frame_glow": "Leuchteffekt",
+  "f.dialog_inherit_design": "Design auf Dialoge übertragen",
+  "h.dialog_inherit_design": "Übernimmt den globalen Designstil und das gewählte Farbtheme für alle RoomPilot-eigenen Dialoge und Untermenüs."
 }

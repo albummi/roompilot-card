@@ -349,3 +349,7 @@ Screenshot regression: use actual translated panel titles (e.g. Shutters / cover
 ## Abnahmefeedback PR #9 (30.12.2026)
 
 16/18 Prüfpunkte im echten HA bestanden laut Nutzer. Ausschließlich globale Oberflächen-/Theme-Konfiguration beibehalten, getrennt für Karte und alle Buttons; keine individuellen Surface-Felder, alte Entwicklungs-Overrides ignorieren. Normale Display-, Zustands-, Alarmfarben und Alarmanimationen erhalten. Default unverändert. Deutliche visuelle Unterscheidung der fünf optionalen Styles; Glas mit sichtbarer Reflexion, Schatten stärker, Akzentrahmen deutlich, Akzentschatten mit Leuchteffekt. Tests prüfen tatsächliche berechnete CSS-Eigenschaften und globalen Vorrang. Nach Korrektur erneute interaktive Checkliste nur für offene Punkte; keine Freigabe ohne Nutzerprüfung. README/Manual/Marketing bei Änderung nachziehen.
+
+## 1.1.0: Dialogoberflächen
+
+`dialog_inherit_design` ist global, standardmäßig true; fehlender Wert und Editor-Reset aktivieren die Übernahme. Verwende `card_design_*` (nicht `button_design_*`) für RoomPilot-eigene `.rsc-p` und `.rsc-inline-menu`. Native HA-Variablen beim Öffnen an das portalisierte Overlay übertragen; keine globalen Theme-Änderungen. Gemeinsame Oberflächen-Definitionen mit `applySurface`, Low-Performance-Fallback, inerte Dialogvorschau, vier Sprachen. Keine Änderungen an Service-, Bestätigungs- oder Gruppierungslogik. Screenshots aus dem Mock erzeugen und echte HA-/iPhone-Freigabe separat dokumentieren.

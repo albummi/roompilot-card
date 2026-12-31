@@ -116,7 +116,8 @@ Standard reduces light-update processing by 86.7%; Low Performance Mode reduces 
 The published release remains 1.0.1 until the new version is approved. The [development PR](https://github.com/albummi/roompilot-card/pull/9) introduces:
 
 - Six surface styles (Default, Frosted Glass, Shadow, Gradient, Accent, Accent Shadow) and five optional themes, configured centrally for the card and all buttons.
-- Live, non-interactive design preview, grouped element settings, conditional style controls and unified or separate spacing.
+- RoomPilot dialogs and inline submenus inherit the global Card surface style and theme by default; disable via **Appearance → Apply design to dialogs** (`dialog_inherit_design: false`). Native Home Assistant and Browser Mod dialogs are unaffected. Low Performance Mode removes blur and reduces decorative shadows.
+- Live, non-interactive card and dialog design preview, grouped element settings, conditional style controls and unified or separate spacing.
 - Running alarm border with adjustable color, width, lap duration, segment length and glow; static fallback in Low Performance Mode and reduced-motion mode.
 - Targeted rendering and editor optimizations, preserving all controls and existing YAML. No device-specific performance claim.
 
@@ -305,6 +306,7 @@ All options can be set in the visual editor. In YAML, element options use the pa
 | `icon`, `icon_hide` | area icon | Room icon, or hide it. |
 | `header_align` | `right` | Alignment of the icons in row 1: `left`, `center`, `right`. |
 | `dialog_timeout` | 0 | Close dialogs automatically after this many seconds (0 = never). |
+| `dialog_inherit_design` | `true` | Apply global card surface style/theme to RoomPilot dialogs and inline submenus; `false` restores the previous appearance. [Documentation](docs/manual.md#dialog-design). |
 | `bar_tap_action`, `bar_double_tap_action`, `bar_hold_action` | Configurable light dialog | What a click on the card does. |
 | `icon_tap_action`, `icon_double_tap_action`, `icon_hold_action` | Configurable light dialog | What a click on the room icon does. |
 

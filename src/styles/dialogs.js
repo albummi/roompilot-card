@@ -62,5 +62,7 @@
     .rsc-wrong{animation:rsc-shake .35s ease}
     @keyframes rsc-shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
     @media(prefers-reduced-motion:reduce){.rsc-slide-label::after,.rsc-wrong{animation:none}}
+  
+    ${DIALOG_SURFACE_CSS}
   `;
 

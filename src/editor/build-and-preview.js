@@ -47,11 +47,12 @@
     _refreshDesignPreview(){
       if(!this._preview)return;
       const c=this._cfg,cardStyle=styleConfig(c,"card_design_"),buttonStyle=styleConfig(c,"button_design_");
-      const key=JSON.stringify([cardStyle,buttonStyle,c.low_performance_mode,c.radius,c.row_height,c.icon_size,c.name_size,c.gap,c.gap_x,c.gap_y,c.padding,c.bar_opacity,LANG,c.name,c.area]);
+      const key=JSON.stringify([cardStyle,buttonStyle,inheritDialogDesign(c),c.low_performance_mode,c.radius,c.row_height,c.icon_size,c.name_size,c.gap,c.gap_x,c.gap_y,c.padding,c.bar_opacity,LANG,c.name,c.area]);
       if(this._previewKey===key)return;this._previewKey=key;
       // A shared CSS sample, no Home Assistant subscriptions or callable actions.
       const root=this._preview.shadowRoot||this._preview.attachShadow({mode:"open"});
       root.innerHTML=`<style>${CSS}
+${DLG_CSS}
       :host{display:block}.grid{display:flex;flex-wrap:wrap;column-gap:var(--gapx);row-gap:var(--gapy);align-items:center}.cell{flex:none}.preview-head{display:flex;width:100%;align-items:center;gap:8px;font-size:var(--nsize);font-weight:600}.preview-head ha-icon{--mdc-icon-size:var(--isize)}ha-card{display:block;border:1px solid var(--divider-color,#8883)}ha-card:not([data-surface-style]){background:var(--ha-card-background,var(--card-background-color,#fff))}
       </style><ha-card><div class="bar"><div class="fill"></div><div class="grid"><div class="preview-head"><ha-icon icon="mdi:home"></ha-icon><span></span></div></div></div></ha-card>`;
       this._preview.toggleAttribute("data-low-performance",c.low_performance_mode===true);
@@ -66,4 +67,9 @@
         const el=document.createElement("div");el.className="cell";const ic=document.createElement("ha-icon");ic.setAttribute("icon",icon);el.appendChild(ic);const span=document.createElement("span");span.className="t";span.textContent=text;el.appendChild(span);
         applySurface(el,buttonStyle,c.low_performance_mode===true);grid.appendChild(el);
       });
+      const stage=document.createElement("div");
+      stage.style.cssText="position:relative;margin-top:12px;padding:12px;display:grid;place-items:center;min-width:0;box-sizing:border-box;overflow:hidden;border-radius:12px;background:repeating-linear-gradient(45deg,transparent 0 18px,#8883 18px 22px,transparent 22px 40px),linear-gradient(120deg,var(--card-background-color,#fff) 5%,color-mix(in srgb,var(--primary-color,#03a9f4) 45%,var(--card-background-color,#fff)) 55%,var(--card-background-color,#fff))";
+      stage.innerHTML=`<div class="rsc-p" style="position:relative;max-height:none"><div class="rsc-h"><span>${esc(t("dlg.light"))}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div><div class="rsc-r"><ha-icon icon="mdi:lightbulb"></ha-icon><span class="rsc-n">${esc(t("rt.all_lights"))}</span><span class="rsc-s">65 %</span><button class="rsc-b on">${esc(t("rt.on"))}</button><button class="rsc-group-arrow" aria-expanded="true">⌄</button></div><div class="rsc-dim"><input type="range" min="0" max="100" value="65" tabindex="-1"><span>65 %</span></div><div class="rsc-group-children"><div class="rsc-r"><ha-icon icon="mdi:lightbulb-outline"></ha-icon><span class="rsc-n">${esc(t("el.light"))}</span><span class="rsc-s">${esc(t("rt.off"))}</span><button class="rsc-b">${esc(t("rt.off"))}</button></div></div></div>`;
+      root.append(stage);
+      applyDialogSurface(stage.querySelector(".rsc-p"),c);
     }

@@ -327,5 +327,7 @@
   "a.frame_width": "Ancho del borde (px)",
   "a.frame_duration": "Duración de vuelta (s)",
   "a.frame_length": "Segmento iluminado (%)",
-  "a.frame_glow": "Efecto luminoso"
+  "a.frame_glow": "Efecto luminoso",
+  "f.dialog_inherit_design": "Aplicar diseño a los diálogos",
+  "h.dialog_inherit_design": "Aplica el estilo global de la tarjeta y el tema de color seleccionado a todos los diálogos y submenús de RoomPilot."
 }

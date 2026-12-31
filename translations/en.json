@@ -327,5 +327,7 @@
   "a.frame_width": "Border width (px)",
   "a.frame_duration": "Lap duration (s)",
   "a.frame_length": "Lit segment (%)",
-  "a.frame_glow": "Glow effect"
+  "a.frame_glow": "Glow effect",
+  "f.dialog_inherit_design": "Apply design to dialogs",
+  "h.dialog_inherit_design": "Apply the global card surface style and selected color theme to all RoomPilot dialogs and submenus."
 }

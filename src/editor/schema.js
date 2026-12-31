@@ -96,7 +96,7 @@
     return d;
   }
   const surfaceDefaults=(p,inherit=false)=>({[p+"style"]:inherit?"inherit":"default",[p+"theme"]:inherit?"inherit":"default"});
-  const designDefaults = () => ({ grid_align:"start", low_performance_mode:false, row_height:32,gap:6,gap_mode:"uniform",...surfaceDefaults("card_design_"),...surfaceDefaults("button_design_") });
+  const designDefaults = () => ({ grid_align:"start", dialog_inherit_design:true, low_performance_mode:false, row_height:32,gap:6,gap_mode:"uniform",...surfaceDefaults("card_design_"),...surfaceDefaults("button_design_") });
   const designOverlay=c=>({gap_mode:c.gap_x!=null||c.gap_y!=null?"separate":"uniform",gap_x:c.gap_x??c.gap??6,gap_y:c.gap_y??c.gap??6});
   function saveDesign(c){
     const n={...c};
@@ -295,6 +295,7 @@
       sec(t("sec.design"), "mdi:palette", [
         sec(t("sec.card_surface"),"mdi:card-outline",surfaceFields("card_design_",d)),
         sec(t("sec.button_surface"),"mdi:gesture-tap-button",surfaceFields("button_design_",d)),
+        {name:"dialog_inherit_design",selector:{boolean:{}}},
         {
           name: "",
           type: "grid",

@@ -19,6 +19,7 @@
       arrow?.setAttribute("aria-expanded","true");
       const panel = document.createElement("div");
       panel.className = "rsc-inline-menu";
+      applyDialogSurface(panel,this._cfg);
       panel.id = "rsc-inline-"+id;
       panel.setAttribute("role","group");
       this._subPanel = panel;

@@ -31,7 +31,7 @@
 
     // Listen aus dem Editor (buttons, alarms) werden zu flachen Schlüsseln (btn1_icon, alarm1_entity, ...)
     _normalize(config) {
-      const c = { ...config };
+      const c = { ...config, dialog_inherit_design:inheritDialogDesign(config) };
       arr(c.buttons).slice(0, 5).forEach((b, i) => Object.keys(b || {}).forEach((k) => (c[`btn${i + 1}_${k}`] = b[k])));
       arr(c.alarms).slice(0, 5).forEach((b, i) => Object.keys(b || {}).forEach((k) => (c[`alarm${i + 1}_${k}`] = b[k])));
       return c;

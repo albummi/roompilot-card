@@ -30,13 +30,13 @@
     "slug": "surfaces",
     "shots": [
       "feature-surface-glass.png",
-      "feature-surface-gradient.png",
-      "feature-surface-accent-shadow.png"
+      "feature-dialog-surface-gradient-interaction.png",
+      "feature-dialog-surface-accent-shadow-interaction.png"
     ],
     "de": {
       "k": "ROOMPILOT · 1.1.0",
       "title": "Deine Karte, dein Stil.",
-      "lead": "Neue Oberflächen für Karte und Buttons.",
+      "lead": "Neue Oberflächen für Karte, Buttons und Dialoge.",
       "bullets": [
         "Milchglas, Schatten, Verlauf und Akzent",
         "Fünf optionale Themes",
@@ -46,7 +46,7 @@
     "en": {
       "k": "ROOMPILOT · 1.1.0",
       "title": "Your card, your style.",
-      "lead": "New surfaces for cards and buttons.",
+      "lead": "New surfaces for cards, buttons and dialogs.",
       "bullets": [
         "Frosted glass, shadow, gradient and accent",
         "Five optional themes",

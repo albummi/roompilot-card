@@ -1,5 +1,7 @@
 # RoomPilot 1.1.0 – Facebook-Entwurf
 
+RoomPilot-eigene Dialoge und Untermenüs übernehmen auf Wunsch das globale Kartendesign.
+
 RoomPilot bekommt ein neues Design. Neben der bisherigen Optik gibt es jetzt Milchglas, Schatten, Farbverläufe, Akzentrahmen und Akzentschatten – global für die Karte und alle Buttons. Die Live-Designvorschau zeigt Änderungen sofort, ohne echte Geräte zu schalten.
 
 Der Editor ist übersichtlicher aufgebaut. Raumklima und Geräteüberwachung sind gruppiert, die Einstellungen bleiben einzeln zugänglich. Neu ist auch ein umlaufender Alarmrahmen mit einstellbarer Farbe, Stärke, Geschwindigkeit und Leuchteffekt.

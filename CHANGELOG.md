@@ -2,7 +2,9 @@
 
 ## Unreleased (1.1.0 development)
 
-- Optional FlexButton-inspired surface presets and themes, with global and per-element overrides.
+- Extend global card surfaces and themes to RoomPilot-owned dialogs and inline submenus, with default-on inheritance, opt-out, low-performance fallback and an inert dialog preview.
+
+- Optional FlexButton-inspired surface presets and themes, with global card and button settings.
 - Cache editor schema generation and avoid unnecessary runtime allocations and resize scheduling.
 
 

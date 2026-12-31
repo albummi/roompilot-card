@@ -217,6 +217,7 @@
         });
         document.body.appendChild(ov);
         this._dlgEl = ov;
+        syncDialogNativeTheme(ov,this,this._cfg);
       }
       const html = `<div class="rsc-p" tabindex="-1"><div class="rsc-h"><span>${esc(title)}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div>${body}</div>`;
       if (this._dlgHtml === html) return; // nichts geändert: kein Neuaufbau
@@ -231,6 +232,7 @@
       this._dlgEl.insertAdjacentHTML("beforeend", html);
       this._dlgHtml = html;
       const np = this._dlgEl.querySelector(".rsc-p");
+      applyDialogSurface(np,this._cfg);
       if (np && keep) np.scrollTop = keep;
       if (d.mode === "slide") this._bindSlide(np);
       if (d.mode === "code") np?.focus({preventScroll:true});

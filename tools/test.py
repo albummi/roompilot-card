@@ -332,6 +332,47 @@ def run_browser():
         check("Legacy gap overrides, uniform reset, separate spacing and conditional editor controls",all(surfaces[k] for k in ("legacy","uniform","split","styled","conditional","orderStable")),str(surfaces))
 
 
+
+        section("Inherited RoomPilot dialog surfaces")
+        dialog_styles=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass;
+          const base={type:'custom:roompilot-card',area:'living',light_submenu:[{label:'Test',entity:'light.living_room'}]};
+          const set=(cfg)=>{c.setConfig({...base,...cfg});c.hass=h;};
+          const panel=()=>c._dlgEl.querySelector('.rsc-p');
+          const styles=['default','glass','shadow','gradient','accent','accent_shadow'],themes=['default','ios','minimal','neon','dark','warm'];
+          const combos=[],signatures=[];for(const style of styles)for(const theme of themes){
+            set({card_design_style:style,card_design_theme:theme});c._openDlg('light');
+            const p=panel(),plain=style==='default'&&theme==='default';
+            combos.push(c._cfg.dialog_inherit_design===true&&(plain?!p.hasAttribute('data-rp-dialog'):p.dataset.surfaceStyle===style&&p.dataset.surfaceTheme===theme));
+            if(theme==='default'){const css=getComputedStyle(p);signatures.push([css.backgroundImage,css.boxShadow,css.backdropFilter].join('|'));}
+            c._closeDlg();
+          }
+          const distinct=new Set(signatures).size===6;
+          set({card_design_style:'glass'});c._openDlg('light');const first=panel(),blur=getComputedStyle(first).backdropFilter;
+          const glass=blur!=='none'&&blur!=='blur(0px)'&&c._dlgEl.hasAttribute('data-rp-dialog-glass');
+          c.hass={...h};const stable=panel()===first;
+          c.style.setProperty('--primary-text-color','#123456');c.hass={...h,themes:{...h.themes,darkMode:true}};
+          const nativeTheme=panel()===first&&c._dlgEl.style.getPropertyValue('--primary-text-color').trim()==='#123456';
+          c.style.removeProperty('--primary-text-color');c._closeDlg();
+          set({card_design_style:'glass',low_performance_mode:true});c._openDlg('light');const low=getComputedStyle(panel()).backdropFilter==='none'&&panel().hasAttribute('data-rp-dialog-low');c._closeDlg();
+          set({card_design_style:'gradient',card_design_start:'#ffffff',card_design_end:'#e6e6e6'});c._openDlg('light');const contrast=getComputedStyle(panel()).color==='rgb(23, 32, 45)';c._closeDlg();
+          set({card_design_style:'accent',dialog_inherit_design:false});c._openDlg('light');const disabled=!panel().hasAttribute('data-rp-dialog');c._closeDlg();
+          set({card_design_style:'accent',power_confirm_code:'1234'});const confirms=[],devices=[];
+          for(const kind of ['light','openings','locks','switches','covers','batteries','offline','media','presence','vacuum','temp','humidity','co2','power']){c._openDlg(kind);devices.push(panel().dataset.surfaceStyle==='accent');c._closeDlg();}
+          for(const mode of ['dialog','slide','code']){c._openConfirm('Test',()=>{},mode);confirms.push(panel().dataset.surfaceStyle==='accent');c._closeDlg();}
+          c._openSubmenu('light');const submenu=c._subPanel?.dataset.surfaceStyle==='accent';c._closeSubmenu();
+          const c2=document.createElement('roompilot-card');document.body.append(c2);c2.setConfig({...base,card_design_style:'gradient'});c2.hass=h;
+          c._openDlg('light');c2._openDlg('light');const isolation=panel().dataset.surfaceStyle==='accent'&&c2._dlgEl.querySelector('.rsc-p').dataset.surfaceStyle==='gradient';
+          const unrelated=document.createElement('div');unrelated.className='ha-dialog';unrelated.style.backgroundColor='rgb(1, 2, 3)';document.body.append(unrelated);
+          const unstyled=getComputedStyle(unrelated).backgroundColor==='rgb(1, 2, 3)'&&!unrelated.hasAttribute('data-rp-dialog');unrelated.remove();
+          c._closeDlg();c2._closeDlg();c2.remove();const cleanup=!document.querySelector('.rsc-ov');
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({...base,card_design_style:'accent'});document.body.append(ed);
+          const preview=ed._preview,shadow=preview.shadowRoot,change=v=>ed._design.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...ed._design.data,dialog_inherit_design:v}}}));
+          const editorDefault=ed._design.data.dialog_inherit_design===true&&shadow.querySelector('.rsc-p').dataset.surfaceStyle==='accent';
+          change(false);const editorOff=ed._cfg.dialog_inherit_design===false&&!shadow.querySelector('.rsc-p').hasAttribute('data-rp-dialog');
+          change(true);const editorReset=!('dialog_inherit_design' in ed._cfg)&&shadow.querySelector('.rsc-p').dataset.surfaceStyle==='accent'&&preview.inert&&preview===ed._preview;
+          ed.remove();return {combos:combos.every(Boolean),distinct,glass,stable,nativeTheme,low,contrast,disabled,devices:devices.every(Boolean),confirms:confirms.every(Boolean),submenu,isolation,unstyled,cleanup,editorDefault,editorOff,editorReset};}""")
+        check("All 36 combinations, default/opt-out, confirm modes, submenu, isolation, low mode, lifecycle and live preview",all(dialog_styles.values()),str(dialog_styles))
+
         section("Running alarm frame, grouped editor and inert live preview")
         frame_result=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const base={type:'custom:roompilot-card',area:'living',alarms:[{entity:'sensor.temp',trigger:'above',value:0,effect:'frame',show:'card',color:'#ff3333',frame_width:4,frame_duration:2,frame_length:30,frame_glow:true}]};

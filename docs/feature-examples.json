@@ -1933,6 +1933,114 @@
     "extra": []
   },
   {
+    "id": "dialog-surface-default",
+    "title": "Dialog style — Default",
+    "desc": "Native Home Assistant surface. Appearance → Apply design to dialogs (default on). Uses the global Card surface; native Home Assistant dialogs are unaffected.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "default",
+      "card_design_theme": "default",
+      "dialog_inherit_design": true
+    },
+    "focus": "light",
+    "shots": [
+      "editor-preview.png"
+    ],
+    "extra": [],
+    "dialog": true
+  },
+  {
+    "id": "dialog-surface-glass",
+    "title": "Dialog style — Frosted glass",
+    "desc": "Translucent surface with backdrop blur and reflection; reduced blur in Low Performance Mode. Appearance → Apply design to dialogs (default on). Uses the global Card surface; native Home Assistant dialogs are unaffected.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "glass",
+      "card_design_theme": "default",
+      "dialog_inherit_design": true
+    },
+    "focus": "light",
+    "shots": [
+      "editor-preview.png"
+    ],
+    "extra": [],
+    "dialog": true
+  },
+  {
+    "id": "dialog-surface-shadow",
+    "title": "Dialog style — Shadow",
+    "desc": "A floating surface with a visible outer shadow. Appearance → Apply design to dialogs (default on). Uses the global Card surface; native Home Assistant dialogs are unaffected.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "shadow",
+      "card_design_theme": "default",
+      "dialog_inherit_design": true
+    },
+    "focus": "light",
+    "shots": [
+      "editor-preview.png"
+    ],
+    "extra": [],
+    "dialog": true
+  },
+  {
+    "id": "dialog-surface-gradient",
+    "title": "Dialog style — Gradient",
+    "desc": "The global card gradient extends across the dialog. Appearance → Apply design to dialogs (default on). Uses the global Card surface; native Home Assistant dialogs are unaffected.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "gradient",
+      "card_design_theme": "default",
+      "dialog_inherit_design": true
+    },
+    "focus": "light",
+    "shots": [
+      "editor-preview.png"
+    ],
+    "extra": [],
+    "dialog": true
+  },
+  {
+    "id": "dialog-surface-accent",
+    "title": "Dialog style — Accent",
+    "desc": "The global accent color outlines the dialog. Appearance → Apply design to dialogs (default on). Uses the global Card surface; native Home Assistant dialogs are unaffected.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "accent",
+      "card_design_theme": "default",
+      "dialog_inherit_design": true
+    },
+    "focus": "light",
+    "shots": [
+      "editor-preview.png"
+    ],
+    "extra": [],
+    "dialog": true
+  },
+  {
+    "id": "dialog-surface-accent-shadow",
+    "title": "Dialog style — Accent shadow",
+    "desc": "An accent outline with a soft external glow. Appearance → Apply design to dialogs (default on). Uses the global Card surface; native Home Assistant dialogs are unaffected.",
+    "cfg": {
+      "type": "custom:roompilot-card",
+      "area": "living",
+      "card_design_style": "accent_shadow",
+      "card_design_theme": "default",
+      "dialog_inherit_design": true
+    },
+    "focus": "light",
+    "shots": [
+      "editor-preview.png"
+    ],
+    "extra": [],
+    "dialog": true
+  },
+  {
     "id": "running-alarm-border",
     "title": "Running alarm border",
     "desc": "Alarm Appearance → Running border, with configurable color, width, lap duration, segment length and optional glow. Reduced motion and low performance mode use a static outline. This effect is independent of the selected icon/text display.",

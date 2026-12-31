@@ -327,5 +327,7 @@
   "a.frame_width": "Spessore bordo (px)",
   "a.frame_duration": "Durata del giro (s)",
   "a.frame_length": "Segmento luminoso (%)",
-  "a.frame_glow": "Effetto luminoso"
+  "a.frame_glow": "Effetto luminoso",
+  "f.dialog_inherit_design": "Applica il design alle finestre di dialogo",
+  "h.dialog_inherit_design": "Applica lo stile globale della scheda e il tema cromatico selezionato a tutte le finestre di dialogo e ai sottomenu di RoomPilot."
 }

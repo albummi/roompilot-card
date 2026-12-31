@@ -108,5 +108,7 @@
     :host([data-low-performance]) .rsc-sub-arrow span{transition:none}
     :host([data-low-performance]) .rsc-inline-menu{box-shadow:none}
     :host([data-low-performance]) .mq{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;transform:none}
+  
+    ${DIALOG_SURFACE_CSS}
   `;
 
