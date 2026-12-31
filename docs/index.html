@@ -158,6 +158,13 @@
 </li>
 <li><a href="#running-alarm-border-and-editor-navigation">Running alarm border and editor navigation</a><ul>
 <li><a href="#running-alarm-border">Running alarm border</a></li>
+<li><a href="#dialog-design">RoomPilot dialog design</a></li>
+<li><a href="#dialog-surface-default">Dialog style — Default</a></li>
+<li><a href="#dialog-surface-glass">Dialog style — Frosted glass</a></li>
+<li><a href="#dialog-surface-shadow">Dialog style — Shadow</a></li>
+<li><a href="#dialog-surface-gradient">Dialog style — Gradient</a></li>
+<li><a href="#dialog-surface-accent">Dialog style — Accent</a></li>
+<li><a href="#dialog-surface-accent-shadow">Dialog style — Accent shadow</a></li>
 <li><a href="#live-design-preview">Live design preview</a></li>
 </ul>
 </li>
@@ -1640,6 +1647,10 @@ batteries_limit: 20
 <td>Surface presets, themes and parameters. <a href="#surface-styles-development">Documentation</a></td>
 </tr>
 <tr>
+<td><code>dialog_inherit_design</code></td>
+<td>Default <code>true</code>; inherit the Card surface style/theme for RoomPilot dialogs and inline submenus. <a href="#dialog-design">Documentation</a>.</td>
+</tr>
+<tr>
 <td><code>frame_width</code>, <code>frame_duration</code>, <code>frame_length</code>, <code>frame_glow</code></td>
 <td>Running alarm border settings inside alarms. <a href="#running-alarm-border">Documentation</a></td>
 </tr>
@@ -1665,7 +1676,7 @@ batteries_limit: 20
 <h2 id="credits">Credits</h2>
 <p>Inspired by <a href="https://github.com/smarthomebutbetter/navroom-card">navroom-card</a> (smarthomebutbetter), <a href="https://github.com/xBourner/status-card">status-card</a> (xBourner) and <a href="https://github.com/custom-cards/button-card">button-card</a> (RomRider). MIT license.</p>
 <h2 id="surface-styles-development">Surface styles (development)</h2>
-<p>Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Each supported element's Appearance → Surface style can inherit or override the button defaults. Custom buttons use unprefixed design keys within their list item. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as <code>#7851b8</code>. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using <code>card_design_style</code>, <code>button_design_style</code>, <code>button_design_style</code> and corresponding suffixes. Default style and theme leave the original appearance unchanged. Appearance also offers a unified gap or independent horizontal and vertical gaps (gap_mode is editor-only; YAML uses gap, gap_x and gap_y). Switching to uniform removes the axis overrides; switching to separate starts with the existing uniform spacing.</p>
+<p>Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Surface styles and themes are global; there are no per-element overrides. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as <code>#7851b8</code>. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using <code>card_design_style</code>, <code>button_design_style</code>, <code>button_design_style</code> and corresponding suffixes. Default style and theme leave the original appearance unchanged. Appearance also offers a unified gap or independent horizontal and vertical gaps (gap_mode is editor-only; YAML uses gap, gap_x and gap_y). Switching to uniform removes the axis overrides; switching to separate starts with the existing uniform spacing.</p>
 <pre><code class="language-yaml">type: custom:roompilot-card
 area: living
 card_design_style: gradient
@@ -1749,6 +1760,68 @@ alarms: [{&quot;entity&quot;:&quot;sensor.temp&quot;,&quot;trigger&quot;:&quot;a
 </code></pre>
 <p><img alt="Running alarm border" src="screenshots/feature-running-alarm-border.png" /></p>
 <p><img alt="Running alarm border" src="screenshots/editor-frame.png" /></p>
+<h3 id="dialog-design">RoomPilot dialog design</h3>
+<p>Appearance → Apply design to dialogs is on by default, including configurations that omit the option. All RoomPilot-owned device, group, confirmation, slide-to-confirm, PIN and inline submenu surfaces use the global <strong>Card surface</strong> style and theme, not the separate button surface settings. Default/iOS/Minimal/Neon/Dark/Warm are supported. Set <code>dialog_inherit_design: false</code> to restore the previous dialog appearance; returning to the default removes the key from YAML. The editor preview is inert and never calls services. Native More-info, Browser Mod and other custom cards are not styled. Low Performance Mode removes backdrop blur and reduces decorative shadows; controls retain their existing behavior. Browser support and custom colors affect glass and contrast; verify on the actual device.</p>
+<pre><code class="language-yaml">type: custom:roompilot-card
+area: living
+card_design_style: glass
+card_design_theme: ios
+dialog_inherit_design: false
+</code></pre>
+<h3 id="dialog-surface-default">Dialog style — Default</h3>
+<p>Native Home Assistant surface.</p>
+<pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
+area: &quot;living&quot;
+card_design_style: &quot;default&quot;
+card_design_theme: &quot;default&quot;
+dialog_inherit_design: true
+</code></pre>
+<p><img alt="RoomPilot dialog — Default" src="screenshots/feature-dialog-surface-default-interaction.png" /></p>
+<h3 id="dialog-surface-glass">Dialog style — Frosted glass</h3>
+<p>Translucent surface with backdrop blur and reflection; reduced blur in Low Performance Mode.</p>
+<pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
+area: &quot;living&quot;
+card_design_style: &quot;glass&quot;
+card_design_theme: &quot;default&quot;
+dialog_inherit_design: true
+</code></pre>
+<p><img alt="RoomPilot dialog — Frosted glass" src="screenshots/feature-dialog-surface-glass-interaction.png" /></p>
+<h3 id="dialog-surface-shadow">Dialog style — Shadow</h3>
+<p>A floating surface with a visible outer shadow.</p>
+<pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
+area: &quot;living&quot;
+card_design_style: &quot;shadow&quot;
+card_design_theme: &quot;default&quot;
+dialog_inherit_design: true
+</code></pre>
+<p><img alt="RoomPilot dialog — Shadow" src="screenshots/feature-dialog-surface-shadow-interaction.png" /></p>
+<h3 id="dialog-surface-gradient">Dialog style — Gradient</h3>
+<p>The global card gradient extends across the dialog.</p>
+<pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
+area: &quot;living&quot;
+card_design_style: &quot;gradient&quot;
+card_design_theme: &quot;default&quot;
+dialog_inherit_design: true
+</code></pre>
+<p><img alt="RoomPilot dialog — Gradient" src="screenshots/feature-dialog-surface-gradient-interaction.png" /></p>
+<h3 id="dialog-surface-accent">Dialog style — Accent</h3>
+<p>The global accent color outlines the dialog.</p>
+<pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
+area: &quot;living&quot;
+card_design_style: &quot;accent&quot;
+card_design_theme: &quot;default&quot;
+dialog_inherit_design: true
+</code></pre>
+<p><img alt="RoomPilot dialog — Accent" src="screenshots/feature-dialog-surface-accent-interaction.png" /></p>
+<h3 id="dialog-surface-accent-shadow">Dialog style — Accent shadow</h3>
+<p>An accent outline with a soft external glow.</p>
+<pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
+area: &quot;living&quot;
+card_design_style: &quot;accent_shadow&quot;
+card_design_theme: &quot;default&quot;
+dialog_inherit_design: true
+</code></pre>
+<p><img alt="RoomPilot dialog — Accent shadow" src="screenshots/feature-dialog-surface-accent-shadow-interaction.png" /></p>
 <h3 id="live-design-preview">Live design preview</h3>
 <p>An inert sample card demonstrates appearance changes immediately without calling services. Grouped editor navigation: Elements → Room climate or Device monitoring, Light → Dialog controls, Alarms → Appearance.</p>
 <pre><code class="language-yaml">type: &quot;custom:roompilot-card&quot;
