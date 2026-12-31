@@ -26,7 +26,7 @@ SHOTS = {
     "card-submenus.png": ("card-submenus","dark","stage"),
     "editor-submenus.png": ("editor-submenus","dark","stage"),
     "editor-vacuum.png": ("editor-vacuum","dark","panel:Vacuum"),
-    "editor-average-groups.png": ("editor-average-groups","dark","panel:Covers"),
+    "editor-average-groups.png": ("editor-average-groups","dark","panel:Shutters / covers"),
     "card-average-groups.png": ("card-average-groups","dark","stage"),
     "card-compact-submenu.png": ("compact-submenu","dark","stage"),
     "editor-auto-value.png": ("editor-auto-value","dark","panel:Temperature"),
@@ -68,8 +68,11 @@ SHOTS = {
     "editor-entities.png": ("editor-entities", "dark", "panel:Windows / doors"),
     "editor-buttons.png": ("editor-buttons", "dark", "panel:Custom buttons"),
     "editor-alarms.png": ("editor-alarms", "dark", "panel:Alarms"),
-    "editor-low-performance.png": ("editor-low-performance", "dark", "panel:Appearance:last"),
+    "editor-low-performance.png": ("editor-low-performance", "dark", "panel:Appearance"),
     "card-low-performance.png": ("card-low-performance", "dark", "stage"),
+    "editor-frame.png": ("editor-frame", "dark", "panel:Alarms"),
+    "editor-preview.png": ("editor-preview", "dark", "panel:Live design preview"),
+    "editor-surface-styles.png": ("editor-surface-styles", "dark", "panel:Appearance:last"),
     "editor-design.png": ("editor-design", "dark", "panel:Appearance:last"),
     "editor-order.png": ("editor-order", "dark", "panel:Order and rows"),
 }
@@ -87,8 +90,21 @@ def shoot(page, scene, theme, target, path):
     elif target.startswith("panel:"):
         parts = target.split(":")
         title = parts[1]
-        loc = page.locator(f"details:has(> summary:has-text('{title}'))")
-        loc = loc.last if len(parts) > 2 and parts[2] == "last" else loc.first
+        # Select by the direct summary's actual text (the mock includes icons
+        # and a header div). Open ancestor details before taking the shot.
+        candidates = page.locator("details")
+        indices = candidates.evaluate_all(
+            "(els,title)=>els.flatMap((e,i)=>e.querySelector(':scope > summary')?.textContent.trim()===title?[i]:[])",
+            title,
+        )
+        if not indices:
+            raise RuntimeError(f"No editor panel {title!r} in {scene}")
+        visible = [i for i in indices if candidates.nth(i).is_visible()]
+        choices = visible or indices
+        index = choices[-1] if len(parts) > 2 and parts[2] == "last" else choices[0]
+        loc = candidates.nth(index)
+        loc.evaluate("(el)=>{for(let p=el;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;}")
+        loc.wait_for(state="visible", timeout=5000)
     elif target == "market":
         loc = page.locator("#market")
     else:
@@ -112,6 +128,7 @@ def main():
         page = browser.new_page(viewport={"width": 640, "height": 1100}, device_scale_factor=2)
         page.on("pageerror", lambda e: None if "marketing-ready" in str(e) else print("Seitenfehler:", e))
         for name, (scene, theme, target) in SHOTS.items():
+            print("render", name, flush=True)
             shoot(page, scene, theme, target, OUT / name)
             print("ok", name)
         # Current Open Graph link preview only; portrait campaign is generated separately.

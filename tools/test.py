@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from source import read_source
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +34,7 @@ def test_files():
     built = (ROOT / "roompilot-card.js").read_text(encoding="utf-8")
     tmp = ROOT / "tools" / ".build-check.js"
     # Build in eine Kopie schreiben und vergleichen
-    src = (ROOT / "src" / "roompilot-card.src.js").read_text(encoding="utf-8")
+    src = read_source(ROOT)
     L = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "translations").glob("*.json"))}
     expected = src.replace("/*__I18N__*/ {}", json.dumps(L, ensure_ascii=False, separators=(",", ":")))
     check("roompilot-card.js ist der aktuelle Build aus src/ + translations/", built == expected)
@@ -300,6 +301,96 @@ def run_browser():
         check("Light mean, cover position, numeric batteries, vacuum battery and compatible button values",extra_avg["avg"]==["40%","50%","50%","50%","20 W"] and extra_avg["updated"]=="30 W",str(extra_avg))
         check("Individual numeric display and average choices exclude binary group",extra_avg["individual"][:3]==["20%","80%","20%"] and all("average" in x for x in extra_avg["options"][:4]) and "average" not in extra_avg["options"][4] and extra_avg["custom"],str(extra_avg))
 
+
+        section("Surface presets, global-only design, editor spacing and lightweight rendering")
+        surfaces=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const base={type:'custom:roompilot-card',area:'living',temp_display:'icon_text',humidity_display:'icon_text_plain',buttons:[{icon:'mdi:gesture-tap',design_style:'gradient',design_start:'#123456',design_end:'#abcdef'}]};
+          const set=async(extra)=>{c.setConfig({...base,...extra});c.hass=h;await frame();};
+          await set({});const el=()=>c._els.temp.el,card=()=>c.shadowRoot.querySelector('ha-card'),width=el().getBoundingClientRect().width,orig=getComputedStyle(el()).backgroundColor;
+          const plain=getComputedStyle(c._els.humidity.el).backgroundColor;
+          const initial=!card().dataset.surfaceStyle&&!el().dataset.surfaceStyle;
+          const results=[];
+          for(const style of ['glass','shadow','gradient','accent','accent_shadow']){
+            await set({card_design_style:style,button_design_style:style,button_design_theme:'ios',button_design_accent:'#33aaff'});
+            const css=getComputedStyle(el());results.push({style,card:card().dataset.surfaceStyle,chip:el().dataset.surfaceStyle,width:el().getBoundingClientRect().width,plain:getComputedStyle(c._els.humidity.el).backgroundColor===plain,fill:c._fill.style.transform,icon:getComputedStyle(c._els.temp.ic).width,shadow:css.boxShadow,blur:css.backdropFilter,background:css.backgroundImage,fillColor:css.backgroundColor});
+          }
+          await set({button_design_style:'accent_shadow',temp_design_style:'default',temp_design_theme:'default',light_design_style:'glass',low_performance_mode:true});
+          const low=getComputedStyle(c._els.light.el).backdropFilter==='none',override=el().dataset.surfaceStyle==='accent_shadow',custom=c._els.btn1.el.dataset.surfaceStyle==='accent_shadow';
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({...base,gap:8,gap_x:3,gap_y:11});document.body.appendChild(ed);
+          const change=(patch)=>ed._design.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...ed._design.data,...patch}}}));
+          const legacy=ed._design.data.gap_mode==='separate';change({gap_mode:'uniform'});const uniform=ed._cfg.gap_x==null&&ed._cfg.gap_y==null&&ed._cfg.gap===8;
+          change({gap_mode:'separate'});const split=ed._cfg.gap_x===8&&ed._cfg.gap_y===8&&!('gap_mode' in ed._cfg);
+          change({gap_x:2,gap_y:9,card_design_style:'glass'});const styled=ed._cfg.card_design_style==='glass'&&ed._cfg.gap_x===2&&ed._cfg.gap_y===9;
+          const names=f=>{const out=[];const walk=a=>a.forEach(x=>{if(x.name)out.push(x.name);if(x.schema)walk(x.schema)});walk(f.schema);return out;};
+          const conditional=names(ed._design).includes('card_design_blur')&&!names(ed._design).includes('card_design_angle')&&!names(ed._design).includes('gap');
+          const globalOnly=[...ed.querySelectorAll("ha-form")].filter(f=>f!==ed._design).every(f=>!names(f).some(k=>/(^|_)design_/.test(k))); const body=ed._pOrder.body,order=body.firstChild;ed._renderOrder();const orderStable=order===body.firstChild;
+          ed.remove();return {initial,width,results,low,override,custom,legacy,uniform,split,styled,conditional,orderStable,globalOnly};}""")
+        check("All five surface presets retain dimensions, light fill, icon size and transparent modes",surfaces["initial"] and all(x["style"]==x["card"]==x["chip"] and abs(x["width"]-surfaces["width"])<1 and x["plain"] and x["fill"] and x["icon"]=="22px" for x in surfaces["results"]),str(surfaces))
+        check("Global style wins over obsolete element keys; low-mode blur fallback",all(surfaces[k] for k in ("low","override","custom","globalOnly")),str(surfaces))
+        check("All five non-default styles have distinct computed visual signatures",len({(x["shadow"],x["blur"],x["background"],x["fillColor"]) for x in surfaces["results"]})==5,str(surfaces))
+        check("Legacy gap overrides, uniform reset, separate spacing and conditional editor controls",all(surfaces[k] for k in ("legacy","uniform","split","styled","conditional","orderStable")),str(surfaces))
+
+
+
+        section("Inherited RoomPilot dialog surfaces")
+        dialog_styles=pg.evaluate("""()=>{const c=window.__cards[0],h=window.__hass;
+          const base={type:'custom:roompilot-card',area:'living',light_submenu:[{label:'Test',entity:'light.living_room'}]};
+          const set=(cfg)=>{c.setConfig({...base,...cfg});c.hass=h;};
+          const panel=()=>c._dlgEl.querySelector('.rsc-p');
+          const styles=['default','glass','shadow','gradient','accent','accent_shadow'],themes=['default','ios','minimal','neon','dark','warm'];
+          const combos=[],signatures=[];for(const style of styles)for(const theme of themes){
+            set({card_design_style:style,card_design_theme:theme});c._openDlg('light');
+            const p=panel(),plain=style==='default'&&theme==='default';
+            combos.push(c._cfg.dialog_inherit_design===true&&(plain?!p.hasAttribute('data-rp-dialog'):p.dataset.surfaceStyle===style&&p.dataset.surfaceTheme===theme));
+            if(theme==='default'){const css=getComputedStyle(p);signatures.push([css.backgroundImage,css.boxShadow,css.backdropFilter].join('|'));}
+            c._closeDlg();
+          }
+          const distinct=new Set(signatures).size===6;
+          set({card_design_style:'glass'});c._openDlg('light');const first=panel(),blur=getComputedStyle(first).backdropFilter;
+          const glass=blur!=='none'&&blur!=='blur(0px)'&&c._dlgEl.hasAttribute('data-rp-dialog-glass');
+          c.hass={...h};const stable=panel()===first;
+          c.style.setProperty('--primary-text-color','#123456');c.hass={...h,themes:{...h.themes,darkMode:true}};
+          const nativeTheme=panel()===first&&c._dlgEl.style.getPropertyValue('--primary-text-color').trim()==='#123456';
+          c.style.removeProperty('--primary-text-color');c._closeDlg();
+          set({card_design_style:'glass',low_performance_mode:true});c._openDlg('light');const low=getComputedStyle(panel()).backdropFilter==='none'&&panel().hasAttribute('data-rp-dialog-low');c._closeDlg();
+          set({card_design_style:'gradient',card_design_start:'#ffffff',card_design_end:'#e6e6e6'});c._openDlg('light');const contrast=getComputedStyle(panel()).color==='rgb(23, 32, 45)';c._closeDlg();
+          set({card_design_style:'accent',dialog_inherit_design:false});c._openDlg('light');const disabled=!panel().hasAttribute('data-rp-dialog');c._closeDlg();
+          set({card_design_style:'accent',power_confirm_code:'1234'});const confirms=[],devices=[];
+          for(const kind of ['light','openings','locks','switches','covers','batteries','offline','media','presence','vacuum','temp','humidity','co2','power']){c._openDlg(kind);devices.push(panel().dataset.surfaceStyle==='accent');c._closeDlg();}
+          for(const mode of ['dialog','slide','code']){c._openConfirm('Test',()=>{},mode);confirms.push(panel().dataset.surfaceStyle==='accent');c._closeDlg();}
+          c._openSubmenu('light');const submenu=c._subPanel?.dataset.surfaceStyle==='accent';c._closeSubmenu();
+          const c2=document.createElement('roompilot-card');document.body.append(c2);c2.setConfig({...base,card_design_style:'gradient'});c2.hass=h;
+          c._openDlg('light');c2._openDlg('light');const isolation=panel().dataset.surfaceStyle==='accent'&&c2._dlgEl.querySelector('.rsc-p').dataset.surfaceStyle==='gradient';
+          const unrelated=document.createElement('div');unrelated.className='ha-dialog';unrelated.style.backgroundColor='rgb(1, 2, 3)';document.body.append(unrelated);
+          const unstyled=getComputedStyle(unrelated).backgroundColor==='rgb(1, 2, 3)'&&!unrelated.hasAttribute('data-rp-dialog');unrelated.remove();
+          c._closeDlg();c2._closeDlg();c2.remove();const cleanup=!document.querySelector('.rsc-ov');
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({...base,card_design_style:'accent'});document.body.append(ed);
+          const preview=ed._preview,shadow=preview.shadowRoot,change=v=>ed._design.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...ed._design.data,dialog_inherit_design:v}}}));
+          const editorDefault=ed._design.data.dialog_inherit_design===true&&shadow.querySelector('.rsc-p').dataset.surfaceStyle==='accent';
+          change(false);const editorOff=ed._cfg.dialog_inherit_design===false&&!shadow.querySelector('.rsc-p').hasAttribute('data-rp-dialog');
+          change(true);const editorReset=!('dialog_inherit_design' in ed._cfg)&&shadow.querySelector('.rsc-p').dataset.surfaceStyle==='accent'&&preview.inert&&preview===ed._preview;
+          ed.remove();return {combos:combos.every(Boolean),distinct,glass,stable,nativeTheme,low,contrast,disabled,devices:devices.every(Boolean),confirms:confirms.every(Boolean),submenu,isolation,unstyled,cleanup,editorDefault,editorOff,editorReset};}""")
+        check("All 36 combinations, default/opt-out, confirm modes, submenu, isolation, low mode, lifecycle and live preview",all(dialog_styles.values()),str(dialog_styles))
+
+        section("Running alarm frame, grouped editor and inert live preview")
+        frame_result=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
+          const base={type:'custom:roompilot-card',area:'living',alarms:[{entity:'sensor.temp',trigger:'above',value:0,effect:'frame',show:'card',color:'#ff3333',frame_width:4,frame_duration:2,frame_length:30,frame_glow:true}]};
+          const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          c.setConfig(base);c.hass=h;await frame();
+          const f=c.shadowRoot.querySelector('.rsc-alarm-frame'),runner=f?.lastElementChild,first=!!f?.classList.contains('on')&&runner.getAttribute('stroke-dasharray')==='30 70'&&!c._alarmCard.classList.contains('on')&&getComputedStyle(runner).animationName==='rsc-frame-run';
+          const old=c._grid;c.setConfig({...base});const retained=old===c._grid;
+          c.setConfig({...base,low_performance_mode:true});c.hass=h;await frame();const low=getComputedStyle(c._frame.lastElementChild).display==='none'&&getComputedStyle(c._frame.firstElementChild).opacity==='1';
+          c.setConfig({...base,alarms:[{...base.alarms[0],value:999}]});c.hass=h;const inactive=!c._frame;
+          const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig(base);document.body.appendChild(ed);
+          const grouped=ed._elementsPanel.body.contains(ed._elementPanels.temp.el)&&ed._elementPanels.temp.el.parentElement===ed._elementPanels.humidity.el.parentElement&&ed._elementPanels.batteries.el.parentElement===ed._elementPanels.offline.el.parentElement;
+          const preview=ed._preview,shadow=preview.shadowRoot,card=shadow.querySelector('ha-card');
+          ed._design.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...ed._design.data,card_design_style:'gradient'}}}));
+          const live=shadow.querySelector('ha-card').dataset.surfaceStyle==='gradient'&&shadow.querySelector('ha-card')!==card&&preview.inert;
+          const alarm=[...ed._pAlarm.body.querySelectorAll('ha-form')].some(f=>JSON.stringify(f.schema).includes('frame_width'));
+          ed.remove();return {first,retained,low,inactive,grouped,live,alarm};}""")
+        check("Animated frame, static low mode, no inactive frame, no-op identical config, grouped editor and preview",all(frame_result.values()),str(frame_result))
+
         section("Compact chip sizing and submenu arrow spacing")
         compact=pg.evaluate("""async()=>{const c=window.__cards[0],h=window.__hass;
           const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
@@ -389,7 +480,7 @@ def run_browser():
           const single=document.querySelector('[data-light-color="light.rgb"]'),singleSat=document.querySelector('[data-light-saturation="light.rgb"]');single.value='240';singleSat.value='50';singleSat.dispatchEvent(new Event('input',{bubbles:true}));singleSat.dispatchEvent(new Event('change',{bubbles:true}));
           c._closeDlg();set(true,['light.rgb']);const singleDialog=!!document.querySelector('[data-light-color="light.rgb"]');c._closeDlg();
           const ed=document.createElement('roompilot-card-editor');ed.hass=h;ed.setConfig({type:'custom:roompilot-card',area:'living',light_submenu:[{label:'Saved'}]});document.body.append(ed);
-          const form=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Appearance');
+          const form=[...ed._elementPanels.light.body.querySelectorAll('ha-form')].find(f=>f.schema[0]?.title==='Dialog controls');
           const defaults=form.data.light_show_brightness===true&&['light_show_color','light_show_saturation','light_show_color_temperature'].every(k=>form.data[k]===false);
           form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,light_show_color:true,light_show_brightness:false}}}));
           const enabled=ed._cfg.light_show_color===true&&ed._cfg.light_show_brightness===false&&ed._cfg.light_submenu[0].label==='Saved';
@@ -598,7 +689,7 @@ def run_browser():
           const body=el._submenuBodies.vacuum;
           const light=el._elementPanels.light.body;
           const order=[...light.children].map(n=>n.dataset.submenuEditor||n.schema?.[0]?.title||'entities');
-          const inline=order.join(',')==='entities,Actions,light,Appearance'&&!el._pSub;
+          const inline=order.join(',')==='entities,Dialog controls,Actions,light,Appearance'&&!el._pSub;
           for(let i=0;i<5;i++)body.lastElementChild.click();
           const cap=body.lastElementChild.disabled, count=el._cfg.vacuum_submenu.length;
           const form=body.querySelector('ha-form');form.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...form.data,label:'Clean',entity:'vacuum.roborock',active_state:'cleaning',action:{action:'more-info'}}}}));

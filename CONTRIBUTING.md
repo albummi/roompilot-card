@@ -10,8 +10,8 @@ Thank you for helping with RoomPilot!
 `python tools/build.py` checks that every language file has exactly the keys of `en.json`.
 
 ## Code
-* Edit `src/roompilot-card.src.js`, never the generated `roompilot-card.js` directly.
-* Run `python tools/build.py`, commit both the source and the built file (HACS loads the built file).
+* Edit the appropriate [source fragment](src/README.md), never the generated `roompilot-card.js` directly. Keep `src/manifest.json` complete and ordered.
+* Run `python tools/build.py`, commit the source and the built file together in every commit (HACS loads the built file). Every PR must have a directly downloadable root bundle; Validate uploads the exact head's standalone JS as a test artifact.
 * Test with the harness in `tools/` (see [tools/README.md](tools/README.md)) and in a real Home Assistant.
 * Read [AGENTS.md](AGENTS.md): it describes the architecture and all design decisions.
 

@@ -1,4 +1,4 @@
-# AGENTS.md – RoomPilot (Stand: Version 1.0.1, inkl. Gruppen, Lichtregler und Performance)
+# AGENTS.md – RoomPilot (1.1.0 Entwicklung; veröffentlichte Basis 1.0.1)
 
 Diese Datei beschreibt **alles**, was ein Entwickler oder KI-Agent wissen muss, um RoomPilot ohne Vorkenntnisse weiterzuentwickeln oder exakt neu zu bauen: Ziel, Anforderungen, getroffene Entscheidungen, Aufbau, Verhalten, Tests und offene Punkte. Sie ist die maßgebliche Quelle. Bei Widersprüchen zwischen Code und dieser Datei gilt: erst klären, dann beides angleichen.
 
@@ -8,7 +8,7 @@ Diese Datei beschreibt **alles**, was ein Entwickler oder KI-Agent wissen muss, 
 
 RoomPilot ist eine **Home-Assistant-Lovelace-Custom-Card** (`custom:roompilot-card`) für eine Raum-Übersicht: ein Streifen pro Raum, dessen Hintergrund sich wie ein Balken in der Farbe und Helligkeit des Raumlichts füllt, mit Icons für Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos, Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme und eigene Buttons.
 
-- Eine einzige JavaScript-Datei (`roompilot-card.js`), **keine Abhängigkeiten**, Vanilla-JS mit Shadow-DOM (kein Lit).
+- Eine einzige ausgelieferte JavaScript-Datei (`roompilot-card.js`), **keine Laufzeit-Abhängigkeiten**, Vanilla-JS mit Shadow-DOM (kein Lit). Die Quelle ist in geordnete Funktionsfragmente aufgeteilt, siehe Abschnitt 1.1.0.
 - Komplett über den **GUI-Editor** einstellbar (kein YAML nötig).
 - Ersetzt die frühere selbstgebaute `custom:button-card`-Raumkarte des Nutzers.
 - Veröffentlichung: GitHub-Repo `albummi/roompilot-card`, installierbar über **HACS** (Kategorie *Dashboard*/plugin), MIT-Lizenz, Spendenlink PayPal.
@@ -19,7 +19,7 @@ navroom-card (smarthomebutbetter), status-card (xBourner), button-card (RomRider
 
 ### Arbeitsweise mit dem Nutzer
 - Der Nutzer spricht Deutsch. Antworten auf Deutsch. Code-Kommentare deutsch, README/Doku englisch.
-- **Liefere bei Funktionsänderungen immer die fertige `roompilot-card.js`** (gebaut) und nichts Unbestelltes. Keine Nebenbaustellen (Testskripte, Doku) ohne Auftrag.
+- **Liefere bei Funktionsänderungen immer die fertige `roompilot-card.js`** (gebaut) und nichts Unbestelltes. Zu jeder Funktionsänderung gehören Build, Regressionstests, Manual, README, CHANGELOG, Übersetzungen und aktuelle Marketing-Materialien; keine unabhängigen Nebenprojekte.
 - Recherche-Ergebnisse (z. B. Produktvergleiche) bevorzugt der Nutzer als Tabelle.
 - Nach Änderungen: bauen (`python tools/build.py`), Syntax prüfen (`node --check roompilot-card.js`), testen, dann die Datei übergeben. Ehrlich sagen, was nur im Mock getestet wurde und was nicht im echten Home Assistant.
 
@@ -70,7 +70,7 @@ navroom-card (smarthomebutbetter), status-card (xBourner), button-card (RomRider
 - Ältere Konfigurationen ohne `_source`, aber mit `_entity(ies)`, gelten als Manuell. `light_entity`, `temp_entity`, `humidity_entity`, `co2_entity` werden weiterhin gelesen und im Editor in `*_entities` migriert. Automatisch: Licht bevorzugt eine native Gruppenentität, ansonsten alle Bereichslampen, Sensoren bevorzugter Bereichssensor + Include − Exclude, Power automatisch alle Lichtkandidaten.
 
 ### 2.5 Editor
-- Alles per GUI. Aufklappbare Abschnitte. Reihenfolge der Abschnitte: **Allgemein** (Bereich, Name + ausblenden, Namensbreite, Raum-Icon + ausblenden, Ausrichtung Zeile 1, Dialog-Timeout, Klick auf Karte, Klick auf Raum-Icon), dann die Elemente (Ein/Aus, Licht, Temperatur, Luftfeuchte, CO2, Fenster/Türen, Schlösser, Schalter, Rollos, Batterien, Offline, Mediaplayer, Personen), **Zusatz-Buttons**, **Alarme**, **Reihenfolge und Zeilen**, **Aussehen** (global), Spenden-Block.
+- Alles per GUI. Aktuelle Reihenfolge: Allgemein (Raum, Name, Icon, Kartenaktionen, Dialog-Timeout), Live-Designvorschau, Aussehen (Karte, Standard-Buttons, Maße/Abstände, Lichtbalken, Performance), Elemente (Raumklima und Geräteüberwachung als Untergruppen), Zusatz-Buttons, Alarme, Reihenfolge und Zeilen, Spenden-Block.
 - Pro Element: Entitäten-Auswahl, Anzeige (Sichtbarkeit), **Aktionen** (vor Aussehen), **Aussehen** (Darstellung, Text, Breite).
 - **Felder sind mit dem Standardwert vorausgefüllt**, Standardwerte werden **nicht** in die Konfiguration geschrieben. Textfelder erscheinen nur, wenn Text gewählt ist; "Entität für den Text" nur bei "Zustand einer anderen Entität", "Manueller Text" nur bei manuell.
 - `name_span` nur bei `name_width: fixed`; `power_confirm_code` nur bei `code`, `power_confirm_seconds` nur bei `hold` (1–30, Standard 3). `power_confirm: true` wird zu dialog. PIN nur gegen versehentliches Tippen, Klartext in Konfiguration; ungültig/leer → Dialog.
@@ -118,7 +118,8 @@ Gewünscht (Auftrag des Nutzers) und Stand:
 ```
 roompilot-card/
 ├── roompilot-card.js            GEBAUTE Datei (HACS lädt diese). Nie von Hand ändern.
-├── src/roompilot-card.src.js    Quelle. Enthält den Platzhalter  /*__I18N__*/ {}
+├── src/{core,runtime,controls,alarms,editor,styles}/  Quellfragmente; manifest.json bestimmt Reihenfolge
+├── src/register.js            Registrierung; i18n-Platzhalter in core/i18n.js
 ├── translations/{en,de,es,it}.json   eine Datei je Sprache (identische Schlüssel in allen Sprachen)
 ├── hacs.json                    {"name":"RoomPilot","render_readme":true,"filename":"roompilot-card.js"}
 ├── README.md  AGENTS.md  CHANGELOG.md  CONTRIBUTING.md  LICENSE  .gitignore
@@ -127,7 +128,7 @@ roompilot-card/
 └── tools/build.py  run.py  bench.py  perf_frames.py  harness.html  mdi-icons.js  README.md
 ```
 
-- **Build**: `python tools/build.py` ersetzt `/*__I18N__*/ {}` durch alle Sprachdateien (kompaktes JSON) und schreibt `roompilot-card.js`. Bricht ab, wenn eine Sprachdatei andere Schlüssel hat als `en.json`.
+- **Build**: `python tools/build.py` fügt die Fragmente in Manifest-Reihenfolge zusammen und ersetzt `/*__I18N__*/ {}` durch alle Sprachdateien (kompaktes JSON) und schreibt `roompilot-card.js`. Bricht ab, wenn eine Sprachdatei andere Schlüssel hat als `en.json`.
 - **CI** (`validate.yml`): HACS-Aktion, Build, `node --check`, `git diff --exit-code roompilot-card.js` (die gebaute Datei muss eingecheckt und aktuell sein). `release.yml`: bei veröffentlichtem stabilen Release mit Tag `v*` die gebaute `roompilot-card.js` als Asset anhängen. Kein Release ohne Nutzerfreigabe.
 - **HACS-Anforderungen**: Datei `roompilot-card.js` im Repo-Root, Repo-Name `roompilot-card`, `hacs.json` im Root, README, Repo-Beschreibung und Topics (`home-assistant`, `hacs`, `lovelace`, `lovelace-card`), Releases/Tags.
 - Test-Dateien (`tools/`) gehören ins Repo. Die Python-Skripte brauchen `pip install playwright && playwright install chromium`.
@@ -313,8 +314,42 @@ Numerical averages must exclude invalid and binary readings, preserve units and 
 
 Light color UI: inline touch/keyboard range sliders for hue and saturation, warm-to-cool Kelvin track, no native browser color picker. Preview locally during drag; send compatible color service only on change. Preserve brightness and card sizing.
 
-Light slider visibility is independently configurable in Light → Appearance: light_show_brightness defaults true, light_show_color, light_show_saturation and light_show_color_temperature default false. Explicit false for brightness must survive editor serialization. Legacy light_color_control:true enables the three color controls unless individually overridden. Single-light dialogs honor the same switches; native more-info remains available via the entity name or custom action.
+Light slider visibility is independently configurable in Elements → Light → Dialog controls (formerly Appearance): light_show_brightness defaults true, light_show_color, light_show_saturation and light_show_color_temperature default false. Explicit false for brightness must survive editor serialization. Legacy light_color_control:true enables the three color controls unless individually overridden. Single-light dialogs honor the same switches; native more-info remains available via the entity name or custom action.
 
 Expandable groups: use explicit entity_id member arrays; never replace the parent group service target with its children. Each member uses its own domain and capabilities. Collapsed by default, per-element *_groups_expanded setting. Bound cycles/depth/rows; missing members are read-only. Track member states only while the dialog is open and visible, preserve custom tap actions, and do not alter card aggregate counts/brightness. Legacy group.* mixed domains are read-only at the parent unless direct on/off group action is safe. Document and test the behavior in all languages.
 
-Release preparation: main documentation follows the approved version, old preview URLs redirect to the current manual after merge. Keep historical versions in Git history, not duplicate screenshot trees. Update benchmark claims across README/manual/marketing only from the same verified JS blob. Use Closes #1–#6 in the release PR per maintainer request; no merge or release without explicit approval.
+Release preparation: main documentation follows the approved version, old preview URLs redirect to the current manual after merge. Keep historical versions in Git history, not duplicate screenshot trees. Update benchmark claims across README/manual/marketing only from the same verified JS blob. Historischer Release-PR #7 schloss #1–#6; in neuen PRs nur tatsächlich gelöste offene Issues referenzieren; no merge or release without explicit approval.
+
+## 1.1.0 development: surfaces and editor
+
+Use only card_design_* and button_design_* global fields. Ignore obsolete development-only per-element design keys. No geometry changes or override of alarm/state colors. Preserve transparent display modes. In low performance mode remove backdrop blur and decorative shadows. Defaults preserve 1.0.1. Cache full editor schema by effective config; invalidate when registry choices change. Measure before claiming performance improvement.
+
+Spacing editor: uniform and separate axis modes map to existing gap/gap_x/gap_y keys; no duplicate persisted mode. Do not rebuild unrelated forms/order rows when data is unchanged.
+
+Editor grouping: General, live preview/Appearance, Elements (Room climate/Device monitoring), Custom buttons, Alarms, Order. Light dialog controls are separate from visual styling. Running alarm frame is lazily created, pointer-transparent and static in low/reduced-motion modes. No function or existing YAML key removed. Preview must never call services or subscribe to state changes.
+
+### Verbindliche 1.1.0-Entscheidungen und Release-Gates (29.12.2026)
+
+- Entwicklung ausschließlich im Branch `feature/1.1.0-design-performance-editor`, Draft PR #9. Kein Merge, Tag, Release oder Social-Media-Post ohne ausdrückliche Freigabe. 1.0.1 bleibt stabil.
+- Design: Default, Frosted Glass (`glass`), Shadow, Gradient, Accent, Accent Shadow (`accent_shadow`); Themes Default/iOS/Minimal/Neon/Dark/Warm. Ausschließlich global für Kartenoberfläche und alle Buttons; keine Stil-/Theme-Überschreibungen je Element, Custom Button oder Alarm. Kein Einfluss auf Schrift-/Icon-Größe, Abstände, Lichtfüllung oder Alarm-/Statusfarben. Stilabhängige Felder; keine wirkungslosen doppelten Einstellungen. Plain-Modi transparent lassen.
+- Abstände: einheitlich (`gap`) oder getrennt (`gap_x`, `gap_y`), bestehende Werte respektieren, `gap_mode` nur Editorzustand. Allgemein, Aktionen, Untermenüs, Aussehen logisch gruppieren; Light → Dialog controls für Regler; Alarmbedingungen getrennt von Darstellung. Raumklima (Temperatur/Feuchte/CO₂) und Geräteüberwachung (Akku/Offline) gruppieren, einzeln konfigurierbar lassen. Editor darf bei Änderungen nicht unnötig springen/einklappen.
+- Laufrahmen: `alarms[i].effect: frame`, bestehendes `color`, `frame_width` 1–10 px (3), `frame_duration` 0,5–20 s (3), `frame_length` 5–90 % (22), `frame_glow` optional (false). Erster aktiver Rahmenalarm gewinnt; Icon/Text unabhängig. Kein Layoutwechsel, kein blockierter Klick, keine Animation ohne aktiven Alarm. Low Performance und prefers-reduced-motion: statischer Rahmen. Pulse/static unverändert.
+- Live-Designvorschau: nicht-interaktive Beispielkarte; Änderungen direkt sichtbar, keine HA-Service-Aufrufe oder eigenen State-Abonnements; keine falsche Behauptung, alle realen Elemente exakt zu simulieren.
+- Performance weiter optimieren **ohne Funktionen zu verändern**, ohne Update-Verzögerung, Polling oder geänderte Standardoptik. Nur betroffene Abhängigkeiten, Layout-/DOM-Schreibzugriffe und Editor-Neuaufbauten; keine zusätzlichen Effekte ohne opt-in. Baseline exakt veröffentlichte 1.0.1 (`7ab1af5dc4aaf709092dd7553bdb49ca960b9d19`). Beide Modi auf demselben Runner vergleichen; Editor separat und aktive Design-/Alarmeffekte messen; keine ungemessenen Beschleunigungsversprechen. Ergebnisse und Nachteile dokumentieren; reale HA/NSPanel-Tests bleiben separat.
+- Für **jede** neue Funktion: README (EN), Manual mit vollständigem YAML/GUI-Pfad, Feature-Index, echte Mock-Karten-Screenshots, alle vier Sprachdateien, Tests, CHANGELOG, AGENTS und aktuelle DE/EN Marketing-Posts/Bilder aktualisieren. Marketing keine alten Versionsnummern oder alten Benchmarkzahlen als neue ausgeben. Generierte Dateien nur über Workflow aus aktuellem SHA; vor PR-Freigabe Validate, Performance, Manual und Marketing vollständig prüfen. Marketing nur als Entwurf, 1440×1800 PNG, keine Veröffentlichung vor Release. Alte Kampagne im historischen Release-Branch behalten und erst nach erfolgreicher Generierung/Referenzprüfung aus dem neuen Release-Branch entfernen.
+
+### JavaScript-Quellstruktur und interne Testdateien (umgesetzt)
+
+Die vorherige monolithische Quelle wurde ohne funktionale Änderung in 31 geordnete Fragmente aufgeteilt: `src/core/`, `src/runtime/`, `src/controls/`, `src/alarms/`, `src/editor/`, `src/styles/`, `src/register.js`. Die Fragmente teilen weiterhin eine private IIFE und die ursprünglichen Klassenkörper; sie sind keine einzeln importierbaren ES-Module. `src/manifest.json` legt die Reihenfolge fest. `tools/source.py` prüft Vollständigkeit und Eindeutigkeit. Der erste Split rekonstruiert den bisherigen Quellcode bytegenau; die gebaute JS bleibt unverändert. Kein Performanceversprechen allein durch die Dateiaufteilung.
+
+**Verbindlich nach jedem Commit und in jedem PR:** `python tools/build.py`, aktuelle `roompilot-card.js` im Repo-Root mit einchecken. Keine manuelle Bearbeitung der gebauten Datei. CI prüft Build-Konsistenz und Syntax und lädt die Einzeldatei als `roompilot-test-<commit SHA>` hoch (30 Tage); PR-Workflow baut den exakten Head. Datei auch direkt über Raw aus dem jeweiligen Commit/Branch herunterladbar, ohne ZIP oder zusätzliche Quellen. Artefakt ist interne Testversion, nicht Release. Vor Freigabe auf echtem Home Assistant testen. Keine zusätzlichen HA-Ressourcen, keine Runtime-Imports, keine Änderung bestehender YAML oder Aliase. Auch reine Doku-Commits müssen einen konsistenten Bundle-Stand enthalten. Keine Freigabe oder Veröffentlichung ohne Nutzerentscheidung.
+
+Screenshot regression: use actual translated panel titles (e.g. Shutters / covers, not Covers), expand all ancestor details and select global Appearance rather than nested element Appearance. Log the target filename before capture. Do not mark the manual complete until screenshot and marketing generation succeeds.
+
+## Abnahmefeedback PR #9 (30.12.2026)
+
+16/18 Prüfpunkte im echten HA bestanden laut Nutzer. Ausschließlich globale Oberflächen-/Theme-Konfiguration beibehalten, getrennt für Karte und alle Buttons; keine individuellen Surface-Felder, alte Entwicklungs-Overrides ignorieren. Normale Display-, Zustands-, Alarmfarben und Alarmanimationen erhalten. Default unverändert. Deutliche visuelle Unterscheidung der fünf optionalen Styles; Glas mit sichtbarer Reflexion, Schatten stärker, Akzentrahmen deutlich, Akzentschatten mit Leuchteffekt. Tests prüfen tatsächliche berechnete CSS-Eigenschaften und globalen Vorrang. Nach Korrektur erneute interaktive Checkliste nur für offene Punkte; keine Freigabe ohne Nutzerprüfung. README/Manual/Marketing bei Änderung nachziehen.
+
+## 1.1.0: Dialogoberflächen
+
+`dialog_inherit_design` ist global, standardmäßig true; fehlender Wert und Editor-Reset aktivieren die Übernahme. Verwende `card_design_*` (nicht `button_design_*`) für RoomPilot-eigene `.rsc-p` und `.rsc-inline-menu`. Native HA-Variablen beim Öffnen an das portalisierte Overlay übertragen; keine globalen Theme-Änderungen. Gemeinsame Oberflächen-Definitionen mit `applySurface`, Low-Performance-Fallback, inerte Dialogvorschau, vier Sprachen. Keine Änderungen an Service-, Bestätigungs- oder Gruppierungslogik. Screenshots aus dem Mock erzeugen und echte HA-/iPhone-Freigabe separat dokumentieren.

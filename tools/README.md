@@ -4,7 +4,8 @@ Everything here is for development. Home Assistant does not need it.
 
 | File | Purpose |
 |---|---|
-| `build.py` | Builds `roompilot-card.js` from `src/roompilot-card.src.js` and `translations/*.json`. Checks that all language files have the same keys. |
+| `build.py` | Builds `roompilot-card.js` from the ordered `src/manifest.json` fragments and `translations/*.json`. Checks that all language files have the same keys. |
+| `source.py` | Validates the source manifest and reconstructs the private IIFE/class bodies in exact order. |
 | `harness.html` | Test page with a mocked Home Assistant (`ha-card`, `ha-icon`, simplified `ha-form`, mock `hass`). `harness.html?scene=hero&theme=dark&lang=en` |
 | `test.py` | **All automatic checks** (build is current, language files, editor labels in 4 languages, layout, entity selection, alarms, now playing, dialogs, performance guard). Run before every release: `python tools/test.py`. |
 | `perf_frames.py` | Browser work (script, layout, style) while dimming, with optional CPU throttling: `python tools/perf_frames.py 6 6`. |

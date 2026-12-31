@@ -1,5 +1,5 @@
 /*
- * RoomPilot v1.0.1
+ * RoomPilot v1.1.0-dev
  * Raumkarte für Home Assistant: Licht-Balken, Sensoren, Fenster/Türen, Schlösser, Schalter, Rollos,
  * Batterien, Offline-Geräte, Mediaplayer, Personen, Alarme, Ein/Aus-Button und 5 freie Buttons in einem Raster.
  * Komplett über den GUI-Editor konfigurierbar. Eine Datei, keine Abhängigkeiten.
@@ -7,7 +7,7 @@
  * Inspiriert von navroom-card (smarthomebutbetter), status-card (xBourner) und button-card (RomRider).
  */
 (() => {
-  const VERSION = "1.0.1";
+  const VERSION = "1.1.0-dev";
 
   /* ---------- Elemente ---------- */
   const ELS = ["icon", "name", "power", "light", "temp", "humidity", "co2", "openings", "locks", "switches", "covers", "batteries", "offline", "vacuum", "media", "nowplaying", "presence"];
@@ -51,9 +51,125 @@
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const domain = (id) => id.split(".")[0];
   const groupMembers = st => [...new Set((Array.isArray(st?.attributes?.entity_id)?st.attributes.entity_id:[]).filter(id=>typeof id==="string"&&/^[a-z0-9_]+\.[a-z0-9_]+$/i.test(id)&&id!==st.entity_id))];
+  // Style presets are independent of layout and entity state (FlexButton-inspired).
+  const STYLE_PRESETS=["default","glass","shadow","gradient","accent","accent_shadow"];
+  const STYLE_THEMES=["default","ios","minimal","neon","dark","warm"];
+  const STYLE_PALETTES={ios:["rgba(180,200,230,.16)","rgba(255,255,255,.5)"],minimal:["rgba(128,128,128,.08)","rgba(128,128,128,.25)"],neon:["rgba(82,40,130,.2)","#a779ff"],dark:["#232832","#434b5b"],warm:["rgba(230,160,80,.18)","#e7b77b"]};
+  const STYLE_KEYS=["style","theme","blur","shadow","accent","start","end","angle","opacity","border"];
+  const styleConfig=(c,p)=>Object.fromEntries(STYLE_KEYS.filter(k=>c[p+k]!=null&&c[p+k]!=="").map(k=>[k,c[p+k]]));
+  function applySurface(el,d,low,card=false){
+    const style=STYLE_PRESETS.includes(d.style)?d.style:"default",theme=STYLE_THEMES.includes(d.theme)?d.theme:"default";
+    if(style==="default"&&theme==="default")return;
+    const palette=STYLE_PALETTES[theme]||[];
+    const color=(v,f)=>typeof v==="string"&&v.length<=120&&globalThis.CSS?.supports("color",v)?v:f;
+    el.dataset.surfaceStyle=style;el.dataset.surfaceTheme=theme;
+    const values={fill:palette[0]||(style==="glass"?"color-mix(in srgb,var(--primary-text-color) 20%,transparent)":card?"var(--ha-card-background,var(--card-background-color,#fff))":"color-mix(in srgb,var(--primary-text-color) 8%,transparent)"),accent:color(d.accent,palette[1]||"var(--primary-color,#6a9de8)"),start:color(d.start,"#7851b8"),end:color(d.end,"#2167a9"),angle:clamp(num(d.angle,135),0,360)+"deg",blur:(low?0:clamp(num(d.blur,12),0,30))+"px",shadow:(low?0:clamp(num(d.shadow,12),0,30))+"px",opacity:clamp(num(d.opacity,100),0,100)+"%",border:clamp(num(d.border,2),0,4)+"px"};
+    for(const [k,v] of Object.entries(values))el.style.setProperty("--rp-surface-"+k,v);
+  }
+
+  // Dialoge übernehmen die Kartenoberfläche, nicht den separaten Button-Stil.
+  const inheritDialogDesign=c=>c.dialog_inherit_design!==false;
+  function applyDialogSurface(el,c){
+    if(!el||!inheritDialogDesign(c))return;
+    applySurface(el,styleConfig(c,"card_design_"),c.low_performance_mode===true,true);
+    if(!el.dataset.surfaceStyle)return;
+    el.setAttribute("data-rp-dialog","");
+    el.toggleAttribute("data-rp-dialog-low",c.low_performance_mode===true);
+    if(el.dataset.surfaceStyle==="gradient"){
+      // Bei hellen benutzerdefinierten Hex-Verläufen dunkle neutrale Texte verwenden.
+      const d=styleConfig(c,"card_design_"),luminance=value=>{
+        const m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+        if(!m)return null;
+        const h=m[1].length===3?[...m[1]].map(x=>x+x).join(""):m[1];
+        const channels=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        return channels[0]*.2126+channels[1]*.7152+channels[2]*.0722;
+      };
+      const a=luminance(d.start||"#7851b8"),b=luminance(d.end||"#2167a9");
+      if(a!==null&&b!==null&&Math.min(a,b)>.36){
+        el.style.setProperty("--rp-dialog-gradient-text","#17202d");
+        el.style.setProperty("--rp-dialog-gradient-secondary","#344152");
+        el.style.setProperty("--rp-dialog-gradient-divider","#17202d45");
+      }
+    }
+  }
+  const DIALOG_NATIVE_VARS=["--card-background-color","--ha-card-background","--primary-text-color","--secondary-text-color","--divider-color","--primary-color","--text-primary-color","--error-color","--ha-card-border-radius","--paper-font-body1_-_font-family"];
+  function syncDialogNativeTheme(overlay,owner,c){
+    if(!overlay||!inheritDialogDesign(c))return;
+    const computed=getComputedStyle(owner);
+    for(const key of DIALOG_NATIVE_VARS){
+      const value=computed.getPropertyValue(key).trim();
+      if(value)overlay.style.setProperty(key,value);else overlay.style.removeProperty(key);
+    }
+    const design=styleConfig(c,"card_design_");
+    overlay.toggleAttribute("data-rp-dialog-glass",design.style==="glass");
+    overlay.toggleAttribute("data-rp-dialog-themed",(STYLE_PRESETS.includes(design.style)&&design.style!=="default")||(STYLE_THEMES.includes(design.theme)&&design.theme!=="default"));
+  }
+  const DIALOG_SURFACE_CSS = `
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog]{
+      --rp-dialog-base:var(--ha-card-background,var(--card-background-color,#fff));
+      --rp-dialog-tint:color-mix(in srgb,var(--rp-surface-fill) var(--rp-surface-opacity),transparent);
+      background:var(--rp-dialog-base);
+      background:linear-gradient(var(--rp-dialog-tint),var(--rp-dialog-tint)),var(--rp-dialog-base);
+      color:var(--primary-text-color,#222);
+      border-color:color-mix(in srgb,var(--rp-surface-accent) 40%,var(--divider-color,#8883));
+    }
+    .rsc-p[data-rp-dialog][data-surface-style=default]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rp-surface-accent) 40%,transparent)}
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-theme=dark]{
+      --rp-dialog-base:#232832;--primary-text-color:#f1f3f8;--secondary-text-color:#c4cbd7;
+    }
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog]:not([data-surface-theme=default]){
+      --divider-color:color-mix(in srgb,var(--rp-surface-accent) 35%,transparent);
+    }
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=glass]{
+      --rp-dialog-tint:color-mix(in srgb,var(--rp-surface-fill) min(30%,var(--rp-surface-opacity)),transparent);
+      background:color-mix(in srgb,var(--rp-dialog-base) 82%,transparent);
+      background:linear-gradient(145deg,#ffffff22,transparent 70%),linear-gradient(var(--rp-dialog-tint),var(--rp-dialog-tint)),color-mix(in srgb,var(--rp-dialog-base) 65%,transparent);
+      -webkit-backdrop-filter:blur(var(--rp-surface-blur));backdrop-filter:blur(var(--rp-surface-blur));
+      box-shadow:inset 0 1px 0 #ffffff66,inset 0 0 0 max(1px,var(--rp-surface-border)) color-mix(in srgb,var(--rp-surface-accent) 45%,transparent);
+    }
+    @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+      :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=glass]{
+        background:linear-gradient(145deg,#ffffff22,transparent 70%),linear-gradient(var(--rp-dialog-tint),var(--rp-dialog-tint)),color-mix(in srgb,var(--rp-dialog-base) 85%,transparent);
+      }
+    }
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=shadow]{
+      box-shadow:inset 0 1px 2px #ffffff38,0 6px var(--rp-surface-shadow) color-mix(in srgb,var(--primary-text-color,#222) 26%,#0007);
+    }
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=gradient]{
+      background:linear-gradient(var(--rp-surface-angle),color-mix(in srgb,var(--rp-surface-start) var(--rp-surface-opacity),transparent),color-mix(in srgb,var(--rp-surface-end) var(--rp-surface-opacity),transparent)),var(--rp-dialog-base);
+      --primary-text-color:var(--rp-dialog-gradient-text,#fff);--secondary-text-color:var(--rp-dialog-gradient-secondary,#f0f0f0);--divider-color:var(--rp-dialog-gradient-divider,#ffffff45);color:var(--primary-text-color);
+    }
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=accent]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)}
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=accent_shadow]{
+      box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent),0 0 var(--rp-surface-shadow) color-mix(in srgb,var(--rp-surface-accent) 65%,transparent);
+    }
+    .rsc-ov[data-rp-dialog-themed]{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+    .rsc-ov[data-rp-dialog-glass]{background:rgba(0,0,0,.32)}
+    .rsc-p[data-rp-dialog] .rsc-light-all{background:inherit}
+    .rsc-p[data-rp-dialog] .rsc-vac-fan select{background:var(--rp-dialog-base)}
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-rp-dialog-low]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-rp-dialog-low][data-surface-style=glass]{
+      background:linear-gradient(145deg,#ffffff22,transparent 70%),linear-gradient(var(--rp-dialog-tint),var(--rp-dialog-tint)),color-mix(in srgb,var(--rp-dialog-base) 85%,transparent);
+    }
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-rp-dialog-low][data-surface-style=shadow]{box-shadow:inset 0 1px 0 #ffffff38,0 2px 3px #0005!important}
+    :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-rp-dialog-low][data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent),0 0 2px var(--rp-surface-accent)!important}
+    @supports not (background:color-mix(in srgb,black,white)){
+      :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=glass]{
+        background:rgba(255,255,255,.85);--primary-text-color:#222;--secondary-text-color:#555;color:var(--primary-text-color);
+      }
+      :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=glass][data-surface-theme=dark]{
+        background:rgba(35,40,50,.85);--primary-text-color:#f1f3f8;--secondary-text-color:#c4cbd7;
+      }
+      @media(prefers-color-scheme:dark){
+        :is(.rsc-p,.rsc-inline-menu)[data-rp-dialog][data-surface-style=glass]{
+          background:rgba(35,40,50,.85);--primary-text-color:#f1f3f8;--secondary-text-color:#c4cbd7;
+        }
+      }
+    }
+  `;
   /* ---------- Sprachen ---------- */
   // Wird beim Bauen (tools/build.py) aus translations/*.json eingesetzt: { de: {...}, en: {...}, es: {...}, it: {...} }
-  const I18N = {"de":{"a.attribute":"Attribut (leer = Zustand der Entität)","a.color":"Alarmfarbe (leer = rot)","a.effect":"Effekt","a.entity":"Entität","a.from":"Von","a.icon":"Icon","a.show":"Anzeige bei Alarm","a.text":"Alarmtext","a.to":"Bis","a.trigger":"Alarm-Trigger","a.value":"Grenzwert","ago.day":"vor {n} Tagen","ago.hour":"vor {n} Std.","ago.min":"vor {n} Min.","ago.now":"gerade eben","align.center":"Mitte","align.left":"Links","align.right":"Rechts","b.color":"Farbe bei aktivem Zustand","b.entity":"Entität (optional, bestimmt den Zustand)","b.icon":"Icon","card.desc":"Raumkarte mit Licht-Balken, Sensoren, Fenstern/Türen, Schlössern, Schaltern, Rollos, Batterien, Offline-Geräten, Alarmen und Zusatz-Buttons","disp.icon":"Nur Icon","disp.icon_text":"Icon und Text","disp.icon_text_plain":"Icon und Text, ohne Hintergrund","disp.text":"Nur Text","disp.text_plain":"Nur Text, ohne Hintergrund","dlg.batteries":"Batterien","dlg.covers":"Rollos","dlg.locks":"Schlösser","dlg.offline":"Offline-Geräte","dlg.openings":"Fenster und Türen","dlg.power":"Ein/Aus","dlg.switches":"Schalter","ed.add_alarm":"Alarm hinzufügen","ed.add_button":"Button hinzufügen","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Alarm löschen","ed.del_button":"Button löschen","ed.donate":"RoomPilot mit einer Spende unterstützen","ed.donate_sub":"RoomPilot ist kostenlos. Wenn es dein Dashboard besser macht, freue ich mich über eine kleine Spende.","ed.no_alarm":"Noch kein Alarm. Mit „Alarm hinzufügen“ kannst du bis zu 5 anlegen.","ed.no_button":"Noch kein Button. Mit „Button hinzufügen“ kannst du bis zu 5 anlegen.","ed.order_hint":"Zeile 1 beginnt immer mit dem Raum-Icon und dem Namen und endet mit dem Ein/Aus-Button. Icons, die du in Zeile 1 legst, stehen dazwischen. Alles andere beginnt ab Zeile 2 in dieser Reihenfolge. Per Ziehen oder mit den Pfeilen änderst du die Reihenfolge. „Auto“ heißt: einfach der Reihe nach.","effect.pulse":"Pulsierend","effect.static":"Dauerhaft","el.alarmtext":"Alarmtext","el.batteries":"Batterien","el.co2":"CO2","el.covers":"Rollos","el.humidity":"Luftfeuchte","el.icon":"Raum-Icon","el.light":"Licht","el.locks":"Schlösser","el.media":"Mediaplayer","el.name":"Name","el.nowplaying":"Now Playing","el.offline":"Offline-Geräte","el.openings":"Fenster / Türen","el.power":"Ein/Aus-Button","el.presence":"Personen","el.switches":"Schalter","el.temp":"Temperatur","f.accent_fallback":"Standardfarbe Balken (R,G,B)","f.area":"Bereich","f.bar_opacity":"Deckkraft des Balkens","f.batteries_limit":"Batterie-Grenze in % (Standard 10)","f.column_width":"Spaltenbreite (px, Standard 44, 0 = Breite aufteilen)","f.columns":"Max. Spalten (0 = so viele wie passen)","f.dialog_timeout":"Dialoge automatisch schließen nach (Sekunden, 0 = nie)","f.gap":"Abstand zwischen Icons (px)","f.gap_x":"Abstand horizontal (px, leer = Abstand)","f.gap_y":"Abstand vertikal (px, leer = Abstand)","f.grid_align":"Ausrichtung bei fester Spaltenbreite","f.header_align":"Ausrichtung der Icons in Zeile 1","f.icon":"Raum-Icon (leer = Icon des Bereichs)","f.icon_hide":"Raum-Icon ausblenden","f.icon_size":"Icongröße (px)","f.media_nowplaying":"Zusätzlich Zeile „Now playing“ anzeigen","f.media_nowplaying_label":"Text vor dem Titel","f.name":"Anzeigename (leer = Name des Bereichs)","f.name_hide":"Name ausblenden","f.name_size":"Namensgröße (px)","f.name_span":"Namensbreite (Spalten)","f.padding":"Innenabstand (px)","f.power_confirm":"Bestätigungsdialog vor dem Schalten","f.power_entities":"Entitäten für Ein/Aus","f.radius":"Eckenradius (px, leer = Theme)","f.row_height":"Zeilenhöhe (px)","h.alarm_attribute":"Z. B. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Platzhalter: {value}, {limit}, {name}, {sensor.xyz} (Zustand), {sensor.xyz|attribut}","h.column_width":"Alle Icons haben diese feste Breite. Wie viele Spalten es gibt, richtet sich nach der Kartenbreite.","h.columns":"Obergrenze für die Anzahl der Spalten.","h.exclude":"Entitäten aus dem Bereich, die nicht verwendet werden sollen.","h.gap":"Fester Abstand zwischen den Icons.","h.include":"Werden zu den im Bereich gefundenen Entitäten hinzugefügt. Bei Einzelwerten haben sie Vorrang.","h.media_nowplaying_label":"Z. B. „Now playing“. Danach folgen App, Interpret und Titel.","h.name_span":"Nur bei fester Namensbreite.","mode.count_of":"Anzahl aktiv von gesamt (z. B. 2/3 an)","mode.count_off":"Anzahl inaktiv (z. B. 1 aus)","mode.count_on":"Anzahl aktiv (z. B. 2 an)","mode.entity":"Zustand einer anderen Entität","mode.manual":"Manueller Text","mode.title":"Name der Entität","mode.value":"Wert / Status","order.nowplaying":"Now Playing (eigene Zeile)","row.auto":"Auto","row.n":"Zeile {n}","rt.cancel":"Abbrechen","rt.close":"Schließen","rt.closed":"Geschlossen","rt.confirm":"Bestätigen","rt.confirm_off":"Wirklich ausschalten?","rt.confirm_on":"Wirklich einschalten?","rt.confirm_title":"Bestätigen","rt.invalid":"Ungültige Konfiguration","rt.last_seen":"zuletzt gesehen {ago}","rt.lock":"Verriegeln","rt.none":"Keine Einträge.","rt.nowplaying_label":"Now playing","rt.off":"Aus","rt.on":"An","rt.open":"Offen","rt.paused":"Pausiert","rt.unavailable":"nicht verfügbar","rt.unlock":"Entriegeln","s.display":"Darstellung","s.double_tap_action":"Aktion bei Doppeltippen","s.entities":"Entitäten","s.entity":"Entität","s.exclude":"Ausschließen (Entitäten aus dem Bereich, die nicht genutzt werden)","s.hold_action":"Aktion bei Halten","s.include":"Zusätzlich einbeziehen (weitere Entitäten)","s.sort":"Sortierung im Dialog","s.source":"Entitäten-Auswahl","s.span":"Breite (Spalten)","s.tap_action":"Aktion bei Tippen","s.text":"Manueller Text","s.text_entity":"Entität für den Text","s.text_mode":"Was steht im Text?","s.visibility":"Anzeige","sec.actions":"Aktionen","sec.alarms":"Alarme","sec.bar":"Klick auf die Karte (Balken)","sec.buttons":"Zusatz-Buttons","sec.design":"Aussehen","sec.general":"Allgemein","sec.look":"Aussehen","sec.more":"Weitere Abstände und Größen","sec.order":"Reihenfolge und Zeilen","sec.roomicon":"Klick auf das Raum-Icon","show.card":"Ganze Karte","show.card_icon":"Ganze Karte und Icon","show.card_text":"Ganze Karte und Text","show.card_text_icon":"Ganze Karte, Text und Icon","show.icon":"Icon im Raster","show.icon_big":"Großes Icon","show.text":"Nur Text","show.text_icon":"Text und Icon","sort.alpha":"Alphabetisch","sort.manual":"Manuell (Reihenfolge der Auswahl)","sort.recent":"Zuletzt benutzt","sort.state":"Nach Status","src.auto":"Automatisch (aus dem Bereich)","src.manual":"Manuell (nur die gewählten Entitäten)","trig.above":"Wert höher als","trig.below":"Wert niedriger als","trig.false":"Falsch (off, false, geschlossen …)","trig.outside":"Wert nicht zwischen","trig.true":"Wahr (on, true, offen …)","vis.active":"Nur anzeigen, wenn aktiv","vis.always":"Immer anzeigen","vis.hidden":"Ausblenden","word.batteries.off":"ok","word.batteries.on":"schwach","word.covers.off":"zu","word.covers.on":"offen","word.locks.off":"verriegelt","word.locks.on":"entriegelt","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"zu","word.openings.on":"offen","word.power.off":"aus","word.power.on":"an","word.presence.off":"abwesend","word.presence.on":"anwesend","word.switches.off":"aus","word.switches.on":"an","f.name_width":"Namensbreite","namew.auto":"Voller Name, Icons rücken bei Platzmangel weiter","namew.fixed":"Feste Spalten, Name darf abgeschnitten werden","dlg.light":"Lampen","dlg.temp":"Temperatur","dlg.humidity":"Luftfeuchte","dlg.co2":"CO₂","rt.all_lights":"Alle Lampen","rt.brightness":"Helligkeit","word.light.on":"an","word.light.off":"aus","f.power_confirm_mode":"Bestätigung","confirm.none":"Keine","confirm.dialog":"Dialog","confirm.slide":"Schieben","confirm.code":"PIN-Code","confirm.hold":"Halten","f.power_confirm_code":"PIN-Code","f.power_confirm_seconds":"Haltedauer (Sekunden)","h.power_confirm_code":"Schützt nur vor versehentlichem Tippen. Der Code steht im Klartext in der Konfiguration.","rt.slide":"Zum Bestätigen schieben","rt.enter_code":"Code eingeben","rt.code_wrong":"Falscher Code","rt.delete":"Löschen","el.vacuum":"Saugroboter","dlg.vacuum":"Saugroboter","mode.battery":"Akkustand","mode.fan":"Saugstufe","vac.cleaning":"Reinigt","vac.returning":"Kehrt zurück","vac.docked":"An Station","vac.paused":"Pausiert","vac.idle":"Bereit","vac.error":"Fehler","vac.start":"Starten","vac.pause":"Pause","vac.stop":"Stopp","vac.return_to_base":"Zur Station","vac.locate":"Orten","vac.battery":"Akku","vac.fan":"Saugstufe","word.vacuum.on":"aktiv","word.vacuum.off":"inaktiv","sec.submenus":"Untermenüs","rt.submenu":"Untermenü öffnen","ed.submenu_n":"Eintrag {n}","ed.add_submenu":"Eintrag hinzufügen","ed.del_submenu":"Eintrag löschen","sub.icon":"Symbol","sub.label":"Beschriftung","sub.entity":"Entität","sub.active_state":"Aktiver Zustand (genau, optional)","sub.color":"Aktive Farbe","sub.action":"Aktion","f.low_performance_mode":"Ressourcensparmodus","h.low_performance_mode":"Reduziert Animationen und Laufschrift. Alarme bleiben sichtbar, Steuerung und Bestätigungen bleiben vollständig aktiv.","f.light_color_control":"Farbsteuerung anzeigen","h.light_color_control":"Farbe und Farbtemperatur im Lichtdialog anzeigen, sofern unterstützt. Standard: aus.","rt.light_color":"Farbe","rt.light_kelvin":"Farbtemperatur","ed.alarmtext_submenu":"Alarmtext-Untermenü","mode.average":"Durchschnitt","s.value_entity":"Entität für Wert / Status","h.temp_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","h.humidity_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","h.co2_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","mode.average_battery":"Durchschnittlicher Akkustand","mode.group_summary":"Gruppenstatus","s.average_entities":"Entitäten für Durchschnitt","rt.light_saturation":"Sättigung","f.light_show_brightness":"Helligkeit anzeigen","h.light_show_brightness":"Standard: an. Zeigt den Helligkeitsregler, sofern unterstützt.","f.light_show_color":"Farbe anzeigen","h.light_show_color":"Standard: aus. Zeigt den Regenbogen-Farbregler, sofern unterstützt.","f.light_show_saturation":"Sättigung anzeigen","h.light_show_saturation":"Standard: aus. Zeigt den Sättigungsregler, sofern unterstützt.","f.light_show_color_temperature":"Farbtemperatur anzeigen","h.light_show_color_temperature":"Standard: aus. Zeigt den Warmweiß-Kaltweiß-Regler, sofern unterstützt.","s.groups_expanded":"Gruppen aufgeklappt anzeigen","h.groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","rt.group_expand":"Gruppe aufklappen: {name} ({count})","rt.group_collapse":"Gruppe zuklappen: {name} ({count})","dlg.groups":"Gruppe","h.power_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.light_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.temp_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.humidity_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.co2_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.openings_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.locks_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.switches_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.covers_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.batteries_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.offline_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.vacuum_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.media_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.presence_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus."},"en":{"a.attribute":"Attribute (empty = state of the entity)","a.color":"Alarm color (empty = red)","a.effect":"Effect","a.entity":"Entity","a.from":"From","a.icon":"Icon","a.show":"Display on alarm","a.text":"Alarm text","a.to":"To","a.trigger":"Alarm trigger","a.value":"Limit","ago.day":"{n} days ago","ago.hour":"{n} h ago","ago.min":"{n} min ago","ago.now":"just now","align.center":"Center","align.left":"Left","align.right":"Right","b.color":"Color when active","b.entity":"Entity (optional, sets the state)","b.icon":"Icon","card.desc":"Room card with light bar, sensors, windows/doors, locks, switches, covers, batteries, offline devices, alarms and custom buttons","disp.icon":"Icon only","disp.icon_text":"Icon and text","disp.icon_text_plain":"Icon and text, without background","disp.text":"Text only","disp.text_plain":"Text only, without background","dlg.batteries":"Batteries","dlg.covers":"Shutters / covers","dlg.locks":"Locks","dlg.offline":"Offline devices","dlg.openings":"Windows and doors","dlg.power":"On/Off","dlg.switches":"Switches","ed.add_alarm":"Add alarm","ed.add_button":"Add button","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Delete alarm","ed.del_button":"Delete button","ed.donate":"Support RoomPilot with a donation","ed.donate_sub":"RoomPilot is free. If it makes your dashboard better, a small donation is very welcome.","ed.no_alarm":"No alarm yet. Use \"Add alarm\" to create up to 5.","ed.no_button":"No button yet. Use \"Add button\" to create up to 5.","ed.order_hint":"Row 1 always starts with the room icon and the name and ends with the On/Off button. Icons you put in row 1 sit in between. Everything else starts at row 2 in this order. Drag or use the arrows to change the order. \"Auto\" means: simply one after the other.","effect.pulse":"Pulsing","effect.static":"Steady","el.alarmtext":"Alarm text","el.batteries":"Batteries","el.co2":"CO2","el.covers":"Shutters / covers","el.humidity":"Humidity","el.icon":"Room icon","el.light":"Light","el.locks":"Locks","el.media":"Media player","el.name":"Name","el.nowplaying":"Now playing","el.offline":"Offline devices","el.openings":"Windows / doors","el.power":"On/Off button","el.presence":"People","el.switches":"Switches","el.temp":"Temperature","f.accent_fallback":"Default bar color (R,G,B)","f.area":"Area","f.bar_opacity":"Bar opacity","f.batteries_limit":"Battery limit in % (default 10)","f.column_width":"Column width (px, default 44, 0 = share the width)","f.columns":"Max. columns (0 = as many as fit)","f.dialog_timeout":"Close dialogs automatically after (seconds, 0 = never)","f.gap":"Spacing between icons (px)","f.gap_x":"Horizontal spacing (px, empty = spacing)","f.gap_y":"Vertical spacing (px, empty = spacing)","f.grid_align":"Alignment with fixed column width","f.header_align":"Alignment of the icons in row 1","f.icon":"Room icon (empty = area icon)","f.icon_hide":"Hide room icon","f.icon_size":"Icon size (px)","f.media_nowplaying":"Also show a \"Now playing\" row","f.media_nowplaying_label":"Text before the title","f.name":"Display name (empty = area name)","f.name_hide":"Hide name","f.name_size":"Name size (px)","f.name_span":"Name width (columns)","f.padding":"Inner padding (px)","f.power_confirm":"Ask for confirmation before switching","f.power_entities":"Entities for On/Off","f.radius":"Corner radius (px, empty = theme)","f.row_height":"Row height (px)","h.alarm_attribute":"E.g. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Placeholders: {value}, {limit}, {name}, {sensor.xyz} (state), {sensor.xyz|attribute}","h.column_width":"All icons have this fixed width. The number of columns follows the card width.","h.columns":"Upper limit for the number of columns.","h.exclude":"Entities from the area that should not be used.","h.gap":"Fixed spacing between the icons.","h.include":"Added to the entities found in the area. For single values, included entities are preferred.","h.media_nowplaying_label":"E.g. \"Now playing\". App, artist and title follow.","h.name_span":"Only used with fixed name width.","mode.count_of":"Active of total (e.g. 2/3 on)","mode.count_off":"Inactive count (e.g. 1 off)","mode.count_on":"Active count (e.g. 2 on)","mode.entity":"State of another entity","mode.manual":"Manual text","mode.title":"Entity name","mode.value":"Value / state","order.nowplaying":"Now playing (own row)","row.auto":"Auto","row.n":"Row {n}","rt.cancel":"Cancel","rt.close":"Close","rt.closed":"Closed","rt.confirm":"Confirm","rt.confirm_off":"Really switch off?","rt.confirm_on":"Really switch on?","rt.confirm_title":"Confirm","rt.invalid":"Invalid configuration","rt.last_seen":"last seen {ago}","rt.lock":"Lock","rt.none":"No entries.","rt.nowplaying_label":"Now playing","rt.off":"Off","rt.on":"On","rt.open":"Open","rt.paused":"Paused","rt.unavailable":"unavailable","rt.unlock":"Unlock","s.display":"Display","s.double_tap_action":"Double tap action","s.entities":"Entities","s.entity":"Entity","s.exclude":"Exclude (entities from the area to ignore)","s.hold_action":"Hold action","s.include":"Also include (additional entities)","s.sort":"Sorting in the dialog","s.source":"Entity selection","s.span":"Width (columns)","s.tap_action":"Tap action","s.text":"Manual text","s.text_entity":"Entity for the text","s.text_mode":"What does the text show?","s.visibility":"Visibility","sec.actions":"Actions","sec.alarms":"Alarms","sec.bar":"Click on the card (bar)","sec.buttons":"Custom buttons","sec.design":"Appearance","sec.general":"General","sec.look":"Appearance","sec.more":"More spacing and sizes","sec.order":"Order and rows","sec.roomicon":"Click on the room icon","show.card":"Whole card","show.card_icon":"Whole card and icon","show.card_text":"Whole card and text","show.card_text_icon":"Whole card, text and icon","show.icon":"Icon in the grid","show.icon_big":"Large icon","show.text":"Text only","show.text_icon":"Text and icon","sort.alpha":"Alphabetical","sort.manual":"Manual (order of selection)","sort.recent":"Recently used","sort.state":"By state","src.auto":"Automatic (from the area)","src.manual":"Manual (only the entities listed)","trig.above":"Value higher than","trig.below":"Value lower than","trig.false":"False (off, false, closed ...)","trig.outside":"Value not between","trig.true":"True (on, true, open ...)","vis.active":"Only show when active","vis.always":"Always show","vis.hidden":"Hide","word.batteries.off":"ok","word.batteries.on":"low","word.covers.off":"closed","word.covers.on":"open","word.locks.off":"locked","word.locks.on":"unlocked","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"closed","word.openings.on":"open","word.power.off":"off","word.power.on":"on","word.presence.off":"absent","word.presence.on":"present","word.switches.off":"off","word.switches.on":"on","f.name_width":"Name width","namew.auto":"Full name, icons move to the next row if needed","namew.fixed":"Fixed columns, name may be truncated","dlg.light":"Lights","dlg.temp":"Temperature","dlg.humidity":"Humidity","dlg.co2":"CO₂","rt.all_lights":"All lights","rt.brightness":"Brightness","word.light.on":"on","word.light.off":"off","f.power_confirm_mode":"Confirmation","confirm.none":"None","confirm.dialog":"Dialog","confirm.slide":"Slide","confirm.code":"PIN code","confirm.hold":"Hold","f.power_confirm_code":"PIN code","f.power_confirm_seconds":"Hold time (seconds)","h.power_confirm_code":"Only prevents accidental taps. The code is stored in plain text in the configuration.","rt.slide":"Slide to confirm","rt.enter_code":"Enter code","rt.code_wrong":"Incorrect code","rt.delete":"Delete","el.vacuum":"Vacuum","dlg.vacuum":"Robot vacuums","mode.battery":"Battery level","mode.fan":"Fan speed","vac.cleaning":"Cleaning","vac.returning":"Returning","vac.docked":"Docked","vac.paused":"Paused","vac.idle":"Idle","vac.error":"Error","vac.start":"Start","vac.pause":"Pause","vac.stop":"Stop","vac.return_to_base":"Dock","vac.locate":"Locate","vac.battery":"Battery","vac.fan":"Fan speed","word.vacuum.on":"active","word.vacuum.off":"inactive","sec.submenus":"Submenus","rt.submenu":"Open submenu","ed.submenu_n":"Entry {n}","ed.add_submenu":"Add entry","ed.del_submenu":"Delete entry","sub.icon":"Icon","sub.label":"Label","sub.entity":"Entity","sub.active_state":"Active state (exact match, optional)","sub.color":"Active color","sub.action":"Action","f.low_performance_mode":"Low performance mode","h.low_performance_mode":"Reduces animations and scrolling text. Alarms remain visible and controls and confirmations remain fully functional.","f.light_color_control":"Show color controls","h.light_color_control":"Show supported color and color temperature controls in the light dialog. Default: off.","rt.light_color":"Color","rt.light_kelvin":"Color temperature","ed.alarmtext_submenu":"Alarm text submenu","mode.average":"Average","s.value_entity":"Entity for value / status","h.temp_value_entity":"Displays the reading of one of the selected sensor entities.","h.humidity_value_entity":"Displays the reading of one of the selected sensor entities.","h.co2_value_entity":"Displays the reading of one of the selected sensor entities.","mode.average_battery":"Average battery level","mode.group_summary":"Group summary","s.average_entities":"Entities for average","rt.light_saturation":"Saturation","f.light_show_brightness":"Show brightness","h.light_show_brightness":"Default: on. Shows the brightness slider where supported.","f.light_show_color":"Show color","h.light_show_color":"Default: off. Shows the rainbow hue slider where supported.","f.light_show_saturation":"Show saturation","h.light_show_saturation":"Default: off. Shows the saturation slider where supported.","f.light_show_color_temperature":"Show color temperature","h.light_show_color_temperature":"Default: off. Shows the warm-to-cool white slider where supported.","s.groups_expanded":"Show groups expanded","h.groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","rt.group_expand":"Expand group: {name} ({count})","rt.group_collapse":"Collapse group: {name} ({count})","dlg.groups":"Group","h.power_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.light_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.temp_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.humidity_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.co2_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.openings_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.locks_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.switches_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.covers_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.batteries_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.offline_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.vacuum_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.media_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.presence_groups_expanded":"Automatically expand groups when opening the dialog. Default: off."},"es":{"a.attribute":"Atributo (vacío = estado de la entidad)","a.color":"Color de alarma (vacío = rojo)","a.effect":"Efecto","a.entity":"Entidad","a.from":"Desde","a.icon":"Icono","a.show":"Visualización en alarma","a.text":"Texto de alarma","a.to":"Hasta","a.trigger":"Disparador de la alarma","a.value":"Límite","ago.day":"hace {n} días","ago.hour":"hace {n} h","ago.min":"hace {n} min","ago.now":"ahora mismo","align.center":"Centro","align.left":"Izquierda","align.right":"Derecha","b.color":"Color cuando está activo","b.entity":"Entidad (opcional, define el estado)","b.icon":"Icono","card.desc":"Tarjeta de habitación con barra de luz, sensores, ventanas/puertas, cerraduras, interruptores, persianas, baterías, dispositivos sin conexión, alarmas y botones personalizados","disp.icon":"Solo icono","disp.icon_text":"Icono y texto","disp.icon_text_plain":"Icono y texto, sin fondo","disp.text":"Solo texto","disp.text_plain":"Solo texto, sin fondo","dlg.batteries":"Baterías","dlg.covers":"Persianas","dlg.locks":"Cerraduras","dlg.offline":"Dispositivos sin conexión","dlg.openings":"Ventanas y puertas","dlg.power":"Encendido/apagado","dlg.switches":"Interruptores","ed.add_alarm":"Añadir alarma","ed.add_button":"Añadir botón","ed.alarm_n":"Alarma {n}","ed.button_n":"Botón {n}","ed.del_alarm":"Eliminar alarma","ed.del_button":"Eliminar botón","ed.donate":"Apoya RoomPilot con una donación","ed.donate_sub":"RoomPilot es gratuito. Si mejora tu panel, una pequeña donación es muy bienvenida.","ed.no_alarm":"Aún no hay alarmas. Con \"Añadir alarma\" puedes crear hasta 5.","ed.no_button":"Aún no hay botones. Con \"Añadir botón\" puedes crear hasta 5.","ed.order_hint":"La fila 1 siempre empieza con el icono de la habitación y el nombre y termina con el botón de encendido/apagado. Los iconos que pongas en la fila 1 quedan en medio. Todo lo demás empieza en la fila 2 en este orden. Arrastra o usa las flechas para cambiar el orden. \"Auto\" significa: uno tras otro.","effect.pulse":"Pulsante","effect.static":"Fijo","el.alarmtext":"Texto de alarma","el.batteries":"Baterías","el.co2":"CO2","el.covers":"Persianas","el.humidity":"Humedad","el.icon":"Icono de la habitación","el.light":"Luz","el.locks":"Cerraduras","el.media":"Reproductor multimedia","el.name":"Nombre","el.nowplaying":"Reproduciendo","el.offline":"Dispositivos sin conexión","el.openings":"Ventanas / puertas","el.power":"Botón encendido/apagado","el.presence":"Personas","el.switches":"Interruptores","el.temp":"Temperatura","f.accent_fallback":"Color de barra por defecto (R,G,B)","f.area":"Área","f.bar_opacity":"Opacidad de la barra","f.batteries_limit":"Límite de batería en % (por defecto 10)","f.column_width":"Ancho de columna (px, por defecto 44, 0 = repartir el ancho)","f.columns":"Máx. columnas (0 = todas las que quepan)","f.dialog_timeout":"Cerrar diálogos automáticamente tras (segundos, 0 = nunca)","f.gap":"Espacio entre iconos (px)","f.gap_x":"Espacio horizontal (px, vacío = espacio)","f.gap_y":"Espacio vertical (px, vacío = espacio)","f.grid_align":"Alineación con ancho de columna fijo","f.header_align":"Alineación de los iconos de la fila 1","f.icon":"Icono de la habitación (vacío = icono del área)","f.icon_hide":"Ocultar icono de la habitación","f.icon_size":"Tamaño del icono (px)","f.media_nowplaying":"Mostrar también una fila \"Reproduciendo\"","f.media_nowplaying_label":"Texto antes del título","f.name":"Nombre mostrado (vacío = nombre del área)","f.name_hide":"Ocultar nombre","f.name_size":"Tamaño del nombre (px)","f.name_span":"Anchura del nombre (columnas)","f.padding":"Margen interior (px)","f.power_confirm":"Pedir confirmación antes de cambiar","f.power_entities":"Entidades para encender/apagar","f.radius":"Radio de las esquinas (px, vacío = tema)","f.row_height":"Altura de fila (px)","h.alarm_attribute":"P. ej. temperature, current_temperature, volume_level (en %)","h.alarm_text":"Marcadores: {value}, {limit}, {name}, {sensor.xyz} (estado), {sensor.xyz|atributo}","h.column_width":"Todos los iconos tienen este ancho fijo. El número de columnas depende del ancho de la tarjeta.","h.columns":"Límite superior del número de columnas.","h.exclude":"Entidades del área que no se deben usar.","h.gap":"Espacio fijo entre los iconos.","h.include":"Se añaden a las entidades encontradas en el área. En valores únicos, las incluidas tienen prioridad.","h.media_nowplaying_label":"P. ej. \"Reproduciendo\". Después vienen app, artista y título.","h.name_span":"Solo con anchura fija.","mode.count_of":"Activos de total (p. ej. 2/3 encendidos)","mode.count_off":"Cantidad inactiva (p. ej. 1 apagado)","mode.count_on":"Cantidad activa (p. ej. 2 encendidos)","mode.entity":"Estado de otra entidad","mode.manual":"Texto manual","mode.title":"Nombre de la entidad","mode.value":"Valor / estado","order.nowplaying":"Reproduciendo (fila propia)","row.auto":"Auto","row.n":"Fila {n}","rt.cancel":"Cancelar","rt.close":"Cerrar","rt.closed":"Cerrado","rt.confirm":"Confirmar","rt.confirm_off":"¿Apagar de verdad?","rt.confirm_on":"¿Encender de verdad?","rt.confirm_title":"Confirmar","rt.invalid":"Configuración no válida","rt.last_seen":"visto por última vez {ago}","rt.lock":"Cerrar con llave","rt.none":"Sin entradas.","rt.nowplaying_label":"Reproduciendo","rt.off":"Apagado","rt.on":"Encendido","rt.open":"Abierto","rt.paused":"En pausa","rt.unavailable":"no disponible","rt.unlock":"Abrir con llave","s.display":"Visualización","s.double_tap_action":"Acción al tocar dos veces","s.entities":"Entidades","s.entity":"Entidad","s.exclude":"Excluir (entidades del área que se ignoran)","s.hold_action":"Acción al mantener","s.include":"Incluir además (entidades adicionales)","s.sort":"Orden en el diálogo","s.source":"Selección de entidades","s.span":"Ancho (columnas)","s.tap_action":"Acción al tocar","s.text":"Texto manual","s.text_entity":"Entidad para el texto","s.text_mode":"¿Qué muestra el texto?","s.visibility":"Visibilidad","sec.actions":"Acciones","sec.alarms":"Alarmas","sec.bar":"Clic en la tarjeta (barra)","sec.buttons":"Botones personalizados","sec.design":"Apariencia","sec.general":"General","sec.look":"Apariencia","sec.more":"Más espacios y tamaños","sec.order":"Orden y filas","sec.roomicon":"Clic en el icono de la habitación","show.card":"Toda la tarjeta","show.card_icon":"Toda la tarjeta e icono","show.card_text":"Toda la tarjeta y texto","show.card_text_icon":"Toda la tarjeta, texto e icono","show.icon":"Icono en la cuadrícula","show.icon_big":"Icono grande","show.text":"Solo texto","show.text_icon":"Texto e icono","sort.alpha":"Alfabético","sort.manual":"Manual (orden de selección)","sort.recent":"Usados recientemente","sort.state":"Por estado","src.auto":"Automática (del área)","src.manual":"Manual (solo las entidades indicadas)","trig.above":"Valor mayor que","trig.below":"Valor menor que","trig.false":"Falso (off, false, cerrado ...)","trig.outside":"Valor fuera del rango","trig.true":"Verdadero (on, true, abierto ...)","vis.active":"Mostrar solo si está activo","vis.always":"Mostrar siempre","vis.hidden":"Ocultar","word.batteries.off":"ok","word.batteries.on":"bajas","word.covers.off":"cerradas","word.covers.on":"abiertas","word.locks.off":"cerradas","word.locks.on":"abiertas","word.offline.off":"en línea","word.offline.on":"sin conexión","word.openings.off":"cerrados","word.openings.on":"abiertos","word.power.off":"apagados","word.power.on":"encendidos","word.presence.off":"ausentes","word.presence.on":"presentes","word.switches.off":"apagados","word.switches.on":"encendidos","f.name_width":"Anchura del nombre","namew.auto":"Nombre completo, los iconos pasan a la siguiente fila si es necesario","namew.fixed":"Columnas fijas, el nombre puede truncarse","dlg.light":"Luces","dlg.temp":"Temperatura","dlg.humidity":"Humedad","dlg.co2":"CO₂","rt.all_lights":"Todas las luces","rt.brightness":"Brillo","word.light.on":"encendidas","word.light.off":"apagadas","f.power_confirm_mode":"Confirmación","confirm.none":"Ninguna","confirm.dialog":"Diálogo","confirm.slide":"Deslizar","confirm.code":"Código PIN","confirm.hold":"Mantener pulsado","f.power_confirm_code":"Código PIN","f.power_confirm_seconds":"Duración de pulsación (segundos)","h.power_confirm_code":"Solo evita pulsaciones accidentales. El código se guarda en texto plano en la configuración.","rt.slide":"Desliza para confirmar","rt.enter_code":"Introduce el código","rt.code_wrong":"Código incorrecto","rt.delete":"Borrar","el.vacuum":"Robot aspirador","dlg.vacuum":"Robots aspiradores","mode.battery":"Nivel de batería","mode.fan":"Potencia de aspiración","vac.cleaning":"Limpiando","vac.returning":"Regresando","vac.docked":"En la base","vac.paused":"En pausa","vac.idle":"En espera","vac.error":"Error","vac.start":"Iniciar","vac.pause":"Pausar","vac.stop":"Detener","vac.return_to_base":"A la base","vac.locate":"Localizar","vac.battery":"Batería","vac.fan":"Potencia de aspiración","word.vacuum.on":"activos","word.vacuum.off":"inactivos","sec.submenus":"Submenús","rt.submenu":"Abrir submenú","ed.submenu_n":"Entrada {n}","ed.add_submenu":"Añadir entrada","ed.del_submenu":"Eliminar entrada","sub.icon":"Icono","sub.label":"Etiqueta","sub.entity":"Entidad","sub.active_state":"Estado activo (exacto, opcional)","sub.color":"Color activo","sub.action":"Acción","f.low_performance_mode":"Modo de bajo consumo de recursos","h.low_performance_mode":"Reduce las animaciones y el texto desplazable. Las alarmas siguen visibles y los controles y confirmaciones funcionan normalmente.","f.light_color_control":"Mostrar controles de color","h.light_color_control":"Muestra los controles compatibles de color y temperatura de color. Desactivado por defecto.","rt.light_color":"Color","rt.light_kelvin":"Temperatura de color","ed.alarmtext_submenu":"Submenú del texto de alarma","mode.average":"Promedio","s.value_entity":"Entidad para valor / estado","h.temp_value_entity":"Muestra el valor de una de las entidades seleccionadas.","h.humidity_value_entity":"Muestra el valor de una de las entidades seleccionadas.","h.co2_value_entity":"Muestra el valor de una de las entidades seleccionadas.","mode.average_battery":"Nivel medio de batería","mode.group_summary":"Resumen del grupo","s.average_entities":"Entidades para el promedio","rt.light_saturation":"Saturación","f.light_show_brightness":"Mostrar brillo","h.light_show_brightness":"Activado por defecto. Muestra el control de brillo si es compatible.","f.light_show_color":"Mostrar color","h.light_show_color":"Desactivado por defecto. Muestra el control de tono si es compatible.","f.light_show_saturation":"Mostrar saturación","h.light_show_saturation":"Desactivado por defecto. Muestra el control de saturación si es compatible.","f.light_show_color_temperature":"Mostrar temperatura de color","h.light_show_color_temperature":"Desactivado por defecto. Muestra el control de blanco cálido a frío si es compatible.","s.groups_expanded":"Mostrar grupos expandidos","h.groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","rt.group_expand":"Expandir grupo: {name} ({count})","rt.group_collapse":"Contraer grupo: {name} ({count})","dlg.groups":"Grupo","h.power_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.light_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.temp_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.humidity_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.co2_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.openings_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.locks_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.switches_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.covers_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.batteries_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.offline_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.vacuum_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.media_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.presence_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto."},"it":{"a.attribute":"Attributo (vuoto = stato dell'entità)","a.color":"Colore dell'allarme (vuoto = rosso)","a.effect":"Effetto","a.entity":"Entità","a.from":"Da","a.icon":"Icona","a.show":"Visualizzazione in allarme","a.text":"Testo dell'allarme","a.to":"A","a.trigger":"Trigger dell'allarme","a.value":"Limite","ago.day":"{n} giorni fa","ago.hour":"{n} h fa","ago.min":"{n} min fa","ago.now":"proprio ora","align.center":"Centro","align.left":"Sinistra","align.right":"Destra","b.color":"Colore quando attivo","b.entity":"Entità (facoltativa, determina lo stato)","b.icon":"Icona","card.desc":"Scheda stanza con barra luce, sensori, finestre/porte, serrature, interruttori, tapparelle, batterie, dispositivi offline, allarmi e pulsanti personalizzati","disp.icon":"Solo icona","disp.icon_text":"Icona e testo","disp.icon_text_plain":"Icona e testo, senza sfondo","disp.text":"Solo testo","disp.text_plain":"Solo testo, senza sfondo","dlg.batteries":"Batterie","dlg.covers":"Tapparelle","dlg.locks":"Serrature","dlg.offline":"Dispositivi offline","dlg.openings":"Finestre e porte","dlg.power":"Acceso/spento","dlg.switches":"Interruttori","ed.add_alarm":"Aggiungi allarme","ed.add_button":"Aggiungi pulsante","ed.alarm_n":"Allarme {n}","ed.button_n":"Pulsante {n}","ed.del_alarm":"Elimina allarme","ed.del_button":"Elimina pulsante","ed.donate":"Sostieni RoomPilot con una donazione","ed.donate_sub":"RoomPilot è gratuito. Se migliora la tua dashboard, una piccola donazione è molto gradita.","ed.no_alarm":"Nessun allarme. Con \"Aggiungi allarme\" puoi crearne fino a 5.","ed.no_button":"Nessun pulsante. Con \"Aggiungi pulsante\" puoi crearne fino a 5.","ed.order_hint":"La riga 1 inizia sempre con l'icona della stanza e il nome e termina con il pulsante acceso/spento. Le icone che metti nella riga 1 stanno in mezzo. Tutto il resto inizia dalla riga 2 in questo ordine. Trascina o usa le frecce per cambiare l'ordine. \"Auto\" significa: una dopo l'altra.","effect.pulse":"Pulsante","effect.static":"Fisso","el.alarmtext":"Testo dell'allarme","el.batteries":"Batterie","el.co2":"CO2","el.covers":"Tapparelle","el.humidity":"Umidità","el.icon":"Icona della stanza","el.light":"Luce","el.locks":"Serrature","el.media":"Lettore multimediale","el.name":"Nome","el.nowplaying":"In riproduzione","el.offline":"Dispositivi offline","el.openings":"Finestre / porte","el.power":"Pulsante acceso/spento","el.presence":"Persone","el.switches":"Interruttori","el.temp":"Temperatura","f.accent_fallback":"Colore barra predefinito (R,G,B)","f.area":"Area","f.bar_opacity":"Opacità della barra","f.batteries_limit":"Limite batteria in % (predefinito 10)","f.column_width":"Larghezza colonna (px, predefinito 44, 0 = distribuisci la larghezza)","f.columns":"Max. colonne (0 = quante ne entrano)","f.dialog_timeout":"Chiudi i dialoghi automaticamente dopo (secondi, 0 = mai)","f.gap":"Spazio tra le icone (px)","f.gap_x":"Spazio orizzontale (px, vuoto = spazio)","f.gap_y":"Spazio verticale (px, vuoto = spazio)","f.grid_align":"Allineamento con larghezza colonna fissa","f.header_align":"Allineamento delle icone nella riga 1","f.icon":"Icona della stanza (vuoto = icona dell'area)","f.icon_hide":"Nascondi icona della stanza","f.icon_size":"Dimensione icona (px)","f.media_nowplaying":"Mostra anche una riga \"In riproduzione\"","f.media_nowplaying_label":"Testo prima del titolo","f.name":"Nome visualizzato (vuoto = nome dell'area)","f.name_hide":"Nascondi nome","f.name_size":"Dimensione nome (px)","f.name_span":"Larghezza del nome (colonne)","f.padding":"Margine interno (px)","f.power_confirm":"Chiedi conferma prima di commutare","f.power_entities":"Entità per acceso/spento","f.radius":"Raggio degli angoli (px, vuoto = tema)","f.row_height":"Altezza riga (px)","h.alarm_attribute":"Ad es. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Segnaposto: {value}, {limit}, {name}, {sensor.xyz} (stato), {sensor.xyz|attributo}","h.column_width":"Tutte le icone hanno questa larghezza fissa. Il numero di colonne dipende dalla larghezza della scheda.","h.columns":"Limite massimo del numero di colonne.","h.exclude":"Entità dell'area da non utilizzare.","h.gap":"Spazio fisso tra le icone.","h.include":"Vengono aggiunte alle entità trovate nell'area. Per i valori singoli hanno la precedenza.","h.media_nowplaying_label":"Ad es. \"In riproduzione\". Seguono app, artista e titolo.","h.name_span":"Solo con larghezza fissa.","mode.count_of":"Attivi su totale (es. 2/3 accesi)","mode.count_off":"Numero inattivi (es. 1 spento)","mode.count_on":"Numero attivi (es. 2 accesi)","mode.entity":"Stato di un'altra entità","mode.manual":"Testo manuale","mode.title":"Nome dell'entità","mode.value":"Valore / stato","order.nowplaying":"In riproduzione (riga propria)","row.auto":"Auto","row.n":"Riga {n}","rt.cancel":"Annulla","rt.close":"Chiudi","rt.closed":"Chiuso","rt.confirm":"Conferma","rt.confirm_off":"Spegnere davvero?","rt.confirm_on":"Accendere davvero?","rt.confirm_title":"Conferma","rt.invalid":"Configurazione non valida","rt.last_seen":"visto l'ultima volta {ago}","rt.lock":"Chiudi a chiave","rt.none":"Nessuna voce.","rt.nowplaying_label":"In riproduzione","rt.off":"Spento","rt.on":"Acceso","rt.open":"Aperto","rt.paused":"In pausa","rt.unavailable":"non disponibile","rt.unlock":"Apri","s.display":"Visualizzazione","s.double_tap_action":"Azione al doppio tocco","s.entities":"Entità","s.entity":"Entità","s.exclude":"Escludi (entità dell'area da ignorare)","s.hold_action":"Azione alla pressione prolungata","s.include":"Includi anche (entità aggiuntive)","s.sort":"Ordinamento nel dialogo","s.source":"Selezione delle entità","s.span":"Larghezza (colonne)","s.tap_action":"Azione al tocco","s.text":"Testo manuale","s.text_entity":"Entità per il testo","s.text_mode":"Cosa mostra il testo?","s.visibility":"Visibilità","sec.actions":"Azioni","sec.alarms":"Allarmi","sec.bar":"Clic sulla scheda (barra)","sec.buttons":"Pulsanti personalizzati","sec.design":"Aspetto","sec.general":"Generale","sec.look":"Aspetto","sec.more":"Altre spaziature e dimensioni","sec.order":"Ordine e righe","sec.roomicon":"Clic sull'icona della stanza","show.card":"Intera scheda","show.card_icon":"Intera scheda e icona","show.card_text":"Intera scheda e testo","show.card_text_icon":"Intera scheda, testo e icona","show.icon":"Icona nella griglia","show.icon_big":"Icona grande","show.text":"Solo testo","show.text_icon":"Testo e icona","sort.alpha":"Alfabetico","sort.manual":"Manuale (ordine di selezione)","sort.recent":"Usati di recente","sort.state":"Per stato","src.auto":"Automatica (dall'area)","src.manual":"Manuale (solo le entità indicate)","trig.above":"Valore superiore a","trig.below":"Valore inferiore a","trig.false":"Falso (off, false, chiuso ...)","trig.outside":"Valore non compreso tra","trig.true":"Vero (on, true, aperto ...)","vis.active":"Mostra solo se attivo","vis.always":"Mostra sempre","vis.hidden":"Nascondi","word.batteries.off":"ok","word.batteries.on":"scariche","word.covers.off":"chiuse","word.covers.on":"aperte","word.locks.off":"chiuse","word.locks.on":"aperte","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"chiusi","word.openings.on":"aperti","word.power.off":"spenti","word.power.on":"accesi","word.presence.off":"assenti","word.presence.on":"presenti","word.switches.off":"spenti","word.switches.on":"accesi","f.name_width":"Larghezza del nome","namew.auto":"Nome completo, le icone passano alla riga successiva se necessario","namew.fixed":"Colonne fisse, il nome può essere troncato","dlg.light":"Luci","dlg.temp":"Temperatura","dlg.humidity":"Umidità","dlg.co2":"CO₂","rt.all_lights":"Tutte le luci","rt.brightness":"Luminosità","word.light.on":"accese","word.light.off":"spente","f.power_confirm_mode":"Conferma","confirm.none":"Nessuna","confirm.dialog":"Finestra di conferma","confirm.slide":"Scorri","confirm.code":"Codice PIN","confirm.hold":"Tieni premuto","f.power_confirm_code":"Codice PIN","f.power_confirm_seconds":"Durata pressione (secondi)","h.power_confirm_code":"Evita solo tocchi accidentali. Il codice è salvato in chiaro nella configurazione.","rt.slide":"Scorri per confermare","rt.enter_code":"Inserisci il codice","rt.code_wrong":"Codice errato","rt.delete":"Cancella","el.vacuum":"Robot aspirapolvere","dlg.vacuum":"Robot aspirapolvere","mode.battery":"Livello batteria","mode.fan":"Potenza di aspirazione","vac.cleaning":"Pulizia","vac.returning":"Ritorno alla base","vac.docked":"Alla base","vac.paused":"In pausa","vac.idle":"Inattivo","vac.error":"Errore","vac.start":"Avvia","vac.pause":"Pausa","vac.stop":"Arresta","vac.return_to_base":"Alla base","vac.locate":"Localizza","vac.battery":"Batteria","vac.fan":"Potenza di aspirazione","word.vacuum.on":"attivi","word.vacuum.off":"inattivi","sec.submenus":"Sottomenu","rt.submenu":"Apri sottomenu","ed.submenu_n":"Voce {n}","ed.add_submenu":"Aggiungi voce","ed.del_submenu":"Elimina voce","sub.icon":"Icona","sub.label":"Etichetta","sub.entity":"Entità","sub.active_state":"Stato attivo (esatto, facoltativo)","sub.color":"Colore attivo","sub.action":"Azione","f.low_performance_mode":"Modalità a basso consumo di risorse","h.low_performance_mode":"Riduce animazioni e testo scorrevole. Gli allarmi restano visibili e i comandi e le conferme funzionano normalmente.","f.light_color_control":"Mostra controlli colore","h.light_color_control":"Mostra i controlli supportati di colore e temperatura colore. Disattivato per impostazione predefinita.","rt.light_color":"Colore","rt.light_kelvin":"Temperatura colore","ed.alarmtext_submenu":"Sottomenu testo allarme","mode.average":"Media","s.value_entity":"Entità per valore / stato","h.temp_value_entity":"Mostra il valore di una delle entità selezionate.","h.humidity_value_entity":"Mostra il valore di una delle entità selezionate.","h.co2_value_entity":"Mostra il valore di una delle entità selezionate.","mode.average_battery":"Livello medio batteria","mode.group_summary":"Riepilogo gruppo","s.average_entities":"Entità per la media","rt.light_saturation":"Saturazione","f.light_show_brightness":"Mostra luminosità","h.light_show_brightness":"Attivo per impostazione predefinita. Mostra il cursore luminosità se supportato.","f.light_show_color":"Mostra colore","h.light_show_color":"Disattivato per impostazione predefinita. Mostra il cursore tonalità se supportato.","f.light_show_saturation":"Mostra saturazione","h.light_show_saturation":"Disattivato per impostazione predefinita. Mostra il cursore saturazione se supportato.","f.light_show_color_temperature":"Mostra temperatura colore","h.light_show_color_temperature":"Disattivato per impostazione predefinita. Mostra il cursore da bianco caldo a freddo se supportato.","s.groups_expanded":"Mostra gruppi espansi","h.groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","rt.group_expand":"Espandi gruppo: {name} ({count})","rt.group_collapse":"Comprimi gruppo: {name} ({count})","dlg.groups":"Gruppo","h.power_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.light_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.temp_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.humidity_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.co2_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.openings_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.locks_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.switches_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.covers_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.batteries_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.offline_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.vacuum_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.media_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.presence_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita."}};
+  const I18N = {"de":{"a.attribute":"Attribut (leer = Zustand der Entität)","a.color":"Alarmfarbe (leer = rot)","a.effect":"Effekt","a.entity":"Entität","a.from":"Von","a.icon":"Icon","a.show":"Anzeige bei Alarm","a.text":"Alarmtext","a.to":"Bis","a.trigger":"Alarm-Trigger","a.value":"Grenzwert","ago.day":"vor {n} Tagen","ago.hour":"vor {n} Std.","ago.min":"vor {n} Min.","ago.now":"gerade eben","align.center":"Mitte","align.left":"Links","align.right":"Rechts","b.color":"Farbe bei aktivem Zustand","b.entity":"Entität (optional, bestimmt den Zustand)","b.icon":"Icon","card.desc":"Raumkarte mit Licht-Balken, Sensoren, Fenstern/Türen, Schlössern, Schaltern, Rollos, Batterien, Offline-Geräten, Alarmen und Zusatz-Buttons","disp.icon":"Nur Icon","disp.icon_text":"Icon und Text","disp.icon_text_plain":"Icon und Text, ohne Hintergrund","disp.text":"Nur Text","disp.text_plain":"Nur Text, ohne Hintergrund","dlg.batteries":"Batterien","dlg.covers":"Rollos","dlg.locks":"Schlösser","dlg.offline":"Offline-Geräte","dlg.openings":"Fenster und Türen","dlg.power":"Ein/Aus","dlg.switches":"Schalter","ed.add_alarm":"Alarm hinzufügen","ed.add_button":"Button hinzufügen","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Alarm löschen","ed.del_button":"Button löschen","ed.donate":"RoomPilot mit einer Spende unterstützen","ed.donate_sub":"RoomPilot ist kostenlos. Wenn es dein Dashboard besser macht, freue ich mich über eine kleine Spende.","ed.no_alarm":"Noch kein Alarm. Mit „Alarm hinzufügen“ kannst du bis zu 5 anlegen.","ed.no_button":"Noch kein Button. Mit „Button hinzufügen“ kannst du bis zu 5 anlegen.","ed.order_hint":"Zeile 1 beginnt immer mit dem Raum-Icon und dem Namen und endet mit dem Ein/Aus-Button. Icons, die du in Zeile 1 legst, stehen dazwischen. Alles andere beginnt ab Zeile 2 in dieser Reihenfolge. Per Ziehen oder mit den Pfeilen änderst du die Reihenfolge. „Auto“ heißt: einfach der Reihe nach.","effect.pulse":"Pulsierend","effect.static":"Dauerhaft","el.alarmtext":"Alarmtext","el.batteries":"Batterien","el.co2":"CO2","el.covers":"Rollos","el.humidity":"Luftfeuchte","el.icon":"Raum-Icon","el.light":"Licht","el.locks":"Schlösser","el.media":"Mediaplayer","el.name":"Name","el.nowplaying":"Now Playing","el.offline":"Offline-Geräte","el.openings":"Fenster / Türen","el.power":"Ein/Aus-Button","el.presence":"Personen","el.switches":"Schalter","el.temp":"Temperatur","f.accent_fallback":"Standardfarbe Balken (R,G,B)","f.area":"Bereich","f.bar_opacity":"Deckkraft des Balkens","f.batteries_limit":"Batterie-Grenze in % (Standard 10)","f.column_width":"Spaltenbreite (px, Standard 44, 0 = Breite aufteilen)","f.columns":"Max. Spalten (0 = so viele wie passen)","f.dialog_timeout":"Dialoge automatisch schließen nach (Sekunden, 0 = nie)","f.gap":"Abstand zwischen Icons (px)","f.gap_x":"Abstand horizontal (px, leer = Abstand)","f.gap_y":"Abstand vertikal (px, leer = Abstand)","f.grid_align":"Ausrichtung bei fester Spaltenbreite","f.header_align":"Ausrichtung der Icons in Zeile 1","f.icon":"Raum-Icon (leer = Icon des Bereichs)","f.icon_hide":"Raum-Icon ausblenden","f.icon_size":"Icongröße (px)","f.media_nowplaying":"Zusätzlich Zeile „Now playing“ anzeigen","f.media_nowplaying_label":"Text vor dem Titel","f.name":"Anzeigename (leer = Name des Bereichs)","f.name_hide":"Name ausblenden","f.name_size":"Namensgröße (px)","f.name_span":"Namensbreite (Spalten)","f.padding":"Innenabstand (px)","f.power_confirm":"Bestätigungsdialog vor dem Schalten","f.power_entities":"Entitäten für Ein/Aus","f.radius":"Eckenradius (px, leer = Theme)","f.row_height":"Zeilenhöhe (px)","h.alarm_attribute":"Z. B. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Platzhalter: {value}, {limit}, {name}, {sensor.xyz} (Zustand), {sensor.xyz|attribut}","h.column_width":"Alle Icons haben diese feste Breite. Wie viele Spalten es gibt, richtet sich nach der Kartenbreite.","h.columns":"Obergrenze für die Anzahl der Spalten.","h.exclude":"Entitäten aus dem Bereich, die nicht verwendet werden sollen.","h.gap":"Fester Abstand zwischen den Icons.","h.include":"Werden zu den im Bereich gefundenen Entitäten hinzugefügt. Bei Einzelwerten haben sie Vorrang.","h.media_nowplaying_label":"Z. B. „Now playing“. Danach folgen App, Interpret und Titel.","h.name_span":"Nur bei fester Namensbreite.","mode.count_of":"Anzahl aktiv von gesamt (z. B. 2/3 an)","mode.count_off":"Anzahl inaktiv (z. B. 1 aus)","mode.count_on":"Anzahl aktiv (z. B. 2 an)","mode.entity":"Zustand einer anderen Entität","mode.manual":"Manueller Text","mode.title":"Name der Entität","mode.value":"Wert / Status","order.nowplaying":"Now Playing (eigene Zeile)","row.auto":"Auto","row.n":"Zeile {n}","rt.cancel":"Abbrechen","rt.close":"Schließen","rt.closed":"Geschlossen","rt.confirm":"Bestätigen","rt.confirm_off":"Wirklich ausschalten?","rt.confirm_on":"Wirklich einschalten?","rt.confirm_title":"Bestätigen","rt.invalid":"Ungültige Konfiguration","rt.last_seen":"zuletzt gesehen {ago}","rt.lock":"Verriegeln","rt.none":"Keine Einträge.","rt.nowplaying_label":"Now playing","rt.off":"Aus","rt.on":"An","rt.open":"Offen","rt.paused":"Pausiert","rt.unavailable":"nicht verfügbar","rt.unlock":"Entriegeln","s.display":"Darstellung","s.double_tap_action":"Aktion bei Doppeltippen","s.entities":"Entitäten","s.entity":"Entität","s.exclude":"Ausschließen (Entitäten aus dem Bereich, die nicht genutzt werden)","s.hold_action":"Aktion bei Halten","s.include":"Zusätzlich einbeziehen (weitere Entitäten)","s.sort":"Sortierung im Dialog","s.source":"Entitäten-Auswahl","s.span":"Breite (Spalten)","s.tap_action":"Aktion bei Tippen","s.text":"Manueller Text","s.text_entity":"Entität für den Text","s.text_mode":"Was steht im Text?","s.visibility":"Anzeige","sec.actions":"Aktionen","sec.alarms":"Alarme","sec.bar":"Klick auf die Karte (Balken)","sec.buttons":"Zusatz-Buttons","sec.design":"Aussehen","sec.general":"Allgemein","sec.look":"Aussehen","sec.more":"Weitere Abstände und Größen","sec.order":"Reihenfolge und Zeilen","sec.roomicon":"Klick auf das Raum-Icon","show.card":"Ganze Karte","show.card_icon":"Ganze Karte und Icon","show.card_text":"Ganze Karte und Text","show.card_text_icon":"Ganze Karte, Text und Icon","show.icon":"Icon im Raster","show.icon_big":"Großes Icon","show.text":"Nur Text","show.text_icon":"Text und Icon","sort.alpha":"Alphabetisch","sort.manual":"Manuell (Reihenfolge der Auswahl)","sort.recent":"Zuletzt benutzt","sort.state":"Nach Status","src.auto":"Automatisch (aus dem Bereich)","src.manual":"Manuell (nur die gewählten Entitäten)","trig.above":"Wert höher als","trig.below":"Wert niedriger als","trig.false":"Falsch (off, false, geschlossen …)","trig.outside":"Wert nicht zwischen","trig.true":"Wahr (on, true, offen …)","vis.active":"Nur anzeigen, wenn aktiv","vis.always":"Immer anzeigen","vis.hidden":"Ausblenden","word.batteries.off":"ok","word.batteries.on":"schwach","word.covers.off":"zu","word.covers.on":"offen","word.locks.off":"verriegelt","word.locks.on":"entriegelt","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"zu","word.openings.on":"offen","word.power.off":"aus","word.power.on":"an","word.presence.off":"abwesend","word.presence.on":"anwesend","word.switches.off":"aus","word.switches.on":"an","f.name_width":"Namensbreite","namew.auto":"Voller Name, Icons rücken bei Platzmangel weiter","namew.fixed":"Feste Spalten, Name darf abgeschnitten werden","dlg.light":"Lampen","dlg.temp":"Temperatur","dlg.humidity":"Luftfeuchte","dlg.co2":"CO₂","rt.all_lights":"Alle Lampen","rt.brightness":"Helligkeit","word.light.on":"an","word.light.off":"aus","f.power_confirm_mode":"Bestätigung","confirm.none":"Keine","confirm.dialog":"Dialog","confirm.slide":"Schieben","confirm.code":"PIN-Code","confirm.hold":"Halten","f.power_confirm_code":"PIN-Code","f.power_confirm_seconds":"Haltedauer (Sekunden)","h.power_confirm_code":"Schützt nur vor versehentlichem Tippen. Der Code steht im Klartext in der Konfiguration.","rt.slide":"Zum Bestätigen schieben","rt.enter_code":"Code eingeben","rt.code_wrong":"Falscher Code","rt.delete":"Löschen","el.vacuum":"Saugroboter","dlg.vacuum":"Saugroboter","mode.battery":"Akkustand","mode.fan":"Saugstufe","vac.cleaning":"Reinigt","vac.returning":"Kehrt zurück","vac.docked":"An Station","vac.paused":"Pausiert","vac.idle":"Bereit","vac.error":"Fehler","vac.start":"Starten","vac.pause":"Pause","vac.stop":"Stopp","vac.return_to_base":"Zur Station","vac.locate":"Orten","vac.battery":"Akku","vac.fan":"Saugstufe","word.vacuum.on":"aktiv","word.vacuum.off":"inaktiv","sec.submenus":"Untermenüs","rt.submenu":"Untermenü öffnen","ed.submenu_n":"Eintrag {n}","ed.add_submenu":"Eintrag hinzufügen","ed.del_submenu":"Eintrag löschen","sub.icon":"Symbol","sub.label":"Beschriftung","sub.entity":"Entität","sub.active_state":"Aktiver Zustand (genau, optional)","sub.color":"Aktive Farbe","sub.action":"Aktion","f.low_performance_mode":"Ressourcensparmodus","h.low_performance_mode":"Reduziert Animationen und Laufschrift. Alarme bleiben sichtbar, Steuerung und Bestätigungen bleiben vollständig aktiv.","f.light_color_control":"Farbsteuerung anzeigen","h.light_color_control":"Farbe und Farbtemperatur im Lichtdialog anzeigen, sofern unterstützt. Standard: aus.","rt.light_color":"Farbe","rt.light_kelvin":"Farbtemperatur","ed.alarmtext_submenu":"Alarmtext-Untermenü","mode.average":"Durchschnitt","s.value_entity":"Entität für Wert / Status","h.temp_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","h.humidity_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","h.co2_value_entity":"Zeigt den Wert einer der ausgewählten Sensor-Entitäten.","mode.average_battery":"Durchschnittlicher Akkustand","mode.group_summary":"Gruppenstatus","s.average_entities":"Entitäten für Durchschnitt","rt.light_saturation":"Sättigung","f.light_show_brightness":"Helligkeit anzeigen","h.light_show_brightness":"Standard: an. Zeigt den Helligkeitsregler, sofern unterstützt.","f.light_show_color":"Farbe anzeigen","h.light_show_color":"Standard: aus. Zeigt den Regenbogen-Farbregler, sofern unterstützt.","f.light_show_saturation":"Sättigung anzeigen","h.light_show_saturation":"Standard: aus. Zeigt den Sättigungsregler, sofern unterstützt.","f.light_show_color_temperature":"Farbtemperatur anzeigen","h.light_show_color_temperature":"Standard: aus. Zeigt den Warmweiß-Kaltweiß-Regler, sofern unterstützt.","s.groups_expanded":"Gruppen aufgeklappt anzeigen","h.groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","rt.group_expand":"Gruppe aufklappen: {name} ({count})","rt.group_collapse":"Gruppe zuklappen: {name} ({count})","dlg.groups":"Gruppe","h.power_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.light_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.temp_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.humidity_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.co2_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.openings_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.locks_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.switches_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.covers_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.batteries_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.offline_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.vacuum_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.media_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","h.presence_groups_expanded":"Gruppen beim Öffnen des Dialogs automatisch aufklappen. Standard: aus.","sec.surface":"Oberflächenstil","sec.card_surface":"Kartenoberfläche","sec.button_surface":"Standard-Buttonoberfläche","surface.style":"Stil","surface.theme":"Theme","surface.blur":"Unschärfe (px)","surface.shadow":"Schatten (px)","surface.accent":"Akzentfarbe (CSS)","surface.start":"Verlauf Start (CSS)","surface.end":"Verlauf Ende (CSS)","surface.angle":"Verlaufswinkel (°)","surface.opacity":"Deckkraft (%)","surface.border":"Rahmenstärke (px)","style.inherit":"Übernehmen","style.default":"Standard","style.glass":"Milchglas","style.shadow":"Schatten","style.gradient":"Farbverlauf","style.accent":"Akzent","style.accent_shadow":"Akzentschatten","theme.default":"Standard","theme.ios":"iOS","theme.minimal":"Minimalistisch","theme.neon":"Neon","theme.dark":"Dunkel","theme.warm":"Warm","theme.inherit":"Übernehmen","f.gap_mode":"Abstandsmodus","gapmode.uniform":"Einheitlich","gapmode.separate":"Horizontal / vertikal","sec.performance":"Performance","sec.elements":"Elemente","sec.climate":"Raumklima","sec.monitoring":"Geräteüberwachung","sec.dialog":"Dialog-Einstellungen","sec.lightbar":"Lichtbalken","sec.preview":"Live-Designvorschau","effect.frame":"Laufrahmen","a.frame_width":"Rahmenstärke (px)","a.frame_duration":"Umlaufdauer (s)","a.frame_length":"Leuchtender Abschnitt (%)","a.frame_glow":"Leuchteffekt","f.dialog_inherit_design":"Design auf Dialoge übertragen","h.dialog_inherit_design":"Übernimmt den globalen Designstil und das gewählte Farbtheme für alle RoomPilot-eigenen Dialoge und Untermenüs."},"en":{"a.attribute":"Attribute (empty = state of the entity)","a.color":"Alarm color (empty = red)","a.effect":"Effect","a.entity":"Entity","a.from":"From","a.icon":"Icon","a.show":"Display on alarm","a.text":"Alarm text","a.to":"To","a.trigger":"Alarm trigger","a.value":"Limit","ago.day":"{n} days ago","ago.hour":"{n} h ago","ago.min":"{n} min ago","ago.now":"just now","align.center":"Center","align.left":"Left","align.right":"Right","b.color":"Color when active","b.entity":"Entity (optional, sets the state)","b.icon":"Icon","card.desc":"Room card with light bar, sensors, windows/doors, locks, switches, covers, batteries, offline devices, alarms and custom buttons","disp.icon":"Icon only","disp.icon_text":"Icon and text","disp.icon_text_plain":"Icon and text, without background","disp.text":"Text only","disp.text_plain":"Text only, without background","dlg.batteries":"Batteries","dlg.covers":"Shutters / covers","dlg.locks":"Locks","dlg.offline":"Offline devices","dlg.openings":"Windows and doors","dlg.power":"On/Off","dlg.switches":"Switches","ed.add_alarm":"Add alarm","ed.add_button":"Add button","ed.alarm_n":"Alarm {n}","ed.button_n":"Button {n}","ed.del_alarm":"Delete alarm","ed.del_button":"Delete button","ed.donate":"Support RoomPilot with a donation","ed.donate_sub":"RoomPilot is free. If it makes your dashboard better, a small donation is very welcome.","ed.no_alarm":"No alarm yet. Use \"Add alarm\" to create up to 5.","ed.no_button":"No button yet. Use \"Add button\" to create up to 5.","ed.order_hint":"Row 1 always starts with the room icon and the name and ends with the On/Off button. Icons you put in row 1 sit in between. Everything else starts at row 2 in this order. Drag or use the arrows to change the order. \"Auto\" means: simply one after the other.","effect.pulse":"Pulsing","effect.static":"Steady","el.alarmtext":"Alarm text","el.batteries":"Batteries","el.co2":"CO2","el.covers":"Shutters / covers","el.humidity":"Humidity","el.icon":"Room icon","el.light":"Light","el.locks":"Locks","el.media":"Media player","el.name":"Name","el.nowplaying":"Now playing","el.offline":"Offline devices","el.openings":"Windows / doors","el.power":"On/Off button","el.presence":"People","el.switches":"Switches","el.temp":"Temperature","f.accent_fallback":"Default bar color (R,G,B)","f.area":"Area","f.bar_opacity":"Bar opacity","f.batteries_limit":"Battery limit in % (default 10)","f.column_width":"Column width (px, default 44, 0 = share the width)","f.columns":"Max. columns (0 = as many as fit)","f.dialog_timeout":"Close dialogs automatically after (seconds, 0 = never)","f.gap":"Spacing between icons (px)","f.gap_x":"Horizontal spacing (px, empty = spacing)","f.gap_y":"Vertical spacing (px, empty = spacing)","f.grid_align":"Alignment with fixed column width","f.header_align":"Alignment of the icons in row 1","f.icon":"Room icon (empty = area icon)","f.icon_hide":"Hide room icon","f.icon_size":"Icon size (px)","f.media_nowplaying":"Also show a \"Now playing\" row","f.media_nowplaying_label":"Text before the title","f.name":"Display name (empty = area name)","f.name_hide":"Hide name","f.name_size":"Name size (px)","f.name_span":"Name width (columns)","f.padding":"Inner padding (px)","f.power_confirm":"Ask for confirmation before switching","f.power_entities":"Entities for On/Off","f.radius":"Corner radius (px, empty = theme)","f.row_height":"Row height (px)","h.alarm_attribute":"E.g. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Placeholders: {value}, {limit}, {name}, {sensor.xyz} (state), {sensor.xyz|attribute}","h.column_width":"All icons have this fixed width. The number of columns follows the card width.","h.columns":"Upper limit for the number of columns.","h.exclude":"Entities from the area that should not be used.","h.gap":"Fixed spacing between the icons.","h.include":"Added to the entities found in the area. For single values, included entities are preferred.","h.media_nowplaying_label":"E.g. \"Now playing\". App, artist and title follow.","h.name_span":"Only used with fixed name width.","mode.count_of":"Active of total (e.g. 2/3 on)","mode.count_off":"Inactive count (e.g. 1 off)","mode.count_on":"Active count (e.g. 2 on)","mode.entity":"State of another entity","mode.manual":"Manual text","mode.title":"Entity name","mode.value":"Value / state","order.nowplaying":"Now playing (own row)","row.auto":"Auto","row.n":"Row {n}","rt.cancel":"Cancel","rt.close":"Close","rt.closed":"Closed","rt.confirm":"Confirm","rt.confirm_off":"Really switch off?","rt.confirm_on":"Really switch on?","rt.confirm_title":"Confirm","rt.invalid":"Invalid configuration","rt.last_seen":"last seen {ago}","rt.lock":"Lock","rt.none":"No entries.","rt.nowplaying_label":"Now playing","rt.off":"Off","rt.on":"On","rt.open":"Open","rt.paused":"Paused","rt.unavailable":"unavailable","rt.unlock":"Unlock","s.display":"Display","s.double_tap_action":"Double tap action","s.entities":"Entities","s.entity":"Entity","s.exclude":"Exclude (entities from the area to ignore)","s.hold_action":"Hold action","s.include":"Also include (additional entities)","s.sort":"Sorting in the dialog","s.source":"Entity selection","s.span":"Width (columns)","s.tap_action":"Tap action","s.text":"Manual text","s.text_entity":"Entity for the text","s.text_mode":"What does the text show?","s.visibility":"Visibility","sec.actions":"Actions","sec.alarms":"Alarms","sec.bar":"Click on the card (bar)","sec.buttons":"Custom buttons","sec.design":"Appearance","sec.general":"General","sec.look":"Appearance","sec.more":"More spacing and sizes","sec.order":"Order and rows","sec.roomicon":"Click on the room icon","show.card":"Whole card","show.card_icon":"Whole card and icon","show.card_text":"Whole card and text","show.card_text_icon":"Whole card, text and icon","show.icon":"Icon in the grid","show.icon_big":"Large icon","show.text":"Text only","show.text_icon":"Text and icon","sort.alpha":"Alphabetical","sort.manual":"Manual (order of selection)","sort.recent":"Recently used","sort.state":"By state","src.auto":"Automatic (from the area)","src.manual":"Manual (only the entities listed)","trig.above":"Value higher than","trig.below":"Value lower than","trig.false":"False (off, false, closed ...)","trig.outside":"Value not between","trig.true":"True (on, true, open ...)","vis.active":"Only show when active","vis.always":"Always show","vis.hidden":"Hide","word.batteries.off":"ok","word.batteries.on":"low","word.covers.off":"closed","word.covers.on":"open","word.locks.off":"locked","word.locks.on":"unlocked","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"closed","word.openings.on":"open","word.power.off":"off","word.power.on":"on","word.presence.off":"absent","word.presence.on":"present","word.switches.off":"off","word.switches.on":"on","f.name_width":"Name width","namew.auto":"Full name, icons move to the next row if needed","namew.fixed":"Fixed columns, name may be truncated","dlg.light":"Lights","dlg.temp":"Temperature","dlg.humidity":"Humidity","dlg.co2":"CO₂","rt.all_lights":"All lights","rt.brightness":"Brightness","word.light.on":"on","word.light.off":"off","f.power_confirm_mode":"Confirmation","confirm.none":"None","confirm.dialog":"Dialog","confirm.slide":"Slide","confirm.code":"PIN code","confirm.hold":"Hold","f.power_confirm_code":"PIN code","f.power_confirm_seconds":"Hold time (seconds)","h.power_confirm_code":"Only prevents accidental taps. The code is stored in plain text in the configuration.","rt.slide":"Slide to confirm","rt.enter_code":"Enter code","rt.code_wrong":"Incorrect code","rt.delete":"Delete","el.vacuum":"Vacuum","dlg.vacuum":"Robot vacuums","mode.battery":"Battery level","mode.fan":"Fan speed","vac.cleaning":"Cleaning","vac.returning":"Returning","vac.docked":"Docked","vac.paused":"Paused","vac.idle":"Idle","vac.error":"Error","vac.start":"Start","vac.pause":"Pause","vac.stop":"Stop","vac.return_to_base":"Dock","vac.locate":"Locate","vac.battery":"Battery","vac.fan":"Fan speed","word.vacuum.on":"active","word.vacuum.off":"inactive","sec.submenus":"Submenus","rt.submenu":"Open submenu","ed.submenu_n":"Entry {n}","ed.add_submenu":"Add entry","ed.del_submenu":"Delete entry","sub.icon":"Icon","sub.label":"Label","sub.entity":"Entity","sub.active_state":"Active state (exact match, optional)","sub.color":"Active color","sub.action":"Action","f.low_performance_mode":"Low performance mode","h.low_performance_mode":"Reduces animations and scrolling text. Alarms remain visible and controls and confirmations remain fully functional.","f.light_color_control":"Show color controls","h.light_color_control":"Show supported color and color temperature controls in the light dialog. Default: off.","rt.light_color":"Color","rt.light_kelvin":"Color temperature","ed.alarmtext_submenu":"Alarm text submenu","mode.average":"Average","s.value_entity":"Entity for value / status","h.temp_value_entity":"Displays the reading of one of the selected sensor entities.","h.humidity_value_entity":"Displays the reading of one of the selected sensor entities.","h.co2_value_entity":"Displays the reading of one of the selected sensor entities.","mode.average_battery":"Average battery level","mode.group_summary":"Group summary","s.average_entities":"Entities for average","rt.light_saturation":"Saturation","f.light_show_brightness":"Show brightness","h.light_show_brightness":"Default: on. Shows the brightness slider where supported.","f.light_show_color":"Show color","h.light_show_color":"Default: off. Shows the rainbow hue slider where supported.","f.light_show_saturation":"Show saturation","h.light_show_saturation":"Default: off. Shows the saturation slider where supported.","f.light_show_color_temperature":"Show color temperature","h.light_show_color_temperature":"Default: off. Shows the warm-to-cool white slider where supported.","s.groups_expanded":"Show groups expanded","h.groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","rt.group_expand":"Expand group: {name} ({count})","rt.group_collapse":"Collapse group: {name} ({count})","dlg.groups":"Group","h.power_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.light_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.temp_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.humidity_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.co2_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.openings_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.locks_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.switches_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.covers_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.batteries_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.offline_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.vacuum_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.media_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","h.presence_groups_expanded":"Automatically expand groups when opening the dialog. Default: off.","sec.surface":"Surface style","sec.card_surface":"Card surface","sec.button_surface":"Default button surface","surface.style":"Style","surface.theme":"Theme","surface.blur":"Blur (px)","surface.shadow":"Shadow (px)","surface.accent":"Accent color (CSS)","surface.start":"Gradient start (CSS)","surface.end":"Gradient end (CSS)","surface.angle":"Gradient angle (°)","surface.opacity":"Opacity (%)","surface.border":"Outline width (px)","style.inherit":"Inherit","style.default":"Default","style.glass":"Frosted glass","style.shadow":"Shadow","style.gradient":"Gradient","style.accent":"Accent","style.accent_shadow":"Accent shadow","theme.default":"Default","theme.ios":"iOS","theme.minimal":"Minimal","theme.neon":"Neon","theme.dark":"Dark","theme.warm":"Warm","theme.inherit":"Inherit","f.gap_mode":"Spacing mode","gapmode.uniform":"Uniform","gapmode.separate":"Horizontal / vertical","sec.performance":"Performance","sec.elements":"Elements","sec.climate":"Room climate","sec.monitoring":"Device monitoring","sec.dialog":"Dialog controls","sec.lightbar":"Light bar","sec.preview":"Live design preview","effect.frame":"Running border","a.frame_width":"Border width (px)","a.frame_duration":"Lap duration (s)","a.frame_length":"Lit segment (%)","a.frame_glow":"Glow effect","f.dialog_inherit_design":"Apply design to dialogs","h.dialog_inherit_design":"Apply the global card surface style and selected color theme to all RoomPilot dialogs and submenus."},"es":{"a.attribute":"Atributo (vacío = estado de la entidad)","a.color":"Color de alarma (vacío = rojo)","a.effect":"Efecto","a.entity":"Entidad","a.from":"Desde","a.icon":"Icono","a.show":"Visualización en alarma","a.text":"Texto de alarma","a.to":"Hasta","a.trigger":"Disparador de la alarma","a.value":"Límite","ago.day":"hace {n} días","ago.hour":"hace {n} h","ago.min":"hace {n} min","ago.now":"ahora mismo","align.center":"Centro","align.left":"Izquierda","align.right":"Derecha","b.color":"Color cuando está activo","b.entity":"Entidad (opcional, define el estado)","b.icon":"Icono","card.desc":"Tarjeta de habitación con barra de luz, sensores, ventanas/puertas, cerraduras, interruptores, persianas, baterías, dispositivos sin conexión, alarmas y botones personalizados","disp.icon":"Solo icono","disp.icon_text":"Icono y texto","disp.icon_text_plain":"Icono y texto, sin fondo","disp.text":"Solo texto","disp.text_plain":"Solo texto, sin fondo","dlg.batteries":"Baterías","dlg.covers":"Persianas","dlg.locks":"Cerraduras","dlg.offline":"Dispositivos sin conexión","dlg.openings":"Ventanas y puertas","dlg.power":"Encendido/apagado","dlg.switches":"Interruptores","ed.add_alarm":"Añadir alarma","ed.add_button":"Añadir botón","ed.alarm_n":"Alarma {n}","ed.button_n":"Botón {n}","ed.del_alarm":"Eliminar alarma","ed.del_button":"Eliminar botón","ed.donate":"Apoya RoomPilot con una donación","ed.donate_sub":"RoomPilot es gratuito. Si mejora tu panel, una pequeña donación es muy bienvenida.","ed.no_alarm":"Aún no hay alarmas. Con \"Añadir alarma\" puedes crear hasta 5.","ed.no_button":"Aún no hay botones. Con \"Añadir botón\" puedes crear hasta 5.","ed.order_hint":"La fila 1 siempre empieza con el icono de la habitación y el nombre y termina con el botón de encendido/apagado. Los iconos que pongas en la fila 1 quedan en medio. Todo lo demás empieza en la fila 2 en este orden. Arrastra o usa las flechas para cambiar el orden. \"Auto\" significa: uno tras otro.","effect.pulse":"Pulsante","effect.static":"Fijo","el.alarmtext":"Texto de alarma","el.batteries":"Baterías","el.co2":"CO2","el.covers":"Persianas","el.humidity":"Humedad","el.icon":"Icono de la habitación","el.light":"Luz","el.locks":"Cerraduras","el.media":"Reproductor multimedia","el.name":"Nombre","el.nowplaying":"Reproduciendo","el.offline":"Dispositivos sin conexión","el.openings":"Ventanas / puertas","el.power":"Botón encendido/apagado","el.presence":"Personas","el.switches":"Interruptores","el.temp":"Temperatura","f.accent_fallback":"Color de barra por defecto (R,G,B)","f.area":"Área","f.bar_opacity":"Opacidad de la barra","f.batteries_limit":"Límite de batería en % (por defecto 10)","f.column_width":"Ancho de columna (px, por defecto 44, 0 = repartir el ancho)","f.columns":"Máx. columnas (0 = todas las que quepan)","f.dialog_timeout":"Cerrar diálogos automáticamente tras (segundos, 0 = nunca)","f.gap":"Espacio entre iconos (px)","f.gap_x":"Espacio horizontal (px, vacío = espacio)","f.gap_y":"Espacio vertical (px, vacío = espacio)","f.grid_align":"Alineación con ancho de columna fijo","f.header_align":"Alineación de los iconos de la fila 1","f.icon":"Icono de la habitación (vacío = icono del área)","f.icon_hide":"Ocultar icono de la habitación","f.icon_size":"Tamaño del icono (px)","f.media_nowplaying":"Mostrar también una fila \"Reproduciendo\"","f.media_nowplaying_label":"Texto antes del título","f.name":"Nombre mostrado (vacío = nombre del área)","f.name_hide":"Ocultar nombre","f.name_size":"Tamaño del nombre (px)","f.name_span":"Anchura del nombre (columnas)","f.padding":"Margen interior (px)","f.power_confirm":"Pedir confirmación antes de cambiar","f.power_entities":"Entidades para encender/apagar","f.radius":"Radio de las esquinas (px, vacío = tema)","f.row_height":"Altura de fila (px)","h.alarm_attribute":"P. ej. temperature, current_temperature, volume_level (en %)","h.alarm_text":"Marcadores: {value}, {limit}, {name}, {sensor.xyz} (estado), {sensor.xyz|atributo}","h.column_width":"Todos los iconos tienen este ancho fijo. El número de columnas depende del ancho de la tarjeta.","h.columns":"Límite superior del número de columnas.","h.exclude":"Entidades del área que no se deben usar.","h.gap":"Espacio fijo entre los iconos.","h.include":"Se añaden a las entidades encontradas en el área. En valores únicos, las incluidas tienen prioridad.","h.media_nowplaying_label":"P. ej. \"Reproduciendo\". Después vienen app, artista y título.","h.name_span":"Solo con anchura fija.","mode.count_of":"Activos de total (p. ej. 2/3 encendidos)","mode.count_off":"Cantidad inactiva (p. ej. 1 apagado)","mode.count_on":"Cantidad activa (p. ej. 2 encendidos)","mode.entity":"Estado de otra entidad","mode.manual":"Texto manual","mode.title":"Nombre de la entidad","mode.value":"Valor / estado","order.nowplaying":"Reproduciendo (fila propia)","row.auto":"Auto","row.n":"Fila {n}","rt.cancel":"Cancelar","rt.close":"Cerrar","rt.closed":"Cerrado","rt.confirm":"Confirmar","rt.confirm_off":"¿Apagar de verdad?","rt.confirm_on":"¿Encender de verdad?","rt.confirm_title":"Confirmar","rt.invalid":"Configuración no válida","rt.last_seen":"visto por última vez {ago}","rt.lock":"Cerrar con llave","rt.none":"Sin entradas.","rt.nowplaying_label":"Reproduciendo","rt.off":"Apagado","rt.on":"Encendido","rt.open":"Abierto","rt.paused":"En pausa","rt.unavailable":"no disponible","rt.unlock":"Abrir con llave","s.display":"Visualización","s.double_tap_action":"Acción al tocar dos veces","s.entities":"Entidades","s.entity":"Entidad","s.exclude":"Excluir (entidades del área que se ignoran)","s.hold_action":"Acción al mantener","s.include":"Incluir además (entidades adicionales)","s.sort":"Orden en el diálogo","s.source":"Selección de entidades","s.span":"Ancho (columnas)","s.tap_action":"Acción al tocar","s.text":"Texto manual","s.text_entity":"Entidad para el texto","s.text_mode":"¿Qué muestra el texto?","s.visibility":"Visibilidad","sec.actions":"Acciones","sec.alarms":"Alarmas","sec.bar":"Clic en la tarjeta (barra)","sec.buttons":"Botones personalizados","sec.design":"Apariencia","sec.general":"General","sec.look":"Apariencia","sec.more":"Más espacios y tamaños","sec.order":"Orden y filas","sec.roomicon":"Clic en el icono de la habitación","show.card":"Toda la tarjeta","show.card_icon":"Toda la tarjeta e icono","show.card_text":"Toda la tarjeta y texto","show.card_text_icon":"Toda la tarjeta, texto e icono","show.icon":"Icono en la cuadrícula","show.icon_big":"Icono grande","show.text":"Solo texto","show.text_icon":"Texto e icono","sort.alpha":"Alfabético","sort.manual":"Manual (orden de selección)","sort.recent":"Usados recientemente","sort.state":"Por estado","src.auto":"Automática (del área)","src.manual":"Manual (solo las entidades indicadas)","trig.above":"Valor mayor que","trig.below":"Valor menor que","trig.false":"Falso (off, false, cerrado ...)","trig.outside":"Valor fuera del rango","trig.true":"Verdadero (on, true, abierto ...)","vis.active":"Mostrar solo si está activo","vis.always":"Mostrar siempre","vis.hidden":"Ocultar","word.batteries.off":"ok","word.batteries.on":"bajas","word.covers.off":"cerradas","word.covers.on":"abiertas","word.locks.off":"cerradas","word.locks.on":"abiertas","word.offline.off":"en línea","word.offline.on":"sin conexión","word.openings.off":"cerrados","word.openings.on":"abiertos","word.power.off":"apagados","word.power.on":"encendidos","word.presence.off":"ausentes","word.presence.on":"presentes","word.switches.off":"apagados","word.switches.on":"encendidos","f.name_width":"Anchura del nombre","namew.auto":"Nombre completo, los iconos pasan a la siguiente fila si es necesario","namew.fixed":"Columnas fijas, el nombre puede truncarse","dlg.light":"Luces","dlg.temp":"Temperatura","dlg.humidity":"Humedad","dlg.co2":"CO₂","rt.all_lights":"Todas las luces","rt.brightness":"Brillo","word.light.on":"encendidas","word.light.off":"apagadas","f.power_confirm_mode":"Confirmación","confirm.none":"Ninguna","confirm.dialog":"Diálogo","confirm.slide":"Deslizar","confirm.code":"Código PIN","confirm.hold":"Mantener pulsado","f.power_confirm_code":"Código PIN","f.power_confirm_seconds":"Duración de pulsación (segundos)","h.power_confirm_code":"Solo evita pulsaciones accidentales. El código se guarda en texto plano en la configuración.","rt.slide":"Desliza para confirmar","rt.enter_code":"Introduce el código","rt.code_wrong":"Código incorrecto","rt.delete":"Borrar","el.vacuum":"Robot aspirador","dlg.vacuum":"Robots aspiradores","mode.battery":"Nivel de batería","mode.fan":"Potencia de aspiración","vac.cleaning":"Limpiando","vac.returning":"Regresando","vac.docked":"En la base","vac.paused":"En pausa","vac.idle":"En espera","vac.error":"Error","vac.start":"Iniciar","vac.pause":"Pausar","vac.stop":"Detener","vac.return_to_base":"A la base","vac.locate":"Localizar","vac.battery":"Batería","vac.fan":"Potencia de aspiración","word.vacuum.on":"activos","word.vacuum.off":"inactivos","sec.submenus":"Submenús","rt.submenu":"Abrir submenú","ed.submenu_n":"Entrada {n}","ed.add_submenu":"Añadir entrada","ed.del_submenu":"Eliminar entrada","sub.icon":"Icono","sub.label":"Etiqueta","sub.entity":"Entidad","sub.active_state":"Estado activo (exacto, opcional)","sub.color":"Color activo","sub.action":"Acción","f.low_performance_mode":"Modo de bajo consumo de recursos","h.low_performance_mode":"Reduce las animaciones y el texto desplazable. Las alarmas siguen visibles y los controles y confirmaciones funcionan normalmente.","f.light_color_control":"Mostrar controles de color","h.light_color_control":"Muestra los controles compatibles de color y temperatura de color. Desactivado por defecto.","rt.light_color":"Color","rt.light_kelvin":"Temperatura de color","ed.alarmtext_submenu":"Submenú del texto de alarma","mode.average":"Promedio","s.value_entity":"Entidad para valor / estado","h.temp_value_entity":"Muestra el valor de una de las entidades seleccionadas.","h.humidity_value_entity":"Muestra el valor de una de las entidades seleccionadas.","h.co2_value_entity":"Muestra el valor de una de las entidades seleccionadas.","mode.average_battery":"Nivel medio de batería","mode.group_summary":"Resumen del grupo","s.average_entities":"Entidades para el promedio","rt.light_saturation":"Saturación","f.light_show_brightness":"Mostrar brillo","h.light_show_brightness":"Activado por defecto. Muestra el control de brillo si es compatible.","f.light_show_color":"Mostrar color","h.light_show_color":"Desactivado por defecto. Muestra el control de tono si es compatible.","f.light_show_saturation":"Mostrar saturación","h.light_show_saturation":"Desactivado por defecto. Muestra el control de saturación si es compatible.","f.light_show_color_temperature":"Mostrar temperatura de color","h.light_show_color_temperature":"Desactivado por defecto. Muestra el control de blanco cálido a frío si es compatible.","s.groups_expanded":"Mostrar grupos expandidos","h.groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","rt.group_expand":"Expandir grupo: {name} ({count})","rt.group_collapse":"Contraer grupo: {name} ({count})","dlg.groups":"Grupo","h.power_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.light_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.temp_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.humidity_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.co2_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.openings_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.locks_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.switches_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.covers_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.batteries_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.offline_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.vacuum_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.media_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","h.presence_groups_expanded":"Expande los grupos al abrir el diálogo. Desactivado por defecto.","sec.surface":"Estilo de superficie","sec.card_surface":"Superficie de tarjeta","sec.button_surface":"Superficie predeterminada de botones","surface.style":"Estilo","surface.theme":"Tema","surface.blur":"Desenfoque (px)","surface.shadow":"Sombra (px)","surface.accent":"Color de acento (CSS)","surface.start":"Inicio del degradado (CSS)","surface.end":"Fin del degradado (CSS)","surface.angle":"Ángulo del degradado (°)","surface.opacity":"Opacidad (%)","surface.border":"Ancho de contorno (px)","style.inherit":"Heredar","style.default":"Predeterminado","style.glass":"Vidrio esmerilado","style.shadow":"Sombra","style.gradient":"Degradado","style.accent":"Acento","style.accent_shadow":"Sombra de acento","theme.default":"Predeterminado","theme.ios":"iOS","theme.minimal":"Minimalista","theme.neon":"Neón","theme.dark":"Oscuro","theme.warm":"Cálido","theme.inherit":"Heredar","f.gap_mode":"Modo de separación","gapmode.uniform":"Uniforme","gapmode.separate":"Horizontal y vertical","sec.performance":"Rendimiento","sec.elements":"Elementos","sec.climate":"Clima de la habitación","sec.monitoring":"Supervisión de dispositivos","sec.dialog":"Controles del diálogo","sec.lightbar":"Barra de luz","sec.preview":"Vista previa del diseño","effect.frame":"Borde animado","a.frame_width":"Ancho del borde (px)","a.frame_duration":"Duración de vuelta (s)","a.frame_length":"Segmento iluminado (%)","a.frame_glow":"Efecto luminoso","f.dialog_inherit_design":"Aplicar diseño a los diálogos","h.dialog_inherit_design":"Aplica el estilo global de la tarjeta y el tema de color seleccionado a todos los diálogos y submenús de RoomPilot."},"it":{"a.attribute":"Attributo (vuoto = stato dell'entità)","a.color":"Colore dell'allarme (vuoto = rosso)","a.effect":"Effetto","a.entity":"Entità","a.from":"Da","a.icon":"Icona","a.show":"Visualizzazione in allarme","a.text":"Testo dell'allarme","a.to":"A","a.trigger":"Trigger dell'allarme","a.value":"Limite","ago.day":"{n} giorni fa","ago.hour":"{n} h fa","ago.min":"{n} min fa","ago.now":"proprio ora","align.center":"Centro","align.left":"Sinistra","align.right":"Destra","b.color":"Colore quando attivo","b.entity":"Entità (facoltativa, determina lo stato)","b.icon":"Icona","card.desc":"Scheda stanza con barra luce, sensori, finestre/porte, serrature, interruttori, tapparelle, batterie, dispositivi offline, allarmi e pulsanti personalizzati","disp.icon":"Solo icona","disp.icon_text":"Icona e testo","disp.icon_text_plain":"Icona e testo, senza sfondo","disp.text":"Solo testo","disp.text_plain":"Solo testo, senza sfondo","dlg.batteries":"Batterie","dlg.covers":"Tapparelle","dlg.locks":"Serrature","dlg.offline":"Dispositivi offline","dlg.openings":"Finestre e porte","dlg.power":"Acceso/spento","dlg.switches":"Interruttori","ed.add_alarm":"Aggiungi allarme","ed.add_button":"Aggiungi pulsante","ed.alarm_n":"Allarme {n}","ed.button_n":"Pulsante {n}","ed.del_alarm":"Elimina allarme","ed.del_button":"Elimina pulsante","ed.donate":"Sostieni RoomPilot con una donazione","ed.donate_sub":"RoomPilot è gratuito. Se migliora la tua dashboard, una piccola donazione è molto gradita.","ed.no_alarm":"Nessun allarme. Con \"Aggiungi allarme\" puoi crearne fino a 5.","ed.no_button":"Nessun pulsante. Con \"Aggiungi pulsante\" puoi crearne fino a 5.","ed.order_hint":"La riga 1 inizia sempre con l'icona della stanza e il nome e termina con il pulsante acceso/spento. Le icone che metti nella riga 1 stanno in mezzo. Tutto il resto inizia dalla riga 2 in questo ordine. Trascina o usa le frecce per cambiare l'ordine. \"Auto\" significa: una dopo l'altra.","effect.pulse":"Pulsante","effect.static":"Fisso","el.alarmtext":"Testo dell'allarme","el.batteries":"Batterie","el.co2":"CO2","el.covers":"Tapparelle","el.humidity":"Umidità","el.icon":"Icona della stanza","el.light":"Luce","el.locks":"Serrature","el.media":"Lettore multimediale","el.name":"Nome","el.nowplaying":"In riproduzione","el.offline":"Dispositivi offline","el.openings":"Finestre / porte","el.power":"Pulsante acceso/spento","el.presence":"Persone","el.switches":"Interruttori","el.temp":"Temperatura","f.accent_fallback":"Colore barra predefinito (R,G,B)","f.area":"Area","f.bar_opacity":"Opacità della barra","f.batteries_limit":"Limite batteria in % (predefinito 10)","f.column_width":"Larghezza colonna (px, predefinito 44, 0 = distribuisci la larghezza)","f.columns":"Max. colonne (0 = quante ne entrano)","f.dialog_timeout":"Chiudi i dialoghi automaticamente dopo (secondi, 0 = mai)","f.gap":"Spazio tra le icone (px)","f.gap_x":"Spazio orizzontale (px, vuoto = spazio)","f.gap_y":"Spazio verticale (px, vuoto = spazio)","f.grid_align":"Allineamento con larghezza colonna fissa","f.header_align":"Allineamento delle icone nella riga 1","f.icon":"Icona della stanza (vuoto = icona dell'area)","f.icon_hide":"Nascondi icona della stanza","f.icon_size":"Dimensione icona (px)","f.media_nowplaying":"Mostra anche una riga \"In riproduzione\"","f.media_nowplaying_label":"Testo prima del titolo","f.name":"Nome visualizzato (vuoto = nome dell'area)","f.name_hide":"Nascondi nome","f.name_size":"Dimensione nome (px)","f.name_span":"Larghezza del nome (colonne)","f.padding":"Margine interno (px)","f.power_confirm":"Chiedi conferma prima di commutare","f.power_entities":"Entità per acceso/spento","f.radius":"Raggio degli angoli (px, vuoto = tema)","f.row_height":"Altezza riga (px)","h.alarm_attribute":"Ad es. temperature, current_temperature, volume_level (in %)","h.alarm_text":"Segnaposto: {value}, {limit}, {name}, {sensor.xyz} (stato), {sensor.xyz|attributo}","h.column_width":"Tutte le icone hanno questa larghezza fissa. Il numero di colonne dipende dalla larghezza della scheda.","h.columns":"Limite massimo del numero di colonne.","h.exclude":"Entità dell'area da non utilizzare.","h.gap":"Spazio fisso tra le icone.","h.include":"Vengono aggiunte alle entità trovate nell'area. Per i valori singoli hanno la precedenza.","h.media_nowplaying_label":"Ad es. \"In riproduzione\". Seguono app, artista e titolo.","h.name_span":"Solo con larghezza fissa.","mode.count_of":"Attivi su totale (es. 2/3 accesi)","mode.count_off":"Numero inattivi (es. 1 spento)","mode.count_on":"Numero attivi (es. 2 accesi)","mode.entity":"Stato di un'altra entità","mode.manual":"Testo manuale","mode.title":"Nome dell'entità","mode.value":"Valore / stato","order.nowplaying":"In riproduzione (riga propria)","row.auto":"Auto","row.n":"Riga {n}","rt.cancel":"Annulla","rt.close":"Chiudi","rt.closed":"Chiuso","rt.confirm":"Conferma","rt.confirm_off":"Spegnere davvero?","rt.confirm_on":"Accendere davvero?","rt.confirm_title":"Conferma","rt.invalid":"Configurazione non valida","rt.last_seen":"visto l'ultima volta {ago}","rt.lock":"Chiudi a chiave","rt.none":"Nessuna voce.","rt.nowplaying_label":"In riproduzione","rt.off":"Spento","rt.on":"Acceso","rt.open":"Aperto","rt.paused":"In pausa","rt.unavailable":"non disponibile","rt.unlock":"Apri","s.display":"Visualizzazione","s.double_tap_action":"Azione al doppio tocco","s.entities":"Entità","s.entity":"Entità","s.exclude":"Escludi (entità dell'area da ignorare)","s.hold_action":"Azione alla pressione prolungata","s.include":"Includi anche (entità aggiuntive)","s.sort":"Ordinamento nel dialogo","s.source":"Selezione delle entità","s.span":"Larghezza (colonne)","s.tap_action":"Azione al tocco","s.text":"Testo manuale","s.text_entity":"Entità per il testo","s.text_mode":"Cosa mostra il testo?","s.visibility":"Visibilità","sec.actions":"Azioni","sec.alarms":"Allarmi","sec.bar":"Clic sulla scheda (barra)","sec.buttons":"Pulsanti personalizzati","sec.design":"Aspetto","sec.general":"Generale","sec.look":"Aspetto","sec.more":"Altre spaziature e dimensioni","sec.order":"Ordine e righe","sec.roomicon":"Clic sull'icona della stanza","show.card":"Intera scheda","show.card_icon":"Intera scheda e icona","show.card_text":"Intera scheda e testo","show.card_text_icon":"Intera scheda, testo e icona","show.icon":"Icona nella griglia","show.icon_big":"Icona grande","show.text":"Solo testo","show.text_icon":"Testo e icona","sort.alpha":"Alfabetico","sort.manual":"Manuale (ordine di selezione)","sort.recent":"Usati di recente","sort.state":"Per stato","src.auto":"Automatica (dall'area)","src.manual":"Manuale (solo le entità indicate)","trig.above":"Valore superiore a","trig.below":"Valore inferiore a","trig.false":"Falso (off, false, chiuso ...)","trig.outside":"Valore non compreso tra","trig.true":"Vero (on, true, aperto ...)","vis.active":"Mostra solo se attivo","vis.always":"Mostra sempre","vis.hidden":"Nascondi","word.batteries.off":"ok","word.batteries.on":"scariche","word.covers.off":"chiuse","word.covers.on":"aperte","word.locks.off":"chiuse","word.locks.on":"aperte","word.offline.off":"online","word.offline.on":"offline","word.openings.off":"chiusi","word.openings.on":"aperti","word.power.off":"spenti","word.power.on":"accesi","word.presence.off":"assenti","word.presence.on":"presenti","word.switches.off":"spenti","word.switches.on":"accesi","f.name_width":"Larghezza del nome","namew.auto":"Nome completo, le icone passano alla riga successiva se necessario","namew.fixed":"Colonne fisse, il nome può essere troncato","dlg.light":"Luci","dlg.temp":"Temperatura","dlg.humidity":"Umidità","dlg.co2":"CO₂","rt.all_lights":"Tutte le luci","rt.brightness":"Luminosità","word.light.on":"accese","word.light.off":"spente","f.power_confirm_mode":"Conferma","confirm.none":"Nessuna","confirm.dialog":"Finestra di conferma","confirm.slide":"Scorri","confirm.code":"Codice PIN","confirm.hold":"Tieni premuto","f.power_confirm_code":"Codice PIN","f.power_confirm_seconds":"Durata pressione (secondi)","h.power_confirm_code":"Evita solo tocchi accidentali. Il codice è salvato in chiaro nella configurazione.","rt.slide":"Scorri per confermare","rt.enter_code":"Inserisci il codice","rt.code_wrong":"Codice errato","rt.delete":"Cancella","el.vacuum":"Robot aspirapolvere","dlg.vacuum":"Robot aspirapolvere","mode.battery":"Livello batteria","mode.fan":"Potenza di aspirazione","vac.cleaning":"Pulizia","vac.returning":"Ritorno alla base","vac.docked":"Alla base","vac.paused":"In pausa","vac.idle":"Inattivo","vac.error":"Errore","vac.start":"Avvia","vac.pause":"Pausa","vac.stop":"Arresta","vac.return_to_base":"Alla base","vac.locate":"Localizza","vac.battery":"Batteria","vac.fan":"Potenza di aspirazione","word.vacuum.on":"attivi","word.vacuum.off":"inattivi","sec.submenus":"Sottomenu","rt.submenu":"Apri sottomenu","ed.submenu_n":"Voce {n}","ed.add_submenu":"Aggiungi voce","ed.del_submenu":"Elimina voce","sub.icon":"Icona","sub.label":"Etichetta","sub.entity":"Entità","sub.active_state":"Stato attivo (esatto, facoltativo)","sub.color":"Colore attivo","sub.action":"Azione","f.low_performance_mode":"Modalità a basso consumo di risorse","h.low_performance_mode":"Riduce animazioni e testo scorrevole. Gli allarmi restano visibili e i comandi e le conferme funzionano normalmente.","f.light_color_control":"Mostra controlli colore","h.light_color_control":"Mostra i controlli supportati di colore e temperatura colore. Disattivato per impostazione predefinita.","rt.light_color":"Colore","rt.light_kelvin":"Temperatura colore","ed.alarmtext_submenu":"Sottomenu testo allarme","mode.average":"Media","s.value_entity":"Entità per valore / stato","h.temp_value_entity":"Mostra il valore di una delle entità selezionate.","h.humidity_value_entity":"Mostra il valore di una delle entità selezionate.","h.co2_value_entity":"Mostra il valore di una delle entità selezionate.","mode.average_battery":"Livello medio batteria","mode.group_summary":"Riepilogo gruppo","s.average_entities":"Entità per la media","rt.light_saturation":"Saturazione","f.light_show_brightness":"Mostra luminosità","h.light_show_brightness":"Attivo per impostazione predefinita. Mostra il cursore luminosità se supportato.","f.light_show_color":"Mostra colore","h.light_show_color":"Disattivato per impostazione predefinita. Mostra il cursore tonalità se supportato.","f.light_show_saturation":"Mostra saturazione","h.light_show_saturation":"Disattivato per impostazione predefinita. Mostra il cursore saturazione se supportato.","f.light_show_color_temperature":"Mostra temperatura colore","h.light_show_color_temperature":"Disattivato per impostazione predefinita. Mostra il cursore da bianco caldo a freddo se supportato.","s.groups_expanded":"Mostra gruppi espansi","h.groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","rt.group_expand":"Espandi gruppo: {name} ({count})","rt.group_collapse":"Comprimi gruppo: {name} ({count})","dlg.groups":"Gruppo","h.power_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.light_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.temp_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.humidity_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.co2_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.openings_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.locks_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.switches_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.covers_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.batteries_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.offline_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.vacuum_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.media_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","h.presence_groups_expanded":"Espande i gruppi all'apertura della finestra. Disattivato per impostazione predefinita.","sec.surface":"Stile superficie","sec.card_surface":"Superficie scheda","sec.button_surface":"Superficie pulsanti predefinita","surface.style":"Stile","surface.theme":"Tema","surface.blur":"Sfocatura (px)","surface.shadow":"Ombra (px)","surface.accent":"Colore accento (CSS)","surface.start":"Inizio gradiente (CSS)","surface.end":"Fine gradiente (CSS)","surface.angle":"Angolo gradiente (°)","surface.opacity":"Opacità (%)","surface.border":"Spessore contorno (px)","style.inherit":"Eredita","style.default":"Predefinito","style.glass":"Vetro satinato","style.shadow":"Ombra","style.gradient":"Gradiente","style.accent":"Accento","style.accent_shadow":"Ombra accento","theme.default":"Predefinito","theme.ios":"iOS","theme.minimal":"Minimalista","theme.neon":"Neon","theme.dark":"Scuro","theme.warm":"Caldo","theme.inherit":"Eredita","f.gap_mode":"Modalità spaziatura","gapmode.uniform":"Uniforme","gapmode.separate":"Orizzontale / verticale","sec.performance":"Prestazioni","sec.elements":"Elementi","sec.climate":"Clima della stanza","sec.monitoring":"Monitoraggio dispositivi","sec.dialog":"Controlli del dialogo","sec.lightbar":"Barra luminosa","sec.preview":"Anteprima del design","effect.frame":"Bordo animato","a.frame_width":"Spessore bordo (px)","a.frame_duration":"Durata del giro (s)","a.frame_length":"Segmento luminoso (%)","a.frame_glow":"Effetto luminoso","f.dialog_inherit_design":"Applica il design alle finestre di dialogo","h.dialog_inherit_design":"Applica lo stile globale della scheda e il tema cromatico selezionato a tutte le finestre di dialogo e ai sottomenu di RoomPilot."}};
   let LANG = "en";
   const setLang = (l) => {
     const k = String(l || "en").toLowerCase().slice(0, 2);
@@ -200,6 +316,16 @@
     .alarm-card{position:absolute;inset:0;pointer-events:none;opacity:0;background:var(--alarm-c,red);transition:opacity .3s}
     .alarm-card.on{opacity:.35}
     .alarm-card.on.pulse{animation:rsc-flash 1.2s ease-in-out infinite}
+    .rsc-alarm-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;display:none;overflow:visible}
+    .rsc-alarm-frame.on{display:block}
+    .rsc-alarm-frame rect{fill:none;stroke:var(--frame-color,var(--error-color,#f44336));stroke-width:var(--frame-width,3px);vector-effect:non-scaling-stroke}
+    .rsc-alarm-frame .track{opacity:.26}
+    .rsc-alarm-frame .runner{stroke-linecap:round;animation:rsc-frame-run var(--frame-duration,3s) linear infinite}
+    .rsc-alarm-frame.glow .runner{filter:drop-shadow(0 0 3px var(--frame-color,var(--error-color,#f44336)))}
+    @keyframes rsc-frame-run{to{stroke-dashoffset:-100}}
+    :host([data-low-performance]) .rsc-alarm-frame .track{opacity:1}
+    :host([data-low-performance]) .rsc-alarm-frame .runner{display:none;animation:none;filter:none}
+    @media(prefers-reduced-motion:reduce){.rsc-alarm-frame .track{opacity:1}.rsc-alarm-frame .runner{display:none;animation:none;filter:none}}
     @keyframes rsc-flash{0%,100%{opacity:.08}50%{opacity:.5}}
     @keyframes rsc-pulse{0%,100%{opacity:1}50%{opacity:.25}}
     .grid{position:relative;display:grid;grid-auto-flow:row;gap:var(--gapy) var(--gapx);padding:var(--pad);
@@ -264,6 +390,26 @@
       .cell.alarmtext{background:rgba(244,67,54,.28)}
     }
     @keyframes rsc-marq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(var(--d) * -1))}}
+
+    /* Inset outlines do not consume chip width. Separate card background preserves the light fill. */
+    ha-card[data-surface-style],.cell[data-surface-style]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style]{
+      --rp-tint:color-mix(in srgb,var(--rp-surface-fill) var(--rp-surface-opacity),transparent);
+      background:var(--rp-tint,var(--rp-surface-fill));
+    }
+    [data-surface-style=glass]{--rp-tint:color-mix(in srgb,var(--rp-surface-fill) 55%,transparent)}
+    ha-card[data-surface-style=glass],.cell[data-surface-style=glass]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=glass]{
+      background:linear-gradient(145deg,color-mix(in srgb,var(--primary-text-color) 18%,transparent),transparent 70%),color-mix(in srgb,var(--rp-surface-fill) var(--rp-surface-opacity),transparent);
+      backdrop-filter:blur(var(--rp-surface-blur));-webkit-backdrop-filter:blur(var(--rp-surface-blur));box-shadow:inset 0 1px 0 #ffffff66,inset 0 0 0 1px color-mix(in srgb,var(--primary-text-color) 25%,transparent)
+    }
+    ha-card[data-surface-style=gradient],.cell[data-surface-style=gradient]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=gradient]{
+      background:linear-gradient(var(--rp-surface-angle),color-mix(in srgb,var(--rp-surface-start) var(--rp-surface-opacity),transparent),color-mix(in srgb,var(--rp-surface-end) var(--rp-surface-opacity),transparent))
+    }
+    ha-card[data-surface-style=shadow],.cell[data-surface-style=shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=shadow]{box-shadow:inset 0 2px 3px #ffffff55,inset 0 -4px var(--rp-surface-shadow) #0007,0 2px 4px #0005}
+    ha-card[data-surface-style=accent],.cell[data-surface-style=accent]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=accent]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)}
+    ha-card[data-surface-style=accent_shadow],.cell[data-surface-style=accent_shadow]:not(.plain):not(.name):not(.power):not(.alarmtext),.pbtn[data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent),inset 0 0 var(--rp-surface-shadow) color-mix(in srgb,var(--rp-surface-accent) 75%,transparent),0 0 4px color-mix(in srgb,var(--rp-surface-accent) 55%,transparent)}
+    :host([data-low-performance]) [data-surface-style]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+    :host([data-low-performance]) [data-surface-style=shadow]{box-shadow:none!important}
+    :host([data-low-performance]) [data-surface-style=accent_shadow]{box-shadow:inset 0 0 0 var(--rp-surface-border) var(--rp-surface-accent)!important}
     /* Optional low-cost rendering: keep state colors and all functional controls. */
     :host([data-low-performance]) .fill{transition:none;will-change:auto}
     :host([data-low-performance]) .alarm-card,:host([data-low-performance]) .pulse,
@@ -272,6 +418,8 @@
     :host([data-low-performance]) .rsc-sub-arrow span{transition:none}
     :host([data-low-performance]) .rsc-inline-menu{box-shadow:none}
     :host([data-low-performance]) .mq{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;transform:none}
+  
+    ${DIALOG_SURFACE_CSS}
   `;
 
   const DLG_CSS = `
@@ -338,6 +486,8 @@
     .rsc-wrong{animation:rsc-shake .35s ease}
     @keyframes rsc-shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
     @media(prefers-reduced-motion:reduce){.rsc-slide-label::after,.rsc-wrong{animation:none}}
+  
+    ${DIALOG_SURFACE_CSS}
   `;
 
   /* ====================================================================== */
@@ -357,8 +507,8 @@
         typeof ResizeObserver === "function"
           ? new ResizeObserver((entries) => {
               const w = entries[entries.length - 1]?.contentRect?.width;
-              if (w > 0) this._w = w;
-              this._onResize();
+              if (w > 0 && w !== this._w) { this._w = w; this._onResize(); }
+              if(this._frame?.classList.contains("on"))this._sizeAlarmFrame();
             })
           : null;
     }
@@ -373,7 +523,7 @@
 
     // Listen aus dem Editor (buttons, alarms) werden zu flachen Schlüsseln (btn1_icon, alarm1_entity, ...)
     _normalize(config) {
-      const c = { ...config };
+      const c = { ...config, dialog_inherit_design:inheritDialogDesign(config) };
       arr(c.buttons).slice(0, 5).forEach((b, i) => Object.keys(b || {}).forEach((k) => (c[`btn${i + 1}_${k}`] = b[k])));
       arr(c.alarms).slice(0, 5).forEach((b, i) => Object.keys(b || {}).forEach((k) => (c[`alarm${i + 1}_${k}`] = b[k])));
       return c;
@@ -381,9 +531,12 @@
 
     setConfig(config) {
       if (!config) throw new Error(t("rt.invalid"));
+      const next=this._normalize(config),key=JSON.stringify(next);
+      if(this._built&&key===this._configKey&&!this._dlg&&!this._subOwner&&!this._powerHold)return;
       this._cancelPowerHold?.();
       this._closeDlg();
-      this._cfg = this._normalize(config);
+      this._cfg = next;
+      this._configKey=key;
       this.toggleAttribute("data-low-performance",this._cfg.low_performance_mode === true);
       this._subCache = {};
       if(this._marqueeRaf) cancelAnimationFrame(this._marqueeRaf);
@@ -433,6 +586,9 @@
       const root = this.shadowRoot;
       root.innerHTML = `<style>${CSS}</style><ha-card><div class="bar"><div class="fill"></div><div class="alarm-card"></div><div class="grid"></div></div></ha-card>`;
       const card = root.querySelector("ha-card");
+      this._frame=null;this._frameKey=null;this._frameSizeKey=null;this._frameGeometryKey=null;this._ac=undefined;
+      applySurface(card,styleConfig(c,"card_design_"),c.low_performance_mode===true,true);
+      const buttonDesign=styleConfig(c,"button_design_"),hasDefaultDesign=Object.keys(buttonDesign).length>0;
       this._bar = root.querySelector(".bar");
       this._fill = root.querySelector(".fill");
       this._fw = this._fc = undefined;
@@ -459,6 +615,8 @@
           : id === "power"
           ? `<span class="t"></span><span class="pbtn"><ha-icon></ha-icon></span>`
           : `<ha-icon></ha-icon><span class="t"></span>`;
+        if(id!=="name"&&id!=="alarmtext"&&hasDefaultDesign)
+          applySurface(id==="power"?el.querySelector(".pbtn"):el,buttonDesign,c.low_performance_mode===true);
         grid.appendChild(el);
         this._els[id] = { el, ic: el.querySelector("ha-icon"), t: el.querySelector(".t"), mq: el.querySelector(".mq") };
         if (id === "power") {
@@ -659,11 +817,11 @@
       const unit=this._colw()>0?Math.min(this._colw(),width):Math.max(1,(width-(cols-1)*gap)/cols);
       const capacity=this._colw()>0&&num(c.columns,0)>0?Math.min(width,Math.round(cols*unit+(cols-1)*gap)):width;
       const vis=IDS.filter(id=>!this._els[id].el.classList.contains("hidden"));
-      const isV=id=>vis.includes(id);
+      const visible=new Set(vis),isV=id=>visible.has(id);
       const txtOf=id=>(this._els[id].mq||this._els[id].t).textContent;
       const specs={};
       vis.forEach(id=>specs[id]=this._chipSpec(id,txtOf(id),unit,gap,width));
-      const key=width+"|"+capacity+"|"+vis.map(id=>id+":"+specs[id].w).join(",")+"|"+(this._subOwner||"");
+      const key=width+"|"+capacity+"|"+vis.map(id=>id+":"+specs[id].w+":"+specs[id].rs).join(",")+"|"+(this._subOwner||"");
       this._layoutWidth=this._w;
       if(key===this._lk)return;
       this._lk=key;
@@ -763,14 +921,14 @@
       for(const id of vis){
         const p=pos[id];if(!p)continue;
         const el=this._els[id].el,r=rm.get(p.r);
-        el.style.gridColumn="1";
-        el.style.gridRow=`${r+(subRow&&r>=subRow?1:0)} / span ${p.rs}`;
-        el.style.marginInlineStart=p.x+"px";
-        el.style.width=p.w+"px";
-        el.style.justifySelf="start";
+        const row=`${r+(subRow&&r>=subRow?1:0)} / span ${p.rs}`,layoutKey=row+"|"+p.x+"|"+p.w;
+        if(this._els[id]._layoutKey===layoutKey)continue;
+        this._els[id]._layoutKey=layoutKey;
+        el.style.gridColumn="1";el.style.gridRow=row;el.style.marginInlineStart=p.x+"px";el.style.width=p.w+"px";el.style.justifySelf="start";
         el.classList.toggle("big",p.rs>1);
       }
       this._queueMarquee();
+      this._sizeAlarmFrame();
     }
 
     // Laufschrift für zu lange Texte (Now Playing, Alarmtext)
@@ -1209,9 +1367,11 @@
 
     /* ---------- Update ---------- */
     set hass(h) {
+      const previous=this._hass;
       this._hass=h;
       setLang(h&&h.language);
       if(!this._built||!h)return;
+      if(this._dlgEl&&(previous?.themes!==h.themes||previous?.selectedTheme!==h.selectedTheme||previous?.darkMode!==h.darkMode))syncDialogNativeTheme(this._dlgEl,this,this._cfg);
       const area=h.areas?.[this._cfg.area];
       const unit=h.config?.unit_system?.temperature;
       const fullMeta=this._renderLang!==LANG||this._renderAreaName!==area?.name||this._renderAreaIcon!==area?.icon||this._renderUnit!==unit;
@@ -1221,7 +1381,7 @@
       if(discChanged)this._cc={};
       if(discChanged||!this._watch)this._watch=this._buildWatch();
       const full=this._force||discChanged||fullMeta;
-      const dirty=new Set();
+      let dirty=null;
       const S=h.states;
       if(full)this._prev=Object.create(null);
       for(const id of this._watch){
@@ -1231,24 +1391,26 @@
         if(full)continue;
         for(const group of this._deps.get(id)){
           if(group.startsWith("sub:")){
-            if(group==="sub:"+this._subOwner)dirty.add(group);
+            if(group==="sub:"+this._subOwner)(dirty||(dirty=new Set())).add(group);
           }else if(group==="offline"){
             // Offline summaries depend on existence/unavailability, not ordinary value changes.
             if((!prev)!==(!next) || (prev?.state==="unavailable")!==(next?.state==="unavailable") ||
-              (this._dlg?.kind==="offline"&&next?.state==="unavailable"))dirty.add(group);
-          }else dirty.add(group);
+              (this._dlg?.kind==="offline"&&next?.state==="unavailable"))(dirty||(dirty=new Set())).add(group);
+          }else (dirty||(dirty=new Set())).add(group);
         }
       }
-      const memberDirty=this._dlgMemberStates&&[...this._dlgMemberStates].some(([id,st])=>S[id]!==st);
-      if(!full&&!dirty.size){if(memberDirty)this._renderDlg();return;}
+      let memberDirty=false;
+      if(this._dlgMemberStates)for(const [id,st] of this._dlgMemberStates)if(S[id]!==st){memberDirty=true;break;}
+      if(!full&&!dirty?.size){if(memberDirty)this._renderDlg();return;}
       this._force=false;
-      const render=full||[...dirty].some(g=>!g.startsWith("sub:")&&this._groupNeeded(g));
+      let render=full;
+      if(!render&&dirty)for(const g of dirty)if(!g.startsWith("sub:")&&this._groupNeeded(g)){render=true;break;}
       if(render)this._update(full?null:dirty);
       if(this._subOwner&&this._els[this._subOwner]?.el.classList.contains("hidden"))this._closeSubmenu();
-      if(this._subOwner&&(full||dirty.has("sub:"+this._subOwner)))this._renderSubmenu();
+      if(this._subOwner&&(full||dirty?.has("sub:"+this._subOwner)))this._renderSubmenu();
       if(this._layoutDirty)this._layout();
       const dlg=this._dlg?.kind;
-      if(dlg&&dlg!=="confirm"&&(memberDirty||full||dirty.has(dlg)||(dirty.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
+      if(dlg&&dlg!=="confirm"&&(memberDirty||full||dirty?.has(dlg)||(dirty?.has("light")&&["power","switches"].includes(dlg))))this._renderDlg();
     }
 
     // Sichtbarkeit: immer / nur wenn aktiv / ausblenden
@@ -1617,15 +1779,17 @@
       if(needed("alarms")){
       let cardAlarm = null;
       let textAlarm = null;
+      let frameAlarm=null;
       for (let i = 1; i <= 5; i++) {
         const id = `alarm${i}`;
         const hit = !!c[`${id}_entity`] && this._alarmHit(i);
         const show = c[`${id}_show`] || "icon";
         const color = cssColor(c[`${id}_color`]) || ERR;
-        const pulse = (c[`${id}_effect`] || "pulse") === "pulse";
+        const effect=c[`${id}_effect`]||"pulse",pulse=effect==="pulse";
+        if(hit&&effect==="frame"&&!frameAlarm)frameAlarm={color,width:clamp(num(c[id+"_frame_width"],3),1,10),duration:clamp(num(c[id+"_frame_duration"],3),.5,20),length:clamp(num(c[id+"_frame_length"],22),5,90),glow:c[id+"_frame_glow"]===true};
         const hasIcon = ["icon", "icon_big", "card_icon"].includes(show); // Icon als eigene Zelle im Raster
         const textIcon = ["card_text_icon", "text_icon"].includes(show); // Icon vor dem Alarmtext
-        if (hit && show.startsWith("card") && !cardAlarm) cardAlarm = { color, pulse };
+        if (hit && effect!=="frame" && show.startsWith("card") && !cardAlarm) cardAlarm = { color, pulse };
         if (hit && show.includes("text") && !textAlarm) textAlarm = { color, pulse, text: this._alarmText(i), icon: textIcon ? c[`${id}_icon`] || "mdi:alert" : null };
         if (this._show(id, hit && hasIcon)) {
           this._set(id, c[`${id}_icon`] || "mdi:alert", this._alarmValueText(i), color, NaN);
@@ -1640,6 +1804,7 @@
         e.el.style.setProperty("--c", textAlarm.color);
         e.el.classList.toggle("pulse", textAlarm.pulse);
       }
+      this._setAlarmFrame(frameAlarm);
       this._alarmCard.classList.toggle("on", !!cardAlarm);
       this._alarmCard.classList.toggle("pulse", !!cardAlarm?.pulse);
       if (cardAlarm && this._ac !== cardAlarm.color) {
@@ -1647,6 +1812,37 @@
         this._alarmCard.style.setProperty("--alarm-c", cardAlarm.color);
       }
       }
+    }
+
+    // Lazy SVG creation: ordinary cards never allocate an animated surface.
+    _setAlarmFrame(alarm){
+      if(!alarm){if(this._frame)this._frame.classList.remove("on");return;}
+      if(!this._frame){
+        const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+        svg.classList.add("rsc-alarm-frame");svg.setAttribute("aria-hidden","true");
+        for(const cls of ["track","runner"]){
+          const rect=document.createElementNS(ns,"rect");rect.classList.add(cls);rect.setAttribute("pathLength","100");svg.appendChild(rect);
+        }
+        this.shadowRoot.querySelector("ha-card").appendChild(svg);this._frame=svg;
+      }
+      const key=JSON.stringify(alarm);
+      if(this._frameKey!==key){
+        this._frameKey=key;
+        for(const [k,v] of Object.entries({color:alarm.color,width:alarm.width+"px",duration:alarm.duration+"s"}))this._frame.style.setProperty("--frame-"+k,v);
+        this._frame.classList.toggle("glow",alarm.glow);
+        this._frame.lastElementChild.setAttribute("stroke-dasharray",alarm.length+" "+(100-alarm.length));
+      }
+      const wasOn=this._frame.classList.contains("on");this._frame.classList.add("on");if(!wasOn||this._frameGeometryKey!==key){this._frameGeometryKey=key;this._sizeAlarmFrame();}
+    }
+    _sizeAlarmFrame(){
+      if(!this._frame?.classList.contains("on"))return;
+      const card=this._frame.parentElement,w=card.clientWidth,h=card.clientHeight;
+      if(w<=0||h<=0)return;
+      const a=JSON.parse(this._frameKey),inset=a.width/2+.5;
+      const radius=Math.max(0,parseFloat(getComputedStyle(card).borderTopLeftRadius)||0);
+      const key=[w,h,inset,radius].join("|");if(this._frameSizeKey===key)return;this._frameSizeKey=key;
+      this._frame.setAttribute("viewBox","0 0 "+w+" "+h);
+      for(const rect of this._frame.children)for(const [k,v] of Object.entries({x:inset,y:inset,width:Math.max(0,w-2*inset),height:Math.max(0,h-2*inset),rx:Math.max(0,radius-inset)}))rect.setAttribute(k,String(v));
     }
 
     /* ---------- Dialoge ---------- */
@@ -1670,6 +1866,7 @@
       arrow?.setAttribute("aria-expanded","true");
       const panel = document.createElement("div");
       panel.className = "rsc-inline-menu";
+      applyDialogSurface(panel,this._cfg);
       panel.id = "rsc-inline-"+id;
       panel.setAttribute("role","group");
       this._subPanel = panel;
@@ -2064,6 +2261,7 @@
         });
         document.body.appendChild(ov);
         this._dlgEl = ov;
+        syncDialogNativeTheme(ov,this,this._cfg);
       }
       const html = `<div class="rsc-p" tabindex="-1"><div class="rsc-h"><span>${esc(title)}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div>${body}</div>`;
       if (this._dlgHtml === html) return; // nichts geändert: kein Neuaufbau
@@ -2078,6 +2276,7 @@
       this._dlgEl.insertAdjacentHTML("beforeend", html);
       this._dlgHtml = html;
       const np = this._dlgEl.querySelector(".rsc-p");
+      applyDialogSurface(np,this._cfg);
       if (np && keep) np.scrollTop = keep;
       if (d.mode === "slide") this._bindSlide(np);
       if (d.mode === "code") np?.focus({preventScroll:true});
@@ -2106,6 +2305,8 @@
     if (kind === "btn" && (v = find(`b.${name}`))) return v;
     if (kind === "submenu" && (v = find(`sub.${name}`))) return v;
     if ((v = find(`f.${name}`))) return v;
+    const surface=name.match(/(?:^|_)design_(style|theme|blur|shadow|accent|start|end|angle|opacity|border)$/);
+    if(surface)return find("surface."+surface[1])||name;
     for (const id of [...IDS, "bar"]) {
       if (name.startsWith(`${id}_`) && (v = find(`s.${name.slice(id.length + 1)}`))) return v;
     }
@@ -2179,7 +2380,30 @@
     Object.assign(d,LIGHT_CONTROLS);
     return d;
   }
-  const designDefaults = () => ({ grid_align: "start", low_performance_mode:false, row_height:32 });
+  const surfaceDefaults=(p,inherit=false)=>({[p+"style"]:inherit?"inherit":"default",[p+"theme"]:inherit?"inherit":"default"});
+  const designDefaults = () => ({ grid_align:"start", dialog_inherit_design:true, low_performance_mode:false, row_height:32,gap:6,gap_mode:"uniform",...surfaceDefaults("card_design_"),...surfaceDefaults("button_design_") });
+  const designOverlay=c=>({gap_mode:c.gap_x!=null||c.gap_y!=null?"separate":"uniform",gap_x:c.gap_x??c.gap??6,gap_y:c.gap_y??c.gap??6});
+  function saveDesign(c){
+    const n={...c};
+    if(n.gap_mode==="separate"){n.gap_x=n.gap_x??n.gap??6;n.gap_y=n.gap_y??n.gap??6;}
+    else{delete n.gap_x;delete n.gap_y;}
+    delete n.gap_mode;return n;
+  }
+  function surfaceFields(p,d,inherit=false){
+    const style=d[p+"style"]||(inherit?"inherit":"default");
+    const theme=d[p+"theme"]||(inherit?"inherit":"default");
+    const fields=[{name:p+"style",selector:dd(opt("style",inherit?["inherit",...STYLE_PRESETS]:STYLE_PRESETS))},
+      {name:p+"theme",selector:dd(opt("theme",inherit?["inherit",...STYLE_THEMES]:STYLE_THEMES))}];
+    if(style==="default"&&theme==="default"||style==="inherit"&&theme==="inherit")return fields;
+    fields.push({name:p+"opacity",selector:num0(0,100)});
+    if(style==="glass"||style==="inherit")fields.push({name:p+"blur",selector:num0(0,30)});
+    if(["shadow","accent_shadow","inherit"].includes(style))fields.push({name:p+"shadow",selector:num0(0,30)});
+    if(["accent","accent_shadow","glass","inherit"].includes(style)){
+      fields.push({name:p+"accent",selector:{text:{}}},{name:p+"border",selector:num0(0,4)});
+    }
+    if(style==="gradient"||style==="inherit")fields.push({name:p+"start",selector:{text:{}}},{name:p+"end",selector:{text:{}}},{name:p+"angle",selector:num0(0,360)});
+    return fields;
+  }
 
   const actionsSec = (p) =>
     sec(t("sec.actions"), "mdi:gesture-tap", [
@@ -2230,7 +2454,7 @@
       if (mode === "manual") f.push({ name: `${p}text`, selector: { text: {} } });
     }
     f.push({ name: `${p}span`, selector: num0(1, 12) });
-    if(id==="light")for(const name of Object.keys(LIGHT_CONTROLS))f.push({name,selector:{boolean:{}}});
+    // Dialog controls are functional settings, not button styling.
     f.push({name:p+"groups_expanded",selector:{boolean:{}}});
     return sec(t("sec.look"), "mdi:palette-outline", f);
   }
@@ -2242,6 +2466,7 @@
     return sec(t(`el.${id}`), icon, [
       ...main,
       { name: `${id}_visibility`, selector: dd(simpleVis ? visSimple() : visAll()) },
+      ...(id==="light"?[sec(t("sec.dialog"),"mdi:tune",Object.keys(LIGHT_CONTROLS).map(name=>({name,selector:{boolean:{}}})))]:[]),
       actionsSec(`${id}_`),
       lookSec(`${id}_`, id, data,hass),
     ]);
@@ -2336,40 +2561,43 @@
     ];
     if (trig === "below" || trig === "above") f.push({ name: "value", selector: { number: { mode: "box", step: "any" } } });
     if (trig === "outside") f.push({ name: "", type: "grid", schema: [{ name: "from", selector: { number: { mode: "box", step: "any" } } }, { name: "to", selector: { number: { mode: "box", step: "any" } } }] });
-    f.push({ name: "icon", selector: { icon: {} } });
-    f.push({ name: "color", selector: { ui_color: {} } });
-    f.push({ name: "effect", selector: dd(opt("effect", ["pulse", "static"])) });
-    f.push({ name: "show", selector: dd(opt("show", ["icon", "icon_big", "card", "card_icon", "card_text", "card_text_icon", "text", "text_icon"])) });
-    if (String(d.show || "").includes("text")) f.push({ name: "text", selector: { text: { multiline: true } } });
-    f.push(actionsSec(""));
-    f.push({name:"groups_expanded",selector:{boolean:{}}});
+    const appearance=[
+      {name:"icon",selector:{icon:{}}},{name:"color",selector:{ui_color:{}}},
+      {name:"effect",selector:dd(opt("effect",["pulse","static","frame"]))},
+      {name:"show",selector:dd(opt("show",["icon","icon_big","card","card_icon","card_text","card_text_icon","text","text_icon"]))},
+    ];
+    if(String(d.show||"").includes("text"))appearance.push({name:"text",selector:{text:{multiline:true}}});
+    if(d.effect==="frame")appearance.push({name:"frame_width",selector:num0(1,10)},{name:"frame_duration",selector:{number:{min:.5,max:20,step:.5,mode:"box"}}},{name:"frame_length",selector:num0(5,90)},{name:"frame_glow",selector:{boolean:{}}});
+    appearance.push({name:"groups_expanded",selector:{boolean:{}}});
+    f.push(actionsSec(""),sec(t("sec.look"),"mdi:palette-outline",appearance));
     return f;
   }
-  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}`;
-  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false });
+  const alarmSig = (d) => `${d.entity || ""}|${d.trigger || ""}|${d.show || ""}|${d.effect||""}`;
+  const alarmDefaults = () => ({ trigger: "true", effect: "pulse", show: "icon", groups_expanded:false,frame_width:3,frame_duration:3,frame_length:22,frame_glow:false });
 
-  function designSchema() {
+  function designSchema(d={}) {
     return [
       sec(t("sec.design"), "mdi:palette", [
-        { name: "low_performance_mode", selector: { boolean: {} } },
+        sec(t("sec.card_surface"),"mdi:card-outline",surfaceFields("card_design_",d)),
+        sec(t("sec.button_surface"),"mdi:gesture-tap-button",surfaceFields("button_design_",d)),
+        {name:"dialog_inherit_design",selector:{boolean:{}}},
         {
           name: "",
           type: "grid",
           schema: [
             { name: "column_width", selector: num0(0, 200) },
-            { name: "gap", selector: num0(0, 40) },
+            { name: "gap_mode", selector: dd(opt("gapmode",["uniform","separate"])) },
+            ...(d.gap_mode==="separate"?[{name:"gap_x",selector:num0(0,40)},{name:"gap_y",selector:num0(0,40)}]:[{name:"gap",selector:num0(0,40)}]),
             { name: "padding", selector: num0(0, 40) },
             { name: "radius", selector: num0(0, 60) },
           ],
         },
-        { name: "bar_opacity", selector: { number: { min: 0.05, max: 1, step: 0.05, mode: "slider" } } },
+
         sec(t("sec.more"), "mdi:ruler-square", [
           {
             name: "",
             type: "grid",
             schema: [
-              { name: "gap_x", selector: num0(0, 40) },
-              { name: "gap_y", selector: num0(0, 40) },
               { name: "row_height", selector: num0(20, 120) },
               { name: "icon_size", selector: num0(12, 48) },
               { name: "name_size", selector: num0(10, 32) },
@@ -2377,8 +2605,9 @@
             ],
           },
           { name: "grid_align", selector: dd(opt("align", ["left", "center", "right"]).map((o, i) => ({ ...o, value: ["start", "center", "end"][i] }))) },
-          { name: "accent_fallback", selector: { text: {} } },
         ]),
+        sec(t("sec.lightbar"),"mdi:lightbulb",[{name:"bar_opacity",selector:{number:{min:.05,max:1,step:.05,mode:"slider"}}},{name:"accent_fallback",selector:{text:{}}}]),
+        sec(t("sec.performance"),"mdi:speedometer",[{name:"low_performance_mode",selector:{boolean:{}}}]),
       ]),
     ];
   }
@@ -2393,26 +2622,26 @@
   }
   // Übernimmt nur die Felder dieses Formulars in die Konfiguration; Standardwerte werden nicht gespeichert
   function applyKeys(schema, value, defaults, target) {
-    const out = { ...target };
-    schemaKeys(schema).forEach((k) => {
+    const out = { ...target }, keys=schemaKeys(schema);
+    keys.forEach((k) => {
       const v = value[k];
       const empty = v === undefined || v === null || v === "" || (v === false && defaults[k] !== true) || (Array.isArray(v) && !v.length);
       if (empty || v === defaults[k]) delete out[k];
       else out[k] = v;
     });
-    if (schemaKeys(schema).has("name_width") && value.name_width === "auto") delete out.name_span;
-    GROUPABLE.filter(id=>schemaKeys(schema).has(`${id}_source`)).forEach(id => {
+    if (keys.has("name_width") && value.name_width === "auto") delete out.name_span;
+    GROUPABLE.filter(id=>keys.has(`${id}_source`)).forEach(id => {
       const old = `${id}_entity`, next = `${id}_entities`;
-      if (out[old] != null && out[next] == null && !schemaKeys(schema).has(next)) out[next] = arr(out[old]);
+      if (out[old] != null && out[next] == null && !keys.has(next)) out[next] = arr(out[old]);
       delete out[old];
     });
-    if (schemaKeys(schema).has("power_confirm_mode")) {
+    if (keys.has("power_confirm_mode")) {
       delete out.power_confirm;
       if (value.power_confirm_mode !== "code") delete out.power_confirm_code;
       if (value.power_confirm_mode !== "hold") delete out.power_confirm_seconds;
     }
     // "Automatisch" ausdrücklich speichern, wenn noch eine manuelle Liste existiert (sonst gälte sie als ältere Konfiguration = manuell)
-    schemaKeys(schema).forEach((k) => {
+    keys.forEach((k) => {
       if (!k.endsWith("_source") || out[k]) return;
       const id = k.slice(0, -7);
       const stale = SINGLE.includes(id) ? arr(out[`${id}_entity`]) : arr(out[`${id}_entities`]);
@@ -2463,7 +2692,7 @@
       else this._refreshAll();
     }
     set hass(h) {
-      const old = LANG,oldHass=this._hass;
+      const old = LANG;
       this._hass = h;
       this._loadEditorRegistry(h);
       setLang(h && h.language);
@@ -2505,11 +2734,13 @@
       const key=JSON.stringify(AVG_GROUPS.filter(id=>this._cfg[id+"_text_mode"]==="value").map(id=>[id,sensorCandidates(h,this._cfg,id)]));
       if(key===this._editorChoiceKey)return;
       this._editorChoiceKey=key;
+      this._schemaMemo=null;
       this._mainForms.forEach(f=>f._refresh());
     }
     _emit() {
       this._cfg.type = this._cfg.type || "custom:roompilot-card";
       this._json = JSON.stringify(this._cfg);
+      this._refreshDesignPreview();
       this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._cfg }, bubbles: true, composed: true }));
     }
 
@@ -2549,7 +2780,8 @@
       f.computeLabel = (s) => labelFor(s.name, kind);
       f.computeHelper = (s) => helperFor(s.name, kind);
       // Schema und Anzeige richten sich nach der Konfiguration inkl. Overlay (z. B. ältere Konfigurationen = "manuell")
-      const view = (cfg) => ({ ...overlay(cfg), ...cfg });
+      let lastCfg,lastView;
+      const view = (cfg) => {if(cfg!==lastCfg){lastCfg=cfg;lastView={...overlay(cfg),...cfg};}return lastView;};
       let cur = sig(view(get()));
       f.hass = this._hass;
       f.schema = schema(view(get()));
@@ -2558,22 +2790,21 @@
         ev.stopPropagation();
         const next = applyKeys(f.schema, ev.detail.value, defaults, get());
         set(next);
-        f.data = { ...defaults, ...overlay(next), ...next };
-        const ns = sig(view(next));
+        const saved=get();
+        f.data = { ...defaults, ...overlay(saved), ...saved };
+        const ns = sig(view(saved));
         if (ns !== cur) {
           cur = ns;
-          f.schema = schema(view(next));
+          f.schema = schema(view(saved));
         }
         this._emit();
         this._orderSoon();
       });
       f._refresh = () => {
-        const ns = sig(view(get()));
-        if (ns !== cur) {
-          cur = ns;
-          f.schema = schema(view(get()));
-        }
-        f.data = { ...defaults, ...overlay(get()), ...get() };
+        const cfg=get(),ns=sig(view(cfg)),changed=ns!==cur;
+        if(changed){cur=ns;f.schema=schema(view(cfg));}
+        const data={...defaults,...overlay(cfg),...cfg};
+        if(changed||[...schemaKeys(f.schema)].some(k=>JSON.stringify(f.data?.[k])!==JSON.stringify(data[k])))f.data=data;
       };
       return f;
     }
@@ -2582,6 +2813,7 @@
       this._built = true;
       setLang(this._hass && this._hass.language);
       this._itemForms = [];
+      this._listKeys={};
       this.innerHTML = "";
       const st = document.createElement("style");
       st.textContent = ED_CSS;
@@ -2599,8 +2831,9 @@
       this.appendChild(this._pAlarm.el);
       this.appendChild(this._pOrder.el);
 
-      this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = n), sig: () => "" });
-      this.appendChild(this._design);
+      this._design = this._mkForm({ schema: designSchema, kind: "main", defaults: designDefaults(), get: () => this._cfg, set: (n) => (this._cfg = saveDesign(n)), overlay:designOverlay, sig: d=>JSON.stringify([d.card_design_style,d.card_design_theme,d.button_design_style,d.button_design_theme,d.gap_mode]) });
+      this.insertBefore(this._design,this._elementsPanel.el);
+      this._buildDesignPreview();
 
       const donate = document.createElement("a");
       donate.className = "rsc-donate";
@@ -2615,9 +2848,47 @@
       this._renderOrder();
     }
 
+    _buildDesignPreview(){
+      const panel=this._panel(t("sec.preview"),"mdi:eye-outline");
+      panel.el.expanded=true;
+      const preview=document.createElement("div");preview.className="rsc-design-preview";preview.setAttribute("aria-label",t("sec.preview"));preview.inert=true;
+      panel.body.appendChild(preview);this._preview=preview;this._previewKey=null;
+      this.insertBefore(panel.el,this._design);this._refreshDesignPreview();
+    }
+    _refreshDesignPreview(){
+      if(!this._preview)return;
+      const c=this._cfg,cardStyle=styleConfig(c,"card_design_"),buttonStyle=styleConfig(c,"button_design_");
+      const key=JSON.stringify([cardStyle,buttonStyle,inheritDialogDesign(c),c.low_performance_mode,c.radius,c.row_height,c.icon_size,c.name_size,c.gap,c.gap_x,c.gap_y,c.padding,c.bar_opacity,LANG,c.name,c.area]);
+      if(this._previewKey===key)return;this._previewKey=key;
+      // A shared CSS sample, no Home Assistant subscriptions or callable actions.
+      const root=this._preview.shadowRoot||this._preview.attachShadow({mode:"open"});
+      root.innerHTML=`<style>${CSS}
+${DLG_CSS}
+      :host{display:block}.grid{display:flex;flex-wrap:wrap;column-gap:var(--gapx);row-gap:var(--gapy);align-items:center}.cell{flex:none}.preview-head{display:flex;width:100%;align-items:center;gap:8px;font-size:var(--nsize);font-weight:600}.preview-head ha-icon{--mdc-icon-size:var(--isize)}ha-card{display:block;border:1px solid var(--divider-color,#8883)}ha-card:not([data-surface-style]){background:var(--ha-card-background,var(--card-background-color,#fff))}
+      </style><ha-card><div class="bar"><div class="fill"></div><div class="grid"><div class="preview-head"><ha-icon icon="mdi:home"></ha-icon><span></span></div></div></div></ha-card>`;
+      this._preview.toggleAttribute("data-low-performance",c.low_performance_mode===true);
+      const card=root.querySelector("ha-card"),grid=root.querySelector(".grid");
+      root.querySelector(".preview-head span").textContent=c.name||this._hass?.areas?.[c.area]?.name||t("sec.preview");
+      card.style.borderRadius=num(c.radius,16)+"px";
+      for(const [k,v] of Object.entries({rowh:num(c.row_height,32),gapx:num(c.gap_x,num(c.gap,6)),gapy:num(c.gap_y,num(c.gap,6)),pad:Math.max(4,num(c.padding,10)),isize:num(c.icon_size,22),nsize:num(c.name_size,15)}))grid.style.setProperty("--"+k,v+"px");
+      const fill=root.querySelector(".fill");fill.style.transform="scaleX(.65)";fill.style.backgroundColor="rgba(255,183,77,"+clamp(num(c.bar_opacity,.35),0,1)+")";
+      applySurface(card,cardStyle,c.low_performance_mode===true,true);
+      const sample=[["mdi:lightbulb","65 %"],["mdi:thermometer","21.5 °C"],["mdi:water-percent","48 %"],["mdi:molecule-co2","820 ppm"],["mdi:toggle-switch","2"],["mdi:window-shutter","70 %"],["mdi:gesture-tap",""]];
+      sample.forEach(([icon,text],i)=>{
+        const el=document.createElement("div");el.className="cell";const ic=document.createElement("ha-icon");ic.setAttribute("icon",icon);el.appendChild(ic);const span=document.createElement("span");span.className="t";span.textContent=text;el.appendChild(span);
+        applySurface(el,buttonStyle,c.low_performance_mode===true);grid.appendChild(el);
+      });
+      const stage=document.createElement("div");
+      stage.style.cssText="position:relative;margin-top:12px;padding:12px;display:grid;place-items:center;min-width:0;box-sizing:border-box;overflow:hidden;border-radius:12px;background:repeating-linear-gradient(45deg,transparent 0 18px,#8883 18px 22px,transparent 22px 40px),linear-gradient(120deg,var(--card-background-color,#fff) 5%,color-mix(in srgb,var(--primary-color,#03a9f4) 45%,var(--card-background-color,#fff)) 55%,var(--card-background-color,#fff))";
+      stage.innerHTML=`<div class="rsc-p" style="position:relative;max-height:none"><div class="rsc-h"><span>${esc(t("dlg.light"))}</span><button class="rsc-x" aria-label="${esc(t("rt.close"))}">×</button></div><div class="rsc-r"><ha-icon icon="mdi:lightbulb"></ha-icon><span class="rsc-n">${esc(t("rt.all_lights"))}</span><span class="rsc-s">65 %</span><button class="rsc-b on">${esc(t("rt.on"))}</button><button class="rsc-group-arrow" aria-expanded="true">⌄</button></div><div class="rsc-dim"><input type="range" min="0" max="100" value="65" tabindex="-1"><span>65 %</span></div><div class="rsc-group-children"><div class="rsc-r"><ha-icon icon="mdi:lightbulb-outline"></ha-icon><span class="rsc-n">${esc(t("el.light"))}</span><span class="rsc-s">${esc(t("rt.off"))}</span><button class="rsc-b">${esc(t("rt.off"))}</button></div></div></div>`;
+      root.append(stage);
+      applyDialogSurface(stage.querySelector(".rsc-p"),c);
+    }
     _refreshAll() {
+      this._schemaMemo=null;
       this._mainForms.forEach(f=>f._refresh());
       this._design._refresh();
+      this._refreshDesignPreview();
       this._renderList("buttons");
       this._renderList("alarms");
       this._refreshMainSubmenus();
@@ -2626,8 +2897,10 @@
 
     _mainForm(schema,body){
       const f=this._mkForm({schema,kind:"main",defaults:mainDefaults(),get:()=>this._cfg,set:n=>{
+        const previous=this._cfg;
         for(const id of AVG_GROUPS){
           const key=id+"_value_entity", mode=id+"_text_mode";
+          if(previous.area===n.area&&!["source","include","exclude","entity","entities","text_mode","value_entity"].some(k=>JSON.stringify(previous[id+"_"+k])!==JSON.stringify(n[id+"_"+k])))continue;
           if(n[mode]==="value"){
             const ids=sensorCandidates(this._choiceHass(),n,id);
             if(!ids.includes(n[key])){
@@ -2653,7 +2926,13 @@
     }
     _refreshMainSubmenus(){Object.keys(this._submenuBodies).forEach(id=>this._refreshElementSubmenu(id));}
     _buildMainPanels(){
-      const getSchema=d=>mainSchema(d,this._choiceHass());
+      this._schemaMemo=null;
+      const getSchema=d=>{
+        // All forms see the same effective config. Share the expensive full schema for that config.
+        const key=JSON.stringify(d);
+        if(this._schemaMemo?.key!==key)this._schemaMemo={key,value:mainSchema(d,this._choiceHass())};
+        return this._schemaMemo.value;
+      };
       const initial=getSchema({...legacyOverlay(this._cfg),...this._cfg});
       const general=this._panel(t("sec.general"),"mdi:cog-outline");
       general.el.expanded=true;
@@ -2664,20 +2943,28 @@
       this._mainForm(d=>getSchema(d)[0].schema.find(x=>x.title===t("sec.roomicon")).schema,icon.body);this._elementSubmenu(icon.body,"icon");general.body.appendChild(icon.el);
       const name=this._panel(t("f.name"),"mdi:format-title");this._elementSubmenu(name.body,"name");general.body.appendChild(name.el);
       this.appendChild(general.el);
+      const elements=this._panel(t("sec.elements"),"mdi:layers");this._elementsPanel=elements;this.appendChild(elements.el);
+      const groups={};
+      const grouped={temp:"climate",humidity:"climate",co2:"climate",batteries:"monitoring",offline:"monitoring"};
       MAIN_IDS.forEach((id,i)=>{
         const schema=d=>getSchema(d)[i+1].schema;
         const panel=this._panel(initial[i+1].title,initial[i+1].icon);
         panel.el.dataset.elementEditor=id;this._elementPanels[id]=panel;
         this._mainForm(d=>schema(d).filter(x=>x.type!=="expandable"),panel.body);
+        if(id==="light")this._mainForm(d=>schema(d).filter(x=>x.title===t("sec.dialog")),panel.body);
         this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.actions")),panel.body);
         this._elementSubmenu(panel.body,id);
         this._mainForm(d=>schema(d).filter(x=>x.type==="expandable"&&x.title===t("sec.look")),panel.body);
         if(id==="media"){const np=this._panel(t("order.nowplaying"),"mdi:play-circle-outline");this._elementSubmenu(np.body,"nowplaying");panel.body.appendChild(np.el);}
-        this.appendChild(panel.el);
+        const group=grouped[id];
+        if(group){if(!groups[group]){groups[group]=this._panel(t(group==="climate"?"sec.climate":"sec.monitoring"),group==="climate"?"mdi:thermometer":"mdi:monitor-dashboard");elements.body.appendChild(groups[group].el);}groups[group].body.appendChild(panel.el);}
+        else elements.body.appendChild(panel.el);
       });
     }
     _renderSubmenuList(body,get,set,scope) {
       const render = () => {
+        const key=JSON.stringify(get().slice(0,5));
+        if(body._rscListKey===key)return;body._rscListKey=key;
         const old = [...body.querySelectorAll("ha-form")];
         this._itemForms = this._itemForms.filter(f=>!old.includes(f));
         body.innerHTML="";
@@ -2702,6 +2989,9 @@
       const isBtn = key === "buttons";
       const panel = isBtn ? this._pBtn : this._pAlarm;
       const prefix = isBtn ? "btn" : "alarm";
+      const listKey=JSON.stringify(arr(this._cfg[key]));
+      if(this._listKeys?.[key]===listKey)return;
+      (this._listKeys||={})[key]=listKey;
       const removed=new Set(panel.body.querySelectorAll("ha-form"));
       panel.body.innerHTML = "";
       this._itemForms = this._itemForms.filter((f) => f._list !== key && !removed.has(f));
@@ -2843,10 +3133,11 @@
     }
 
     _renderOrder() {
-      const body = this._pOrder.body;
-      body.innerHTML = "";
-      const seq = this._orderIds();
-      const rows = { ...(this._cfg.layout_rows || {}) };
+      const body = this._pOrder.body,seq=this._orderIds(),rows={...(this._cfg.layout_rows||{})};
+      const key=JSON.stringify(seq.map(id=>[id,rows[id]||0,this._orderIcon(id),this._orderTitle(id)]));
+      if(this._orderBody===body&&this._orderRenderKey===key)return;
+      this._orderBody=body;this._orderRenderKey=key;
+      body.innerHTML="";
       const hint = document.createElement("div");
       hint.className = "rsc-ol";
       hint.innerHTML = `<div class="hint">${esc(t("ed.order_hint"))}</div>`;

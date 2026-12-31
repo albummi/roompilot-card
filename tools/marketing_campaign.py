@@ -4,11 +4,14 @@ from pathlib import Path
 from html import escape
 import json
 import struct
+import sys
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parent.parent
 SHOTS=ROOT/"docs/screenshots"
-CAMPAIGN=json.loads((ROOT/"docs/marketing/campaign-1.0.1.json").read_text())
+VERSION=sys.argv[1] if len(sys.argv)>1 else "1.1.0"
+assert VERSION in ("1.0.1","1.1.0"), VERSION
+CAMPAIGN=json.loads((ROOT/f"docs/marketing/campaign-{VERSION}.json").read_text())
 CSS="""
 *{box-sizing:border-box}body{margin:0;font:26px/1.35 system-ui,Arial,sans-serif;color:#f5f7fb}
 .art{width:1080px;height:1350px;padding:58px 60px 40px;background:radial-gradient(ellipse at 92% 10%,#21435b 0,transparent 48%),linear-gradient(145deg,#101827,#192637 62%,#12202e);display:flex;flex-direction:column;gap:22px;overflow:hidden}
@@ -25,19 +28,19 @@ h1{font-size:61px;line-height:1.04;letter-spacing:-1.9px;margin:0;font-weight:80
 """
 def render(item,lang,index):
     d=item[lang]
-    if item["slug"]=="performance":
+    if item["slug"]=="performance" and VERSION=="1.0.1":
         barrows=[]
         for label,val,color in [("1.0.0",889,"#73859a"),("1.0.1 Standard",660,"#62a7e5"),("1.0.1 Low",585,"#63c99b")]:
             barrows.append(f'<div class="barrow"><div class="barlabel"><span>{label}</span><span>{val} ms</span></div><div class="track"><div class="bar" style="width:{val/889*100:.3f}%;background:{color}"></div></div></div>')
         extra="weniger Browser-Task-Zeit · Low vs. 1.0.0" if lang=="de" else "less browser task time · Low vs. 1.0.0"
-        visual='<div class="visual"><div class="chart">'+''.join(barrows)+'<div class="big">−44.9%</div><div class="small">'+escape(extra)+'</div></div></div>'
+        visual='<div class="visual"><div class="chart">'+''.join(barrows)+'<div class="big">−34.2%</div><div class="small">'+escape(extra)+'</div></div></div>'
         foot="¹ Synthetischer Chromium-Benchmark, kein echter NSPanel-Test. 20 Karten für Lichtupdates; 6 Karten mit 6× CPU-Drosselung für Browser- und Menütests." if lang=="de" else "¹ Synthetic Chromium benchmark, not real NSPanel hardware. 20 cards for light updates; 6 cards at 6× CPU slowdown for browser and menu tests."
     else:
         layout="three" if len(item["shots"])==3 else "side" if item["slug"] in ("groups","low-performance","customize") else "stack"
         visual='<div class="visual '+layout+'">'+''.join(f'<img src="{(SHOTS / n).as_uri()}" alt="{escape(n)}">' for n in item["shots"])+'</div>'
         foot="Screenshots: echte RoomPilot-Karte mit simulierten HA-Entitäten; Editor nachgebildet." if lang=="de" else "Screenshots: actual RoomPilot card with simulated HA entities; editor is mocked."
     bullets=''.join('<div class="point"><span class="dot">•</span><span>'+escape(x)+'</span></div>' for x in d["bullets"])
-    return f'<!doctype html><meta charset="utf-8"><style>{CSS}</style><main class="art"><div class="top"><span>RoomPilot <span style="color:#ffb36b">●</span></span><span class="version">v1.0.1 · Home Assistant</span></div><div class="kicker">{escape(d["k"])}</div><h1>{escape(d["title"])}</h1><p class="lead">{escape(d["lead"])}</p>{visual}<div class="points">{bullets}</div><p class="footnote">{escape(foot)}</p><div class="footer"><span>github.com/albummi/roompilot-card</span><span>{index:02d}/{len(CAMPAIGN):02d}</span></div></main>'
+    return f'<!doctype html><meta charset="utf-8"><style>{CSS}</style><main class="art"><div class="top"><span>RoomPilot <span style="color:#ffb36b">●</span></span><span class="version">v{VERSION} · Home Assistant</span></div><div class="kicker">{escape(d["k"])}</div><h1>{escape(d["title"])}</h1><p class="lead">{escape(d["lead"])}</p>{visual}<div class="points">{bullets}</div><p class="footnote">{escape(foot)}</p><div class="footer"><span>github.com/albummi/roompilot-card</span><span>{index:02d}/{len(CAMPAIGN):02d}</span></div></main>'
 def main():
     tmp=ROOT/"tools"/".campaign-tmp.html"
     try:
@@ -54,7 +57,7 @@ def main():
                     assert pg.locator(".visual").evaluate("e=>e.clientHeight>=200"),item["slug"]
                     assert pg.locator(".footer").evaluate("e=>e.getBoundingClientRect().bottom<=1350"),item["slug"]
                     assert pg.locator("img").evaluate_all("els=>els.every(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=p.top-1&&r.bottom<=p.bottom+1&&r.left>=p.left-1&&r.right<=p.right+1})"),item["slug"]
-                    name=f"facebook-1.0.1-{lang}-{i:02d}-{item['slug']}.png"
+                    name=f"facebook-{VERSION}-{lang}-{i:02d}-{item['slug']}.png"
                     pg.screenshot(path=str(SHOTS/name))
                     assert struct.unpack(">II",(SHOTS/name).read_bytes()[16:24])==(1440,1800),name
                     print("ok",name,flush=True)

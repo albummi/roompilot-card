@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 20
@@ -33,6 +35,17 @@ jobs:
       - run: node --check roompilot-card.js
       - name: Fail if roompilot-card.js is not up to date
         run: git diff --exit-code roompilot-card.js
+
+      # Available for internal testing on every successful build, even if a later test fails.
+      # The root file is also committed in every PR for a direct, unzipped download.
+      - name: Upload standalone internal test build
+        uses: actions/upload-artifact@v6
+        with:
+          name: roompilot-test-${{ github.event.pull_request.head.sha || github.sha }}
+          path: roompilot-card.js
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
 
       - run: pip install playwright markdown
       - run: playwright install --with-deps chromium

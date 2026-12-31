@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut roompilot-card.js aus src/roompilot-card.src.js und translations/*.json.
+"""Baut roompilot-card.js aus den Quelldateien in src/ und translations/*.json.
 
 Die Sprachdateien stehen als einzelne JSON-Dateien in translations/ (eine Datei je Sprache, Schlüssel
 identisch zu en.json). Beim Bauen werden sie in die eine JS-Datei eingesetzt, die Home Assistant lädt.
@@ -9,9 +9,10 @@ Aufruf:  python tools/build.py
 import json
 import sys
 from pathlib import Path
+from source import read_source
 
 ROOT = Path(__file__).resolve().parent.parent
-src = (ROOT / "src" / "roompilot-card.src.js").read_text(encoding="utf-8")
+src = read_source(ROOT)
 langs = {}
 for f in sorted((ROOT / "translations").glob("*.json")):
     langs[f.stem] = json.loads(f.read_text(encoding="utf-8"))
@@ -28,7 +29,7 @@ if problems:
     sys.exit("Sprachdateien sind nicht konsistent.")
 
 marker = "/*__I18N__*/ {}"
-if marker not in src:
+if src.count(marker) != 1:
     sys.exit("Platzhalter /*__I18N__*/ fehlt in der Quelldatei.")
 out = src.replace(marker, json.dumps(langs, ensure_ascii=False, separators=(",", ":")))
 (ROOT / "roompilot-card.js").write_text(out, encoding="utf-8")

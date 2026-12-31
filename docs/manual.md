@@ -1,6 +1,6 @@
-# RoomPilot manual — 1.0.1 (development)
+# RoomPilot manual — 1.1.0 development preview
 
-**Documentation for RoomPilot 1.0.1.** Install a published version from [GitHub Releases](https://github.com/albummi/roompilot-card/releases). Older releases may not support all features described here.
+**Development documentation for RoomPilot 1.1.0. The published stable version is 1.0.1.** Install a published version from [GitHub Releases](https://github.com/albummi/roompilot-card/releases). Older releases may not support all features described here.
 
 RoomPilot is a room card for Home Assistant. Each function has its own chapter with a description, complete YAML example and screenshots. Use the menu or search to jump directly to a feature. The visual editor is an alternative to YAML; choose the corresponding element panel. Screenshots are from the actual card running with fictional Home Assistant entities in the browser test harness. Editor screenshots reproduce Home Assistant form controls approximately; they are not live Home Assistant captures.
 
@@ -28,7 +28,7 @@ Update through HACS, or replace the file and hard-refresh the browser (Ctrl+Shif
 
 1. Edit a dashboard, **Add card**, search for **RoomPilot**.
 2. Pick the **Area** under *General*. The card now detects the light, sensors, windows, locks and more of that area by itself.
-3. Open the sections of the editor to adjust what you want. Defaults are already filled in; only changes are saved.
+3. Use Live design preview and Appearance to adjust the card, then Elements to configure individual devices (Room climate and Device monitoring group related elements). Custom buttons, Alarms and Order and rows are separate sections. Defaults are already filled in; only changes are saved.
 
 Minimal YAML:
 
@@ -105,7 +105,7 @@ light_text_mode: "count_of"
 
 ### Light — optional color and color temperature {#light-color-controls}
 
-Since 1.0.1. Open Light → Appearance. Four independent switches control the sliders: Show brightness (default on), Show color (default off), Show saturation (default off), Show color temperature (default off). Each switch works independently for individual lights and groups, in normal and low performance mode. Color-capable lights (hs, xy, rgb, rgbw or rgbww) get the enabled inline rainbow hue or saturation slider, with a local preview and no browser color picker. Choosing a hue from zero saturation sets saturation to 100%; adjust saturation for pastel or white tones. Lights supporting color_temp get a warm-to-cool Kelvin slider within their advertised range. The All lights row sends colors only to available compatible lights; its Kelvin slider is shown only if their ranges overlap. Individual controls remain available for disjoint ranges. Changes use light.turn_on with rgb_color or color_temp_kelvin, without setting brightness, and are sent on commit rather than every input event. Adjusting color may turn on an off light. Unsupported and unavailable lights do not receive color commands. A single light also opens the configurable RoomPilot dialog; tapping the lamp name or assigning a more-info action still opens Home Assistant's native dialog. Legacy light_color_control: true enables all three optional color sliders unless their individual flags override it. Custom tap actions still take precedence. Low Performance Mode does not disable these controls.
+Since 1.0.1. Open Light → Dialog controls. Four independent switches control the sliders: Show brightness (default on), Show color (default off), Show saturation (default off), Show color temperature (default off). Each switch works independently for individual lights and groups, in normal and low performance mode. Color-capable lights (hs, xy, rgb, rgbw or rgbww) get the enabled inline rainbow hue or saturation slider, with a local preview and no browser color picker. Choosing a hue from zero saturation sets saturation to 100%; adjust saturation for pastel or white tones. Lights supporting color_temp get a warm-to-cool Kelvin slider within their advertised range. The All lights row sends colors only to available compatible lights; its Kelvin slider is shown only if their ranges overlap. Individual controls remain available for disjoint ranges. Changes use light.turn_on with rgb_color or color_temp_kelvin, without setting brightness, and are sent on commit rather than every input event. Adjusting color may turn on an off light. Unsupported and unavailable lights do not receive color commands. A single light also opens the configurable RoomPilot dialog; tapping the lamp name or assigning a more-info action still opens Home Assistant's native dialog. Legacy light_color_control: true enables all three optional color sliders unless their individual flags override it. Custom tap actions still take precedence. Low Performance Mode does not disable these controls.
 
 **Example YAML**
 
@@ -1344,7 +1344,7 @@ Create up to five conditional warnings; choose thresholds, text, colors, effects
 
 ### Alarm below threshold {#alarm-below-threshold}
 
-Up to five alarms. Triggers strictly below a numeric limit; for example humidity below 50%. Choose icon, large icon, card color, text or combined display; pulse or static effect.
+Up to five alarms. Triggers strictly below a numeric limit; for example humidity below 50%. Choose icon, large icon, card color, text or combined display; pulse, static or running border effect (1.1.0 development).
 
 **Example YAML** — replace the example entity and area IDs with your own.
 
@@ -1800,7 +1800,7 @@ Compared with the 1.0.0 development baseline, 1.0.1 Standard reduces light-updat
 
 ### Low Performance Mode {#low-performance-mode}
 
-Since 1.0.1. In the visual editor open **Appearance → Low performance mode** (default off). This is a per-card setting for slower wall displays. It disables decorative light-bar transitions, marquee scrolling (long text is truncated with an ellipsis), pulsing alarms (the alarm stays visible with its configured color), submenu opening animation and decorative slide/PIN animation. The hold progress ring, slide gesture, PIN validation, live values, all actions and responsive layouts remain functional. No polling interval or state-update delay is introduced. Selective state updates and incremental submenu rendering are enabled in both modes. Disable the switch to restore normal animation.
+Since 1.0.1. In the visual editor open **Appearance → Performance → Low performance mode** (default off). This is a per-card setting for slower wall displays. It disables decorative light-bar transitions, marquee scrolling (long text is truncated with an ellipsis), pulsing alarms (the alarm stays visible with its configured color), submenu opening animation and decorative slide/PIN animation. The hold progress ring, slide gesture, PIN validation, live values, all actions and responsive layouts remain functional. No polling interval or state-update delay is introduced. Selective state updates and incremental submenu rendering are enabled in both modes. Disable the switch to restore normal animation.
 
 **Example YAML**
 
@@ -1969,6 +1969,9 @@ Every user-facing editor field is indexed below; links lead to pages with YAML a
 | `<element>_submenu; submenu.icon`, `label`, `entity`, `active_state`, `color`, `action` | Five entries, live values, exact active state and actions. [Documentation](#submenu-live-values) |
 | `buttons; icon`, `entity`, `color`, `visibility`, `display`, `text_mode`, `text_entity`, `text`, `span`, `tap_action`, `double_tap_action`, `hold_action`, `submenu` | Custom button configuration and nested submenu. [Documentation](#custom-button-display-and-action) |
 | `alarms; entity`, `attribute`, `trigger`, `value`, `from`, `to`, `show`, `effect`, `icon`, `color`, `text`, `tap_action`, `double_tap_action`, `hold_action`, `submenu` | Conditions, visual warnings, actions, placeholders and submenu. [Documentation](#alarm-display-modes) |
+| `card_design_*`, `button_design_*` | Surface presets, themes and parameters. [Documentation](#surface-styles-development) |
+| `dialog_inherit_design` | Default `true`; inherit the Card surface style/theme for RoomPilot dialogs and inline submenus. [Documentation](#dialog-design). |
+| `frame_width`, `frame_duration`, `frame_length`, `frame_glow` | Running alarm border settings inside alarms. [Documentation](#running-alarm-border) |
 | `action.entity`, `action.entity_id`, `action.navigation_path`, `action.navigation_replace`, `action.perform_action`, `action.service`, `action.data`, `action.service_data`, `action.target`, `action.url_path` | More-info, navigation, calls, URLs and target overrides. [Documentation](#explicit-action-targets) |
 
 ## Troubleshooting
@@ -1993,3 +1996,244 @@ RoomPilot is free. If it makes your dashboard better, a small donation is very w
 
 Inspired by [navroom-card](https://github.com/smarthomebutbetter/navroom-card) (smarthomebutbetter), [status-card](https://github.com/xBourner/status-card) (xBourner) and [button-card](https://github.com/custom-cards/button-card) (RomRider). MIT license.
 
+
+
+## Surface styles (development)
+
+Appearance → Card surface and Default button surface offer Default, Frosted glass, Shadow, Gradient, Accent and Accent shadow, with Default, iOS, Minimal, Neon, Dark and Warm themes. Surface styles and themes are global; there are no per-element overrides. Style options affect surfaces only, not dimensions, text, state colors or the light bar. Background-free display modes remain background-free. Low Performance Mode removes blur and decorative shadows while keeping a static outline. CSS color fields accept CSS colors such as `#7851b8`. Available fields are style, theme, blur, shadow, accent, start, end, angle, opacity and border, using `card_design_style`, `button_design_style`, `button_design_style` and corresponding suffixes. Default style and theme leave the original appearance unchanged. Appearance also offers a unified gap or independent horizontal and vertical gaps (gap_mode is editor-only; YAML uses gap, gap_x and gap_y). Switching to uniform removes the axis overrides; switching to separate starts with the existing uniform spacing.
+
+```yaml
+type: custom:roompilot-card
+area: living
+card_design_style: gradient
+card_design_start: "#253a56"
+card_design_end: "#493557"
+button_design_style: glass
+button_design_theme: ios
+```
+
+![Surface style editor](screenshots/editor-surface-styles.png)
+
+### Surface style — Frosted glass {#surface-glass}
+
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "glass"
+button_design_style: "glass"
+button_design_theme: "ios"
+```
+
+![Surface style — Frosted glass](screenshots/feature-surface-glass.png)
+
+![Surface style editor](screenshots/editor-surface-styles.png)
+
+### Surface style — Shadow {#surface-shadow}
+
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "shadow"
+button_design_style: "shadow"
+button_design_theme: "ios"
+```
+
+![Surface style — Shadow](screenshots/feature-surface-shadow.png)
+
+![Surface style editor](screenshots/editor-surface-styles.png)
+
+### Surface style — Gradient {#surface-gradient}
+
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "gradient"
+button_design_style: "gradient"
+button_design_theme: "ios"
+```
+
+![Surface style — Gradient](screenshots/feature-surface-gradient.png)
+
+![Surface style editor](screenshots/editor-surface-styles.png)
+
+### Surface style — Accent {#surface-accent}
+
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "accent"
+button_design_style: "accent"
+button_design_theme: "ios"
+```
+
+![Surface style — Accent](screenshots/feature-surface-accent.png)
+
+![Surface style editor](screenshots/editor-surface-styles.png)
+
+### Surface style — Accent shadow {#surface-accent-shadow}
+
+Appearance → Card surface or Default button surface. Surface settings are global: Card surface and Default button surface in Appearance. The original layout and state colors stay unchanged; Low Performance Mode removes costly blur and shadows.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "accent_shadow"
+button_design_style: "accent_shadow"
+button_design_theme: "ios"
+```
+
+![Surface style — Accent shadow](screenshots/feature-surface-accent-shadow.png)
+
+![Surface style editor](screenshots/editor-surface-styles.png)
+
+## Running alarm border and editor navigation
+
+The editor groups standard elements under Elements, with Room climate and Device monitoring subgroups. Light slider switches now live under Light → Dialog controls, retaining the existing light_show_* YAML keys. The live design preview uses a non-interactive sample with shared card CSS; no service calls or subscriptions. It previews global and selected sample element surfaces, spacing and light fill, not every possible real entity or action. Alarm → Appearance offers effect: frame, using the existing alarm color and frame_width (1–10 px), frame_duration (0.5–20 seconds), frame_length (5–90 percent), frame_glow (optional). The frame follows the card without changing its layout. The first active frame alarm wins; existing icon/text displays remain independent. Low Performance Mode and reduced motion use a static outline. Existing pulse/static alarms remain unchanged.
+
+```yaml
+type: custom:roompilot-card
+area: living
+alarms:
+  - entity: sensor.temp
+    trigger: above
+    value: 25
+    effect: frame
+    show: card
+    color: '#ff3333'
+    frame_width: 3
+    frame_duration: 3
+    frame_length: 22
+    frame_glow: false
+```
+
+### Running alarm border {#running-alarm-border}
+
+Alarm Appearance → Running border, with configurable color, width, lap duration, segment length and optional glow. Reduced motion and low performance mode use a static outline. This effect is independent of the selected icon/text display.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+alarms: [{"entity":"sensor.temp","trigger":"above","value":0,"effect":"frame","show":"card","color":"#ff3333","frame_width":4,"frame_duration":2,"frame_length":25,"frame_glow":true}]
+```
+
+![Running alarm border](screenshots/feature-running-alarm-border.png)
+
+![Running alarm border](screenshots/editor-frame.png)
+
+### RoomPilot dialog design {#dialog-design}
+
+Appearance → Apply design to dialogs is on by default, including configurations that omit the option. All RoomPilot-owned device, group, confirmation, slide-to-confirm, PIN and inline submenu surfaces use the global **Card surface** style and theme, not the separate button surface settings. Default/iOS/Minimal/Neon/Dark/Warm are supported. Set `dialog_inherit_design: false` to restore the previous dialog appearance; returning to the default removes the key from YAML. The editor preview is inert and never calls services. Native More-info, Browser Mod and other custom cards are not styled. Low Performance Mode removes backdrop blur and reduces decorative shadows; controls retain their existing behavior. Browser support and custom colors affect glass and contrast; verify on the actual device.
+
+```yaml
+type: custom:roompilot-card
+area: living
+card_design_style: glass
+card_design_theme: ios
+dialog_inherit_design: false
+```
+
+### Dialog style — Default {#dialog-surface-default}
+
+Native Home Assistant surface.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "default"
+card_design_theme: "default"
+dialog_inherit_design: true
+```
+
+![RoomPilot dialog — Default](screenshots/feature-dialog-surface-default-interaction.png)
+
+### Dialog style — Frosted glass {#dialog-surface-glass}
+
+Translucent surface with backdrop blur and reflection; reduced blur in Low Performance Mode.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "glass"
+card_design_theme: "default"
+dialog_inherit_design: true
+```
+
+![RoomPilot dialog — Frosted glass](screenshots/feature-dialog-surface-glass-interaction.png)
+
+### Dialog style — Shadow {#dialog-surface-shadow}
+
+A floating surface with a visible outer shadow.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "shadow"
+card_design_theme: "default"
+dialog_inherit_design: true
+```
+
+![RoomPilot dialog — Shadow](screenshots/feature-dialog-surface-shadow-interaction.png)
+
+### Dialog style — Gradient {#dialog-surface-gradient}
+
+The global card gradient extends across the dialog.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "gradient"
+card_design_theme: "default"
+dialog_inherit_design: true
+```
+
+![RoomPilot dialog — Gradient](screenshots/feature-dialog-surface-gradient-interaction.png)
+
+### Dialog style — Accent {#dialog-surface-accent}
+
+The global accent color outlines the dialog.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "accent"
+card_design_theme: "default"
+dialog_inherit_design: true
+```
+
+![RoomPilot dialog — Accent](screenshots/feature-dialog-surface-accent-interaction.png)
+
+### Dialog style — Accent shadow {#dialog-surface-accent-shadow}
+
+An accent outline with a soft external glow.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "accent_shadow"
+card_design_theme: "default"
+dialog_inherit_design: true
+```
+
+![RoomPilot dialog — Accent shadow](screenshots/feature-dialog-surface-accent-shadow-interaction.png)
+
+### Live design preview {#live-design-preview}
+
+An inert sample card demonstrates appearance changes immediately without calling services. Grouped editor navigation: Elements → Room climate or Device monitoring, Light → Dialog controls, Alarms → Appearance.
+
+```yaml
+type: "custom:roompilot-card"
+area: "living"
+card_design_style: "gradient"
+button_design_style: "glass"
+button_design_theme: "ios"
+```
+
+![Live design preview](screenshots/editor-preview.png)

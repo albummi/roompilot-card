@@ -1,0 +1,219 @@
+[
+  {
+    "slug": "overview",
+    "shots": [
+      "card-hero-dark.png",
+      "card-hero-light.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Ein Raum. Eine Karte.",
+      "lead": "Alles Wichtige in Home Assistant auf einen Blick.",
+      "bullets": [
+        "Licht, Sensoren, Geräte und Anwesenheit",
+        "Gruppen, Aktionen und eigene Buttons",
+        "Kostenlos, Open Source und über HACS"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "One room. One card.",
+      "lead": "See what matters in Home Assistant at a glance.",
+      "bullets": [
+        "Lights, sensors, devices and presence",
+        "Groups, actions and custom buttons",
+        "Free, open source and available through HACS"
+      ]
+    }
+  },
+  {
+    "slug": "surfaces",
+    "shots": [
+      "feature-surface-glass.png",
+      "feature-dialog-surface-gradient-interaction.png",
+      "feature-dialog-surface-accent-shadow-interaction.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Deine Karte, dein Stil.",
+      "lead": "Neue Oberflächen für Karte, Buttons und Dialoge.",
+      "bullets": [
+        "Milchglas, Schatten, Verlauf und Akzent",
+        "Fünf optionale Themes",
+        "Global für Karte und alle Buttons"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Your card, your style.",
+      "lead": "New surfaces for cards, buttons and dialogs.",
+      "bullets": [
+        "Frosted glass, shadow, gradient and accent",
+        "Five optional themes",
+        "Global card and button styling"
+      ]
+    }
+  },
+  {
+    "slug": "preview",
+    "shots": [
+      "editor-preview.png",
+      "editor-surface-styles.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Design direkt ausprobieren.",
+      "lead": "Live-Vorschau ohne Geräteaktionen.",
+      "bullets": [
+        "Farben, Stile und Abstände sofort sehen",
+        "Keine YAML-Kenntnisse nötig",
+        "Bestehende Konfiguration bleibt erhalten"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Try the design live.",
+      "lead": "Preview appearance without device actions.",
+      "bullets": [
+        "See colors, styles and spacing immediately",
+        "No YAML knowledge needed",
+        "Existing configuration stays compatible"
+      ]
+    }
+  },
+  {
+    "slug": "alarm",
+    "shots": [
+      "feature-running-alarm-border.png",
+      "editor-frame.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Alarme, die auffallen.",
+      "lead": "Ein Lichtsegment läuft am Kartenrand entlang.",
+      "bullets": [
+        "Farbe, Stärke, Umlaufdauer und Länge einstellbar",
+        "Optionaler Leuchteffekt",
+        "Statischer Rahmen im Low Performance Mode"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Alarms that stand out.",
+      "lead": "A lit segment travels around the card.",
+      "bullets": [
+        "Adjust color, width, lap duration and length",
+        "Optional glow",
+        "Static outline in Low Performance Mode"
+      ]
+    }
+  },
+  {
+    "slug": "editor",
+    "shots": [
+      "editor-general.png",
+      "editor-element.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Schneller zur Einstellung.",
+      "lead": "Verwandte Funktionen sinnvoll zusammengefasst.",
+      "bullets": [
+        "Raumklima und Geräteüberwachung",
+        "Aktionen, Untermenüs und Aussehen je Element",
+        "Einheitliche oder getrennte Abstände"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Find settings more easily.",
+      "lead": "Related features grouped together.",
+      "bullets": [
+        "Room climate and device monitoring",
+        "Actions, submenus and appearance per element",
+        "Uniform or independent spacing"
+      ]
+    }
+  },
+  {
+    "slug": "low-performance",
+    "shots": [
+      "editor-low-performance.png",
+      "card-low-performance.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Für schwächere Displays.",
+      "lead": "Weniger dekorative Effekte, gleiche Bedienung.",
+      "bullets": [
+        "Optional pro Karte aktivierbar",
+        "Live-Werte und Steuerung bleiben erhalten",
+        "Keine künstliche Update-Verzögerung"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "For slower displays.",
+      "lead": "Fewer decorative effects, the same controls.",
+      "bullets": [
+        "Optional per-card setting",
+        "Live values and controls stay available",
+        "No artificial update delay"
+      ]
+    }
+  },
+  {
+    "slug": "groups",
+    "shots": [
+      "dialog-expandable-light.png",
+      "dialog-expandable-switch.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Gruppen bleiben flexibel.",
+      "lead": "Einzeln steuern, ohne zusätzliche Karten.",
+      "bullets": [
+        "Aufklappbare Gruppenmitglieder",
+        "Lichtregler nach Bedarf einblenden",
+        "Gruppen- und Einzelsteuerung"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Groups stay flexible.",
+      "lead": "Control members without extra cards.",
+      "bullets": [
+        "Expandable group members",
+        "Enable light controls as needed",
+        "Group and individual control"
+      ]
+    }
+  },
+  {
+    "slug": "submenus",
+    "shots": [
+      "card-submenu-wide.png",
+      "card-submenu-narrow.png"
+    ],
+    "de": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Aufklappen und bedienen.",
+      "lead": "Live-Untermenüs direkt unter dem Element.",
+      "bullets": [
+        "Bis zu fünf Einträge je Untermenü",
+        "Live-Werte und eigene Aktionen",
+        "Responsives Layout"
+      ]
+    },
+    "en": {
+      "k": "ROOMPILOT · 1.1.0",
+      "title": "Expand and control.",
+      "lead": "Live submenus directly below an element.",
+      "bullets": [
+        "Up to five entries per submenu",
+        "Live values and custom actions",
+        "Responsive layout"
+      ]
+    }
+  }
+]
